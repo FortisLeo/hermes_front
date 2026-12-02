@@ -14,6 +14,8 @@ data class UiNode(
     val enabled: Boolean = true,
     val focused: Boolean = false,
     val checked: Boolean? = null,
+    /** A password or PIN field: its content is never read or typed by the agent. */
+    val password: Boolean = false,
     val children: List<UiNode> = emptyList(),
 ) {
     val centerX get() = (left + right) / 2

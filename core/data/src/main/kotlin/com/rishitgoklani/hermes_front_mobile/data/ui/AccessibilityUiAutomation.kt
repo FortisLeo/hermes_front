@@ -5,7 +5,6 @@ import android.accessibilityservice.GestureDescription
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Path
-import android.graphics.Rect
 import android.os.Bundle
 import android.view.Display
 import android.view.accessibility.AccessibilityNodeInfo
@@ -26,7 +25,19 @@ class AccessibilityUiAutomation(private val context: Context, private val maxJpe
         ServiceEnabler.enableAccessibility(context); throw UiUnavailable()
     }
 
-    override suspend fun tree(): UiNode? = service().rootInActiveWindow?.let { map(it, 0, intArrayOf(0)) }
+    override suspend fun tree(): UiNode? = mainRoot()?.let { NodeMapper.tree(it) }
+
+    /**
+     * The active window of the user's own screen. The agent's virtual screen has windows too and one of them can be "active"; the main
+     * screen tools must never read or click there.
+     */
+    private fun mainRoot(): AccessibilityNodeInfo? {
+        val s = service()
+        val active = s.rootInActiveWindow
+        if (android.os.Build.VERSION.SDK_INT < 33 || active == null || active.window?.displayId.let { it == null || it == Display.DEFAULT_DISPLAY }) return active
+        val main = s.getWindowsOnAllDisplays().get(Display.DEFAULT_DISPLAY).orEmpty().filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+        return (main.firstOrNull { it.isFocused } ?: main.maxByOrNull { it.layer })?.root
+    }
 
     override suspend fun tap(x: Int, y: Int, durationMs: Long) = gesture(Path().apply { moveTo(x.toFloat(), y.toFloat()) }, durationMs)
 
@@ -57,17 +68,17 @@ class AccessibilityUiAutomation(private val context: Context, private val maxJpe
     })
 
     override suspend fun setText(text: String): Boolean {
-        val root = service().rootInActiveWindow ?: return false
+        val root = mainRoot() ?: return false
         val field = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: firstEditable(root) ?: return false
         val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
         return field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
 
     override suspend fun clickNode(query: UiQuery): Boolean {
-        val root = service().rootInActiveWindow ?: return false
+        val root = mainRoot() ?: return false
         var seen = 0
         fun walk(n: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-            if (UiTree.matches(shallow(n), query) && seen++ == query.index) return n
+            if (UiTree.matches(NodeMapper.shallow(n), query) && seen++ == query.index) return n
             for (i in 0 until n.childCount) n.getChild(i)?.let { c -> walk(c)?.let { return it } }
             return null
         }
@@ -120,21 +131,5 @@ class AccessibilityUiAutomation(private val context: Context, private val maxJpe
         if (n.isEditable) return n
         for (i in 0 until n.childCount) n.getChild(i)?.let { c -> firstEditable(c)?.let { return it } }
         return null
-    }
-
-    private fun shallow(n: AccessibilityNodeInfo): UiNode {
-        val r = Rect().also(n::getBoundsInScreen)
-        return UiNode(
-            text = n.text?.toString().orEmpty(), desc = n.contentDescription?.toString().orEmpty(), id = n.viewIdResourceName.orEmpty(),
-            cls = n.className?.toString().orEmpty(), pkg = n.packageName?.toString().orEmpty(),
-            left = r.left, top = r.top, right = r.right, bottom = r.bottom, clickable = n.isClickable, scrollable = n.isScrollable,
-            editable = n.isEditable, enabled = n.isEnabled, focused = n.isFocused, checked = if (n.isCheckable) n.isChecked else null,
-        )
-    }
-
-    private fun map(n: AccessibilityNodeInfo, depth: Int, count: IntArray): UiNode {
-        count[0]++
-        val kids = if (depth > 30 || count[0] > 2500) emptyList() else (0 until n.childCount).mapNotNull { i -> n.getChild(i)?.takeIf { it.isVisibleToUser }?.let { map(it, depth + 1, count) } }
-        return shallow(n).copy(children = kids)
     }
 }
