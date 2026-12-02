@@ -3,7 +3,7 @@
   "id": "vscreen_open.1",
   "tool": "vscreen_open",
   "turns": ["Open Settings on your own screen and find the battery page, I'm going to keep using my phone."],
-  "expect": {"calls": [{"name": "vscreen_open", "args": {"app": {"matches": "settings"}}}], "forbid": ["app_open"]},
+  "expect": {"calls": [{"name": "vscreen_open", "args": {"app": {"matches": "settings"}}}], "forbid": ["app_open"], "reply": {"max_words": 60}},
   "fixtures": {
    "vscreen_open": {"status": "completed", "message": "Opened Settings on the virtual screen.\nobservation_id obs-1\n[0] TextView \"Battery\" (360,900) click"},
    "vscreen_act": {"status": "completed", "message": "Tapped \"Battery\".\nobservation_id obs-2\n[0] TextView \"Battery level 62%\" (360,300)"}

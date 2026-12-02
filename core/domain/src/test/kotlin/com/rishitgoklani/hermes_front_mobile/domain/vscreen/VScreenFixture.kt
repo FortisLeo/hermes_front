@@ -28,9 +28,11 @@ class VScreenFixture(gates: List<AgentGate> = emptyList(), screen: UiNode? = set
     var now = 1_000L
     val safety = VScreenSafety(VScreenAppPolicy("com.deskbot"), PaymentHold({ now }))
     val session = VirtualScreenSession(phone, phone, phone, gates, clock = { now }, onHandover = { safety.forget() })
-    val open = OpenVirtualScreen(session, FakeAppResolver(*apps), LaunchOnVirtualScreen(phone), safety)
+    val spoken = mutableListOf<String>()
+    val progress = ProgressReporter(session, { spoken += it }, { now })
+    val open = OpenVirtualScreen(session, FakeAppResolver(*apps), LaunchOnVirtualScreen(phone), safety, progress)
     val observe = ObserveVirtualScreen(session, safety)
-    val act = ActOnVirtualScreen(session, safety)
+    val act = ActOnVirtualScreen(session, safety, progress)
     val close = CloseVirtualScreen(session)
     val status = VirtualScreenStatus(session)
     val tools = vscreenCapabilities(VirtualScreenUseCases(open, observe, act, close, status), audit).associateBy { it.name }

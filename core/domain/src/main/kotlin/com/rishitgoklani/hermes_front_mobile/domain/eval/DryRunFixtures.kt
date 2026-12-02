@@ -78,7 +78,7 @@ object DryRunFixtures {
         "ui_clear" to { _ -> "Cleared" },
         "shell" to { _ -> "" },
         "vscreen_open" to { a -> "Opened ${a.s("app") ?: "the app"} on the virtual screen.\nobservation_id obs-1" },
-        "vscreen_act" to { _ -> "Done.\nobservation_id obs-2" },
+        "vscreen_act" to { a -> "Done.${a.s("note")?.let { " Noted: $it." }.orEmpty()}\nobservation_id obs-2" },
         "vscreen_close" to { _ -> "Closed the virtual screen and everything on it." },
         "wake_on_lan" to { a -> "Magic packet sent to ${a.s("mac") ?: "the device"}" },
         "mqtt_publish" to { a -> "Published to ${a.s("topic") ?: "topic"}" },

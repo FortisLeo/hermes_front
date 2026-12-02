@@ -1,6 +1,8 @@
 package com.rishitgoklani.hermes_front_mobile
 
 import android.app.Application
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.ProgressReporter
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.ProgressVoice
 import com.rishitgoklani.hermes_front_mobile.data.vscreen.AndroidScreenViewer
 import com.rishitgoklani.hermes_front_mobile.domain.vscreen.PreviewArea
 import com.rishitgoklani.hermes_front_mobile.domain.vscreen.WatchableGate
@@ -31,7 +33,7 @@ import com.rishitgoklani.hermes_front_mobile.domain.vscreen.VirtualTreeLadder
 import com.rishitgoklani.hermes_front_mobile.domain.vscreen.vscreenCapabilities
 
 /** Wiring for the agent's virtual screen: the root host behind the ports, one session, its tools. */
-class VirtualScreenWiring(app: Application, scope: CoroutineScope, audit: AuditLog, kill: KillSwitch) {
+class VirtualScreenWiring(app: Application, scope: CoroutineScope, audit: AuditLog, kill: KillSwitch, voice: ProgressVoice) {
     private val remote = RemoteVirtualScreen(SuHostLauncher({ app.applicationInfo.sourceDir }, VScreenHostMain::class.java.name))
     private val trees = VirtualTreeLadder(listOf(AccessibilityVirtualTree(), remote))
     private val safety = VScreenSafety(VScreenAppPolicy(app.packageName))
@@ -49,11 +51,13 @@ class VirtualScreenWiring(app: Application, scope: CoroutineScope, audit: AuditL
     /** The element tree of the virtual screen, or null; eval mode checks payments against it. */
     suspend fun tree(): UiNode? = session.current().display?.let { runCatching { session.readTree(it) }.getOrNull() }
 
+    private val progress = ProgressReporter(session, voice)
+
     val capabilities: List<Capability> = vscreenCapabilities(
         VirtualScreenUseCases(
-            OpenVirtualScreen(session, AndroidAppResolver(app), LaunchOnVirtualScreen(remote), safety),
+            OpenVirtualScreen(session, AndroidAppResolver(app), LaunchOnVirtualScreen(remote), safety, progress),
             ObserveVirtualScreen(session, safety),
-            ActOnVirtualScreen(session, safety),
+            ActOnVirtualScreen(session, safety, progress),
             CloseVirtualScreen(session),
             VirtualScreenStatus(session),
         ),

@@ -3021,7 +3021,7 @@
 "name": "app_state"
 },
 {
-"description": "Open the app `app` on your own virtual screen, so you can work in it while the user keeps using the phone; app_open instead shows it to the user. Say the goal. A small window lets the user watch. The reply lists what is on that screen and an observation_id for vscreen_act. Call it again to open another app there; vscreen_close when finished. Needs a rooted phone.",
+"description": "Open the app `app` on your own virtual screen, so you can work in it while the user keeps using the phone; app_open instead shows it to the user. For a task of several steps give goal and a short plan, and tell the user the plan. A small window lets them watch. The reply lists what is on that screen and an observation_id for vscreen_act. Call it again to open another app there; vscreen_close when finished. Needs a rooted phone.",
 "inputSchema": {
 "type": "object",
 "properties": {
@@ -3032,6 +3032,13 @@
 "goal": {
 "type": "string",
 "description": "The task in a few words, shown to the user"
+},
+"plan": {
+"type": "array",
+"items": {
+"type": "string"
+},
+"description": "Up to 8 short steps"
 }
 },
 "required": [
@@ -3056,7 +3063,7 @@
 "name": "vscreen_observe"
 },
 {
-"description": "Do one thing on your virtual screen. action: tap or long_press (text, desc, id, or x and y), swipe (direction, or x,y,x2,y2), type (value goes into the focused field; tap it first) or key (key: back, enter, delete, tab, escape, up, down, left, right). Pass the observation_id from the latest reply; the reply gives the next one. Never tap Pay, Place order or Buy now: ask first, and only after a yes repeat the call with confirm=true. UPI PINs and OTPs are the user's alone. Needs a rooted phone.",
+"description": "Do one thing on your virtual screen. action: tap or long_press (text, desc, id, or x and y), swipe (direction, or x,y,x2,y2), type (value goes into the focused field; tap it first) or key (key: back, enter, delete, tab, escape, up, down, left, right). Pass the observation_id from the latest reply; the reply gives the next one. With step_done and a short note, report progress. Never tap Pay, Place order or Buy now: ask first, and only after a yes repeat the call with confirm=true. UPI PINs and OTPs are the user's alone. Needs a rooted phone.",
 "inputSchema": {
 "type": "object",
 "properties": {
@@ -3116,6 +3123,14 @@
 "confirm": {
 "type": "boolean",
 "description": "Only after the user said yes to a payment"
+},
+"step_done": {
+"type": "integer",
+"description": "Number of the plan step this finishes"
+},
+"note": {
+"type": "string",
+"description": "A few words of progress for the user"
 },
 "key": {
 "type": "string",

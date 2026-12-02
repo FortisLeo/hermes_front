@@ -10,10 +10,11 @@ class OpenVirtualScreen(
     private val apps: AppResolver,
     private val launch: LaunchOnVirtualScreen,
     private val safety: VScreenSafety,
+    private val progress: ProgressReporter,
     private val spec: VDisplaySpec = VDisplaySpec(),
     private val settleMs: Long = 800,
 ) {
-    suspend operator fun invoke(app: String, goal: String = ""): ActionResult = session.agent { fence ->
+    suspend operator fun invoke(app: String, goal: String = "", plan: List<String> = emptyList()): ActionResult = session.agent { fence ->
         if (app.isBlank()) throw VScreenException("Say which app to open.")
         val target = apps.resolve(app) ?: throw VScreenException("No single installed app matches $app. Look it up with app_list.")
         safety.openRefusal(target)?.let { throw VScreenRefused(VirtualScreenSession.denied(it)) }
@@ -30,10 +31,11 @@ class OpenVirtualScreen(
             throw e
         }
         session.opened(display, target.label, goal)
+        val announce = progress.planned(plan)?.let { "$it\n" }.orEmpty()
         delay(settleMs)
         val observation = session.look(display)
         safety.readRefusal(observation.tree)?.let { throw VScreenRefused(VirtualScreenSession.denied(it)) }
         val (screen, data) = VirtualScreenSession.describe(observation, display)
-        ActionResult.completed("Opened ${target.label} on the virtual screen.\n$screen", data)
+        ActionResult.completed("Opened ${target.label} on the virtual screen.\n$announce$screen", data)
     }
 }

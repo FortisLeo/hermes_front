@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonObject
 class ActOnVirtualScreen(
     private val session: VirtualScreenSession,
     private val safety: VScreenSafety,
+    private val progress: ProgressReporter,
     private val settleMs: Long = 700,
 ) {
     suspend operator fun invoke(args: JsonObject): ActionResult = session.agent { fence ->
@@ -27,11 +28,12 @@ class ActOnVirtualScreen(
         safety.actionRefusal(planned, args.flag("confirm"))?.let { throw VScreenRefused(it) }
         fence.check()
         if (!perform(planned)) throw VScreenException("The virtual screen did not take that ${verb(action)}.")
+        val update = progress.acted(args.number("step_done"), args.text("note").orEmpty())?.let { "$it\n" }.orEmpty()
         delay(settleMs)
         val after = session.look(display)
         safety.readRefusal(after.tree)?.let { throw VScreenRefused(VirtualScreenSession.denied("${done(planned)} $it")) }
         val (text, data) = VirtualScreenSession.describe(after, display)
-        ActionResult.completed("${done(planned)}\n$text", data)
+        ActionResult.completed("${done(planned)}\n$update$text", data)
     }
 
     /** The plan on the screen as it is now; a point whose content changed since the look is stale. */

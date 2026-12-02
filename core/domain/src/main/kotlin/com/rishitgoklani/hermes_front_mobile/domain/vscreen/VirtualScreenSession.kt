@@ -22,6 +22,7 @@ data class VScreenState(
     /** Label of the app that was opened there. */
     val app: String = "",
     val goal: String = "",
+    val progress: TaskProgress = TaskProgress(),
 )
 
 /** One reason the agent may not touch the virtual screen right now, as a speakable sentence, or null. */

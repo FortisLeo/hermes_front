@@ -59,10 +59,10 @@ class TakeoverTest {
     @Test fun anActionInFlightDoesNotTouchTheScreenOnceTheUserTookOver() = runTest {
         var hold: CompletableDeferred<Unit>? = null
         val session = VirtualScreenSession(f.phone, f.phone, { d -> hold?.await(); f.phone.tree(d) })
-        val open = OpenVirtualScreen(session, com.rishitgoklani.hermes_front_mobile.testing.FakeAppResolver(), LaunchOnVirtualScreen(f.phone), f.safety)
+        val open = OpenVirtualScreen(session, com.rishitgoklani.hermes_front_mobile.testing.FakeAppResolver(), LaunchOnVirtualScreen(f.phone), f.safety, f.progress)
         val id = open("Settings").observationId
         hold = CompletableDeferred()
-        val acting = async { ActOnVirtualScreen(session, f.safety).invoke(args("action" to "tap", "text" to "Wi-Fi", "observation_id" to id)) }
+        val acting = async { ActOnVirtualScreen(session, f.safety, f.progress).invoke(args("action" to "tap", "text" to "Wi-Fi", "observation_id" to id)) }
         testScheduler.runCurrent()
         session.takeOver(); hold!!.complete(Unit)
         assertEquals(ActionResult.DENIED, acting.await().status)

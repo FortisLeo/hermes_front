@@ -321,7 +321,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         return if (c.name == "sms_send") wrapped.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.messaging.SmsConfirmGate(wrapped.executor)) else wrapped
     }
     /** The agent's own screen (needs root). */
-    val virtualScreen = VirtualScreenWiring(app, scope, audit, kill)
+    val virtualScreen = VirtualScreenWiring(app, scope, audit, kill, voice = { line -> if (!liveActivity.active.value) tts.enqueue(line) })
     val capabilities: com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = CapabilityCatalog.build(CatalogDeps(
         rootAccess, { uiContext.visible.value || android.provider.Settings.canDrawOverlays(app) }, app, tts, scope, audit, File(app.filesDir, "audit.log"), face, personas, quickActions, ::applyPersona, wake, modelStore::isReady, camera,
         AndroidFaceCounter(), kill, routines, ambient, selfChecks, a2ui,
