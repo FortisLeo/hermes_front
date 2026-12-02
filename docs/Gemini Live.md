@@ -45,3 +45,6 @@ While a live conversation runs, a pill in the bottom-right corner (above every s
 - Logic: `WaveModel` (mode, history, bar height) and `RunLiveSession.micLevel/active` in `:core:domain`; drawing: `LiveWave` in `:feature:voice`. The level is collected inside the pill so only it redraws at mic rate.
 - Tuning: `RunLiveSession.MIC_GAIN` (mic scaling) and `WaveModel.SPEECH_THRESHOLD`.
 - Debug builds can preview it without a session: `adb shell am start -n com.rishitgoklani.hermes_front_mobile/.MainActivity --ez wave_demo true`.
+
+## Avatar voices
+Each avatar gets its own voice (Gemini voice, speaking style and playback pitch), chosen from the model and overridable on the Avatars screen; see [Avatar voices](Avatar%20voices.md). Settings > "Match voice to avatar" switches it off.

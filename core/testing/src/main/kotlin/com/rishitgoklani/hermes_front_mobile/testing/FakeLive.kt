@@ -59,6 +59,8 @@ class FakeLiveAudioOut : LiveAudioOut {
     fun setPlaying(v: Boolean) { _playing.value = v }
     override fun play(pcm: ByteArray) { played += pcm }
     override fun flush() { flushes++ }
+    val pitches = mutableListOf<Float>()
+    override fun setPitch(pitch: Float) { pitches += pitch }
 }
 
 class FakeLiveSettings(initial: LiveSettings = LiveSettings(enabled = true, apiKey = "test-key")) : LiveSettingsRepository {

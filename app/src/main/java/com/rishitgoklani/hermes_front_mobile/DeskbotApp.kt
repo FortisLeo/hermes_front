@@ -107,6 +107,12 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     val avatarLibrary: com.rishitgoklani.hermes_front_mobile.domain.avatar.library.AvatarLibrary = com.rishitgoklani.hermes_front_mobile.data.avatar.RoomAvatarLibrary(avatarDb.avatars())
     val avatarFiles: com.rishitgoklani.hermes_front_mobile.domain.avatar.library.AvatarFiles = com.rishitgoklani.hermes_front_mobile.data.avatar.FileAvatarFiles(avatarLibraryDir)
     val avatarSlot: com.rishitgoklani.hermes_front_mobile.domain.avatar.library.ActiveSlotStore = com.rishitgoklani.hermes_front_mobile.data.avatar.DataStoreActiveSlotStore.create(app)
+    // Per-avatar voices: classified once from the model's names and body, remembered, overridable on the Avatars screen.
+    private val avatarVoiceStore = com.rishitgoklani.hermes_front_mobile.data.avatar.FileAvatarVoiceStore(File(app.filesDir, "avatar_voices.json"))
+    val avatarVoices = com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.AvatarVoiceResolver(avatarVoiceStore, com.rishitgoklani.hermes_front_mobile.data.avatar.LibraryTraitSource(avatarLibrary, avatarFiles), { liveSettings.settings.first().voice })
+    /** The face on screen's voice, or null when the face is the eyes or "Match voice to avatar" is off. */
+    private suspend fun currentVoice(): com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceProfile? = if (liveSettings.settings.first().matchAvatarVoice) avatarVoices.profile(avatarSlot.current()) else null
+    private val voiceFlow: kotlinx.coroutines.flow.Flow<com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceProfile?> = kotlinx.coroutines.flow.merge(avatarSlot.slot().map { }, avatarVoiceStore.changes, liveSettings.settings.map { it.matchAvatarVoice }.distinctUntilChanged().map { }).map { currentVoice() }.distinctUntilChanged()
     private val importAvatar = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.ImportAvatar(avatarLibrary, avatarFiles, com.rishitgoklani.hermes_front_mobile.domain.avatar.library.GlbOptimizer(com.rishitgoklani.hermes_front_mobile.data.avatar.BitmapImageTranscoder()), { java.util.UUID.randomUUID().toString() }, System::currentTimeMillis)
     val selectAvatar = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.SelectAvatar(avatarLibrary, avatarSlot, System::currentTimeMillis)
     val cycleAvatar = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.CycleAvatar(avatarLibrary, avatarSlot, selectAvatar)
@@ -136,10 +142,12 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     val theme: StateFlow<PersonaTheme> = _theme
 
     @Volatile private var activePersona: Persona? = null
+    /** Android TTS (Hermes path): the persona's rate and pitch times the face's voice. */
+    private suspend fun applyTtsVoice(p: Persona) { val prof = currentVoice(); tts.setVoice(com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.TtsVoice.rate(p.voiceRate, prof), com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.TtsVoice.pitch(p.voicePitch, prof)) }
     suspend fun applyPersona(p: Persona) {
         activePersona = p
         face.resetTweaks(); face.tweak { p.tweaks() }; face.setMood(p.mood())
-        tts.setVoice(p.voiceRate, p.voicePitch); _theme.value = p.theme
+        applyTtsVoice(p); _theme.value = p.theme
     }
 
     // Safety: kill switch halts voice, speech and refuses bridge calls until reset locally.
@@ -169,7 +177,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
             settings = { liveSettings.settings.first() },
             prompt = { all -> val p = activePersona; com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.build(com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.DEFAULT_NAME, p?.tone.orEmpty(), p?.description.orEmpty(), if (all) skillSource.list() else emptyList()) },
             frame = { facing -> camera.capture(facing, 140_000) }, audit = audit, log = apiLog,
-            appState = appState.updates())
+            appState = appState.updates(), voice = { currentVoice() }, voiceChanges = voiceFlow.drop(1))
     }
     /** What the bottom-right wave shows: whether a live conversation runs and how loud the user is (the microphone only). */
     val liveActivity: com.rishitgoklani.hermes_front_mobile.domain.live.LiveActivity get() = liveRun
@@ -240,6 +248,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         com.rishitgoklani.hermes_front_mobile.domain.appstate.ScreenStateProvider(uiContext, a2ui),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.PersonaStateProvider({ activePersona?.name }, { activePersona?.tone }),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.LiveSettingsStateProvider(liveSettings),
+        com.rishitgoklani.hermes_front_mobile.domain.appstate.VoiceStyleStateProvider { currentVoice() },
     ))
     val capabilities: com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = CapabilityCatalog.build(CatalogDeps(
         app, tts, scope, audit, File(app.filesDir, "audit.log"), face, personas, quickActions, ::applyPersona, wake, modelStore::isReady, camera,
@@ -385,6 +394,11 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
 
     private val bridge = BridgeServer(BridgeProtocol(capabilities, kill::isActive, apiLog) { bridgeToken })
     fun startBridge() = runCatching { bridge.start() }.onFailure { android.util.Log.w("DeskbotBridge", "start failed: ${it.message}") }
+    init { scope.launch { voiceFlow.collect { activePersona?.let { p -> applyTtsVoice(p) } } } }
+    /** "Hear it" on the Avatars screen: a sample through Android TTS in [profile]'s voice, then the normal voice again. */
+    private fun previewVoice(profile: com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceProfile, text: String) {
+        scope.launch { tts.setVoice(com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.TtsVoice.rate(1f, profile), com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.TtsVoice.pitch(1f, profile)); tts.stop(); tts.enqueue(text); tts.awaitDone(); activePersona?.let { applyTtsVoice(it) } }
+    }
     fun restorePersona() { scope.launch { applyPersona(personas.active()) } }
 
     private val http = OkHttpClient.Builder().callTimeout(4, TimeUnit.SECONDS).build()
@@ -402,7 +416,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     fun settingsViewModel(owner: ViewModelStoreOwner): SettingsViewModel = vm(owner) { SettingsViewModel(settings, com.rishitgoklani.hermes_front_mobile.ui.settings.AboutInfo(BuildConfig.VERSION_NAME, BuildConfig.BUILD_TYPE)) }
     fun onboardingViewModel(owner: ViewModelStoreOwner): com.rishitgoklani.hermes_front_mobile.ui.onboarding.OnboardingViewModel = vm(owner) { com.rishitgoklani.hermes_front_mobile.ui.onboarding.OnboardingViewModel(settings, debugSource) }
     fun debugViewModel(owner: ViewModelStoreOwner): DebugViewModel = vm(owner) { DebugViewModel(debugSource, crashLog, apiLog) }
-    fun avatarLibraryViewModel(owner: ViewModelStoreOwner): com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarLibraryViewModel = vm(owner) { com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarLibraryViewModel(avatarCatalog, avatarInstaller, avatarLibrary, avatarSlot, selectAvatar, removeAvatar) }
+    fun avatarLibraryViewModel(owner: ViewModelStoreOwner): com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarLibraryViewModel = vm(owner) { com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarLibraryViewModel(avatarCatalog, avatarInstaller, avatarLibrary, avatarSlot, selectAvatar, removeAvatar, avatarVoices, ::previewVoice) }
     fun avatarCarouselViewModel(owner: ViewModelStoreOwner): com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarCarouselViewModel = vm(owner) {
         val am = app.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
         com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarCarouselViewModel(avatarLibrary, avatarSlot, avatarFiles, cycleAvatar, ::proveLater, avatarSnapshots, { android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.lowMemory }, log = { android.util.Log.d("DeskbotAvatar", it) }, nativeGl = nativeGlSwitch)

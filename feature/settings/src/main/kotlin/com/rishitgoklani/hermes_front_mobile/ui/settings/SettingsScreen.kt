@@ -92,7 +92,7 @@ internal fun AboutBlock(about: AboutInfo) {
 
 class LiveSettingsActions(
     val onEnabled: (Boolean) -> Unit = {}, val onApiKey: (String) -> Unit = {}, val onModel: (String) -> Unit = {},
-    val onVoice: (String) -> Unit = {}, val onHalfDuplex: (Boolean) -> Unit = {}, val onSave: () -> Unit = {}, val onAllTools: (Boolean) -> Unit = {},
+    val onVoice: (String) -> Unit = {}, val onHalfDuplex: (Boolean) -> Unit = {}, val onSave: () -> Unit = {}, val onAllTools: (Boolean) -> Unit = {}, val onMatchAvatarVoice: (Boolean) -> Unit = {},
 )
 
 @Composable
@@ -117,6 +117,10 @@ internal fun LiveSettingsSection(state: LiveSettingsUiState, a: LiveSettingsActi
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f)) { Text("All phone tools and skills"); Text("Lets Gemini use every tool and skill guide Hermes has. Turn off for a lean set of about 35 tools.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Switch(checked = s.allTools, onCheckedChange = a.onAllTools)
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.weight(1f)) { Text("Match voice to avatar"); Text("Each avatar gets its own voice: an anime-girl voice for a girl, a deep one for a big character. Off: always the voice chosen above.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Switch(checked = s.matchAvatarVoice, onCheckedChange = a.onMatchAvatarVoice)
     }
     Button(onClick = a.onSave, modifier = Modifier.padding(top = 12.dp).minTarget()) { Text("Save Gemini settings") }
     if (state.saved) Text("Saved", modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })

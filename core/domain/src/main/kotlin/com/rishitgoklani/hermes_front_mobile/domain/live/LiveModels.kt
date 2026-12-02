@@ -68,6 +68,8 @@ interface LiveAudioOut {
     fun play(pcm: ByteArray)
     /** Drops everything queued (barge-in, end of session). */
     fun flush()
+    /** Playback pitch multiplier for the next utterance (1 = as the model speaks). Speakers that cannot shift pitch ignore it. */
+    fun setPitch(pitch: Float) {}
     /** True while audio is queued or sounding. */
     val playing: StateFlow<Boolean>
     /** 0..1 loudness of what is sounding, for lip sync. */
@@ -85,6 +87,8 @@ data class LiveSettings(
     val idleSeconds: Int = 25,
     /** Offer every phone tool and the skill guides (true) or only the essential tools (false: leaner, faster to set up). */
     val allTools: Boolean = true,
+    /** Give each avatar its own voice (pitch, Gemini voice and speaking style); off = always the voice chosen above. */
+    val matchAvatarVoice: Boolean = true,
 ) {
     val ready: Boolean get() = enabled && apiKey.isNotBlank()
     companion object { const val DEFAULT_MODEL = "gemini-3.8-live" }

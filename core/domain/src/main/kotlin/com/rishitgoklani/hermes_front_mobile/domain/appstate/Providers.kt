@@ -76,6 +76,15 @@ class VoiceStateProvider(
     override val changes: Flow<String> = wakeEnabled.map { if (it) "The wake word is on: you are listening in the background." else "The wake word is off: you only listen when the user taps the wave." }.distinctUntilChanged()
 }
 
+/** Voice style: how the face on screen sounds (archetype, Gemini voice, pitch). Read on demand only. */
+class VoiceStyleStateProvider(private val current: suspend () -> com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceProfile?) : AppStateProvider {
+    override val section = "voice_style"
+    override suspend fun snapshot() = buildJsonObject {
+        val p = current()
+        put("voice_matches_avatar", p != null); put("archetype", p?.archetype?.id ?: "settings_voice"); p?.let { put("gemini_voice", it.liveVoice); put("pitch", it.livePitch) }
+    }
+}
+
 /** Safety: kill switch and safe mode. Pushes when either flips, because they change what the bot may do. */
 class SafetyStateProvider(private val kill: KillSwitch, private val safeMode: StateFlow<Boolean>) : AppStateProvider {
     override val section = "safety"
@@ -113,6 +122,6 @@ class PersonaStateProvider(private val name: () -> String?, private val tone: ()
 class LiveSettingsStateProvider(private val repo: LiveSettingsRepository) : AppStateProvider {
     override val section = "live_settings"
     override suspend fun snapshot(): JsonObject { val s = repo.settings.first(); return buildJsonObject {
-        put("enabled", s.enabled); put("ready", s.ready); put("model", s.model); put("voice", s.voice); put("half_duplex", s.halfDuplex); put("idle_seconds", s.idleSeconds); put("all_tools", s.allTools)
+        put("enabled", s.enabled); put("ready", s.ready); put("model", s.model); put("voice", s.voice); put("half_duplex", s.halfDuplex); put("idle_seconds", s.idleSeconds); put("all_tools", s.allTools); put("match_avatar_voice", s.matchAvatarVoice)
     } }
 }
