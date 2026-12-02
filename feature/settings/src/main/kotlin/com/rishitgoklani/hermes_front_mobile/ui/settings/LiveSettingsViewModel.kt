@@ -27,6 +27,7 @@ class LiveSettingsViewModel(private val repo: LiveSettingsRepository) : ViewMode
     fun onSilenceGate(v: Boolean) = change(persist = true) { it.copy(silenceGate = v) }
     fun onCaptions(v: Boolean) = change(persist = true) { it.copy(captions = v) }
     fun onMotionReactions(v: Boolean) = change(persist = true) { it.copy(motionReactions = v) }
+    fun onWakePhrases(v: String) = change(persist = false) { it.copy(wakePhrases = v) }
     fun onApiKey(v: String) = change(persist = false) { it.copy(apiKey = v) }
     fun onModel(v: String) = change(persist = false) { it.copy(model = v) }
     fun save() = change(persist = true) { it }

@@ -99,6 +99,8 @@ data class LiveSettings(
     val captions: Boolean = true,
     /** Let the face and the avatar react when the phone is moved, shaken or turned over. */
     val motionReactions: Boolean = true,
+    /** Wake phrases for both voice backends, comma separated; blank = the defaults. */
+    val wakePhrases: String = "",
 ) {
     val ready: Boolean get() = enabled && apiKey.isNotBlank()
     companion object { const val DEFAULT_MODEL = "gemini-3.8-live" }

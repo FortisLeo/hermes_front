@@ -176,7 +176,9 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     val runVoiceTurn = RunVoiceTurn(AndroidSpeechToText(app), hermes, tts, camera, { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }, audit = audit)
     /** One spotter (one Vosk model in memory) for both voice loops. */
     private val spotter = VoskKeywordSpotter(modelStore, scope).also { trimmer.register("wakeModel", it) }
-    private val voiceConfig = VoiceLoopConfig(wakePhrases = com.rishitgoklani.hermes_front_mobile.domain.voice.WakePhrases.parse(prefs.getString("wake_phrases", null)))
+    /** From Settings; the older hand-set preference still counts while the field is empty. */
+    @Volatile private var wakePhrases = com.rishitgoklani.hermes_front_mobile.domain.voice.WakePhrases.parse(prefs.getString("wake_phrases", null))
+    private val voiceConfig = VoiceLoopConfig(wakeSource = { wakePhrases })
     private val loop = ConversationLoop(spotter, runVoiceTurn, tts, voiceConfig,
         onWake = { face.react(com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Glance) }, onKill = { kill.trigger("voice: $it") })
     private val skillSource = com.rishitgoklani.hermes_front_mobile.data.live.AssetSkillSource(app.assets)
@@ -199,11 +201,23 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     /** True when Gemini Live is switched on and has a key: the wave becomes a tap-to-talk button. */
     val liveReady: StateFlow<Boolean> = liveSettings.settings.map { it.ready }.stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, false)
     private var liveStartedByTap = false
+    private val hermesFallback = com.rishitgoklani.hermes_front_mobile.domain.voice.HermesFallback(
+        available = { com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.of(current) != com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.NotSetUp },
+        announce = { tts.enqueue(it); tts.awaitDone() }, turn = { loop.turnOnce() })
     private val liveLoop = com.rishitgoklani.hermes_front_mobile.domain.voice.LiveConversationLoop(spotter, { liveRun }, voiceConfig,
         onWake = { face.react(com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Glance) }, onKill = { kill.trigger("voice: $it") },
-        onError = { android.util.Log.w("DeskbotLive", "session failed: ${it.message}") })
+        onError = { android.util.Log.w("DeskbotLive", "session failed: ${it.message}") }, fallback = hermesFallback)
     val wake: WakeController = WakeController(
         com.rishitgoklani.hermes_front_mobile.domain.voice.SwitchingVoiceLoop(loop, liveLoop, { liveSettings.settings.first().ready }), scope, { prefs.edit().putBoolean("wake", it).apply() })
+    init {
+        // A new wake phrase applies at once; new Gemini settings are worth trying straight away.
+        val legacy = wakePhrases
+        scope.launch { liveSettings.settings.map { it.wakePhrases }.distinctUntilChanged().collect { raw ->
+            val next = if (raw.isBlank()) legacy else com.rishitgoklani.hermes_front_mobile.domain.voice.WakePhrases.parse(raw)
+            if (next != wakePhrases) { wakePhrases = next; if (wake.enabled.value) { wake.stop(save = false); wake.start(save = false) } }
+        } }
+        scope.launch { liveSettings.settings.map { Triple(it.enabled, it.apiKey, it.model) }.distinctUntilChanged().collect { hermesFallback.reset() } }
+    }
     // Audio focus while the bot talks (music ducks; a call or another app taking focus cuts the speech) and a pause of listening during phone calls.
     private val speechFocus = com.rishitgoklani.hermes_front_mobile.domain.voice.SpeechFocus(com.rishitgoklani.hermes_front_mobile.data.audio.AndroidAudioFocus(app)) { interruptSpeech() }
     private val callState = com.rishitgoklani.hermes_front_mobile.data.audio.AndroidCallState(app, scope)

@@ -27,16 +27,17 @@ class LiveSettingsStore(private val context: Context) : LiveSettingsRepository {
     private val gate = booleanPreferencesKey("silence_gate")
     private val caps = booleanPreferencesKey("captions")
     private val motion = booleanPreferencesKey("motion_reactions")
+    private val phrases = stringPreferencesKey("wake_phrases")
 
     override val settings: Flow<LiveSettings> = context.liveStore.data.map {
         val d = LiveSettings()
-        LiveSettings(it[enabled] ?: d.enabled, it[key] ?: d.apiKey, it[model]?.ifBlank { null } ?: d.model, it[voice]?.ifBlank { null } ?: d.voice, it[half] ?: d.halfDuplex, (it[idle] ?: d.idleSeconds).coerceIn(5, 300), it[all] ?: d.allTools, it[match] ?: d.matchAvatarVoice, it[gate] ?: d.silenceGate, it[caps] ?: d.captions, it[motion] ?: d.motionReactions)
+        LiveSettings(it[enabled] ?: d.enabled, it[key] ?: d.apiKey, it[model]?.ifBlank { null } ?: d.model, it[voice]?.ifBlank { null } ?: d.voice, it[half] ?: d.halfDuplex, (it[idle] ?: d.idleSeconds).coerceIn(5, 300), it[all] ?: d.allTools, it[match] ?: d.matchAvatarVoice, it[gate] ?: d.silenceGate, it[caps] ?: d.captions, it[motion] ?: d.motionReactions, it[phrases] ?: d.wakePhrases)
     }
 
     override suspend fun save(settings: LiveSettings) {
         context.liveStore.edit {
             it[enabled] = settings.enabled; it[key] = settings.apiKey.trim(); it[model] = settings.model.trim(); it[voice] = settings.voice.trim()
-            it[half] = settings.halfDuplex; it[idle] = settings.idleSeconds.coerceIn(5, 300); it[all] = settings.allTools; it[match] = settings.matchAvatarVoice; it[gate] = settings.silenceGate; it[caps] = settings.captions; it[motion] = settings.motionReactions
+            it[half] = settings.halfDuplex; it[idle] = settings.idleSeconds.coerceIn(5, 300); it[all] = settings.allTools; it[match] = settings.matchAvatarVoice; it[gate] = settings.silenceGate; it[caps] = settings.captions; it[motion] = settings.motionReactions; it[phrases] = settings.wakePhrases.trim()
         }
     }
 }
