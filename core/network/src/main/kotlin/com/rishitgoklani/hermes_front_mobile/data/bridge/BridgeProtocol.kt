@@ -63,7 +63,7 @@ class BridgeProtocol(
         val args = (request["arguments"] as? JsonObject) ?: JsonObject(emptyMap())
         val entry = log?.begin(ApiSource.Bridge, "call $name", args.toString())
         val result = try {
-            capability.executor.execute(args)
+            kotlinx.coroutines.withContext(com.rishitgoklani.hermes_front_mobile.domain.eval.CallSource(com.rishitgoklani.hermes_front_mobile.domain.eval.CallSource.BRIDGE)) { capability.executor.execute(args) }
         } catch (e: kotlinx.coroutines.CancellationException) {
             entry?.let { log?.finish(it, ApiStatus.Error, "cancelled") }
             throw e

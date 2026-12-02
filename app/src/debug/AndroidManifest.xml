@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Eval mode switch for the eval harness (adb broadcast). Debug builds only: release builds have no such receiver. -->
+        <receiver android:name=".EvalReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="com.rishitgoklani.hermes_front_mobile.EVAL_START" />
+                <action android:name="com.rishitgoklani.hermes_front_mobile.EVAL_STOP" />
+                <action android:name="com.rishitgoklani.hermes_front_mobile.EVAL_DUMP" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

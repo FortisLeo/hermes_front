@@ -95,6 +95,8 @@ class CatalogDeps(
     val extra: List<com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability> = emptyList(),
     /** Things that hold memory they can rebuild register here so the system's trim requests reach them. */
     val trimmer: com.rishitgoklani.hermes_front_mobile.domain.memory.MemoryTrimmer? = null,
+    /** Applied to every capability at registration (eval mode, payment confirmation), so the bridge and the Live tools both go through it. */
+    val wrap: (com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability) -> com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability = { it },
 )
 
 /** Vision and recording tools (OCR, tables, codes, documents, objects, time-lapse, video). Every camera path takes facing=front|back. */
@@ -175,7 +177,7 @@ object CapabilityCatalog {
             add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.visualWatchCapability(d.visualWatcher)); addAll(visionCapabilities(d, ui, deskbotDir)); add(com.rishitgoklani.hermes_front_mobile.data.capabilities.soundWatchCapability(d.soundWatcher))
             addAll(d.extra)
         }
-        return CapabilityRegistry(raw.map { it.recorded(d.macros) })
+        return CapabilityRegistry(raw.map { d.wrap(it.recorded(d.macros)) })
     }
 }
 
