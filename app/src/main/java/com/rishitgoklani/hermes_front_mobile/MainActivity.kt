@@ -244,7 +244,7 @@ class MainActivity : ComponentActivity() {
                             }
                             Box(Modifier.weight(1f)) {
                                 when (s) {
-                                    Section.Chat -> { val st by chat.state.collectAsStateWithLifecycle(); ChatScreen(st, chat::send) }
+                                    Section.Chat -> { val st by chat.state.collectAsStateWithLifecycle(); ChatScreen(st, chat::send, onStop = chat::stop, onRetry = chat::retry) }
                                     Section.Voice -> VoiceScreen(voiceState, voice::talk, voice::cancel, Modifier, wakeOn,
                                         if (wakeOn && !container.modelStore.isReady()) "Downloading speech model (40 MB) on first use…" else if (wakeOn) "Listening: $wakeBot" else "", onWakeToggle = { container.wake.toggle() })
                                     Section.Debug -> { val st by debug.state.collectAsStateWithLifecycle(); val killed by container.kill.active.collectAsStateWithLifecycle(); val safe by container.safeMode.collectAsStateWithLifecycle()

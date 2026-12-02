@@ -47,7 +47,57 @@ class ChatViewModelTest {
         vm.send("a")
         assertNotNull(vm.state.value.error)
         vm.send("b")
-        assertEquals(4, vm.state.value.messages.size)
+        // Each failed exchange keeps the user's words but drops the empty reply bubble (the error line speaks instead).
+        assertEquals(listOf("a", "b"), vm.state.value.messages.map { it.text })
+    }
+
+    @Test fun failureOffersRetryAndDropsTheEmptyReply() {
+        val vm = ChatViewModel(FakeHermesGateway(failure = java.io.IOException("down")))
+        vm.send("hi")
+        assertTrue(vm.state.value.canRetry)
+        assertEquals(listOf("hi"), vm.state.value.messages.map { it.text })
+    }
+
+    @Test fun retryResendsTheSamePromptWithoutDuplicatingIt() {
+        val gateway = FakeHermesGateway(failure = java.io.IOException("down"))
+        val vm = ChatViewModel(gateway)
+        vm.send("battery?")
+        vm.retry()
+        assertEquals(listOf("battery?", "battery?"), gateway.sent)
+        assertEquals(listOf("battery?"), vm.state.value.messages.map { it.text })
+    }
+
+    @Test fun retryDoesNothingAfterSuccess() {
+        val gateway = FakeHermesGateway(listOf("ok"))
+        val vm = ChatViewModel(gateway)
+        vm.send("hi")
+        vm.retry()
+        assertEquals(listOf("hi"), gateway.sent)
+    }
+
+    @Test fun stopKeepsWhatArrivedAndGoesIdle() {
+        val hold = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val vm = ChatViewModel(FakeHermesGateway(listOf("Hel"), hold = hold))
+        vm.send("hi")
+        assertTrue(vm.state.value.busy)
+        vm.stop()
+        assertEquals(BotState.Idle, vm.state.value.bot)
+        assertEquals(listOf("hi", "Hel"), vm.state.value.messages.map { it.text })
+        vm.send("next")   // a stopped reply no longer blocks the next prompt
+        assertEquals("next", vm.state.value.messages[2].text)
+    }
+
+    @Test fun stopBeforeAnyTextRemovesTheEmptyBubble() {
+        val vm = ChatViewModel(FakeHermesGateway(hold = kotlinx.coroutines.CompletableDeferred()))
+        vm.send("hi")
+        vm.stop()
+        assertEquals(listOf("hi"), vm.state.value.messages.map { it.text })
+    }
+
+    @Test fun statusLineNamesWhatHermesIsDoing() {
+        assertEquals("Hermes is thinking…", chatStatus(ChatUiState(bot = BotState.Thinking)))
+        assertEquals("Hermes is replying…", chatStatus(ChatUiState(bot = BotState.Speaking)))
+        assertEquals(null, chatStatus(ChatUiState(bot = BotState.Idle)))
     }
 }
 
