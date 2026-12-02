@@ -1024,7 +1024,7 @@
       },
       {
        "name": "sms_send",
-       "description": "Send a text message to `to` (a number; use contacts_search for a name). It costs money and cannot be undone: read the recipient and the text back, ask the user first, and only then call with confirm=true.",
+       "description": "Send a text message to `to` (a number; use contacts_search for a name). It costs money and cannot be undone: read the recipient and the text back and ask first. Never pass confirm=true in the turn where the user first asks, even if the request sounds clear; only after their yes in a later turn.",
        "parameters": {
         "type": "object",
         "properties": {

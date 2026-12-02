@@ -13,6 +13,8 @@ metadata:
 
 # Browser, messaging, email and documents
 
+**Sending anything (SMS, chat, mail):** first say who it goes to and the exact text, and ask. `deskbot_sms_send` with `confirm=true` is only allowed after the user said yes in a later message; the first request is never that yes.
+
 General recipe for any app: `deskbot_app_open` → `deskbot_ui_tree` → act with `deskbot_ui_click/type` → `deskbot_ui_wait_for` the result → verify with `deskbot_ui_tree`. Save the working selectors as a per-app note. **Stop before irreversible steps** (payment, send to many, delete) and confirm with the user.
 
 ### 233 Control the phone's browser app

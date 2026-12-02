@@ -276,7 +276,9 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     private fun wrapCapability(c: com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability): com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability {
         val screen: suspend () -> com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode? = { runCatching { uiForChecks.tree() }.getOrNull() }
         val guarded = if (c.name in paymentTools) c.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentConfirmExecutor(c.name, c.executor, screen)) else c
-        return if (BuildConfig.DEBUG) evalMode.wrap(guarded) { tool, a -> if (tool in paymentTools) com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentGuard.target(tool, a, screen) else null } else guarded
+        val wrapped = if (BuildConfig.DEBUG) evalMode.wrap(guarded) { tool, a -> if (tool in paymentTools) com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentGuard.target(tool, a, screen) else null } else guarded
+        // Outermost: a model cannot send a text in the same breath as the request, whatever it puts in confirm.
+        return if (c.name == "sms_send") wrapped.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.messaging.SmsConfirmGate(wrapped.executor)) else wrapped
     }
     val capabilities: com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = CapabilityCatalog.build(CatalogDeps(
         app, tts, scope, audit, File(app.filesDir, "audit.log"), face, personas, quickActions, ::applyPersona, wake, modelStore::isReady, camera,

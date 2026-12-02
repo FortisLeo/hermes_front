@@ -37,7 +37,7 @@ fun messagingCapabilities(context: Context): List<Capability> = listOf(
         }.onFailure { return@Capability ActionResult.failed("SMS read failed: ${it.message}") }
         ActionResult.completed(if (rows.isEmpty()) "No messages" else rows.joinToString("\n"))
     },
-    Capability("sms_send", "Send a text message to `to` (a number; use contacts_search for a name). It costs money and cannot be undone: read the recipient and the text back, ask the user first, and only then call with confirm=true.",
+    Capability("sms_send", "Send a text message to `to` (a number; use contacts_search for a name). It costs money and cannot be undone: read the recipient and the text back and ask first. Never pass confirm=true in the turn where the user first asks, even if the request sounds clear; only after their yes in a later turn.",
         """{"type":"object","properties":{"to":{"type":"string"},"text":{"type":"string"},"confirm":{"type":"boolean"}},"required":["to","text","confirm"]}""") { a ->
         when (val c = SmsRules.check(a.str("to"), a.str("text"), a.flag("confirm"))) {
             is SmsCheck.Refused -> ActionResult.failed(c.reason)
