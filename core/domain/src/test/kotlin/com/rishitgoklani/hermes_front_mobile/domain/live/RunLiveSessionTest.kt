@@ -266,6 +266,7 @@ class RunLiveSessionTest {
     @Test fun refusesToStartWithoutAnApiKey() = runTest {
         val rig = Rig(this, LiveSettings(enabled = true, apiKey = ""))
         failsWith<IllegalArgumentException> { rig.run().toList() }
+        assertTrue("add an API key" in rig.run.notice.value!!.text)
     }
 
     @Test fun aRejectedSetupSurfacesTheServerMessage() = runTest {
@@ -420,5 +421,14 @@ class RunLiveSessionInterruptTest {
     @Test fun theWaveSaysWhatATapDoes() {
         assertTrue("interrupt" in WaveModel.description(botSpeaking = true, userSpeaking = false))
         assertEquals("Listening. Tap to stop.", WaveModel.description(false, false))
+    }
+
+    @Test fun anInterruptDoesNotMuteTheNextConversation() = runTest {
+        val (run, session, speaker) = rig(this)
+        session.emit(LiveEvent.AudioOut(byteArrayOf(1))); runCurrent(); speaker.setPlaying(true); run.interrupt()
+        // a new conversation on the same instance
+        backgroundScope.launch { run(keepAlive = true).collect { } }; runCurrent()
+        session.emit(LiveEvent.AudioOut(byteArrayOf(9))); runCurrent()
+        assertTrue(speaker.played.any { it.contentEquals(byteArrayOf(9)) })
     }
 }

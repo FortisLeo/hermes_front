@@ -45,3 +45,13 @@ While a live conversation runs, a pill in the bottom-right corner (above every s
 - Logic: `WaveModel` (mode, history, bar height) and `RunLiveSession.micLevel/active` in `:core:domain`; drawing: `LiveWave` in `:feature:voice`. The level is collected inside the pill so only it redraws at mic rate.
 - Tuning: `RunLiveSession.MIC_GAIN` (mic scaling) and `WaveModel.SPEECH_THRESHOLD`.
 - Debug builds can preview it without a session: `adb shell am start -n com.rishitgoklani.hermes_front_mobile/.MainActivity --ez wave_demo true`.
+
+## Voice control
+- **Wake phrases.** "hey lucy" and "hey bot" (`WakePhrases`; a list stored under `wake_phrases` in the `deskbot` preferences overrides it, comma separated). Every phrase must be words the offline Vosk model knows: "lucy" and "bot" are in its vocabulary, "deskbot" is not.
+- **Interrupting.** While the bot speaks, a tap on the wave or on the face cuts the speech and drops the rest of that answer; the conversation stays open and the microphone reopens. A long-press on the wave ends the conversation. The Hermes voice stops talking on the same tap.
+- **Audio focus.** While the bot speaks it holds transient may-duck focus (`SpeechFocus`, `AndroidAudioFocus`): music ducks and returns. Audio is declared USAGE_ASSISTANT + speech (still on the media volume). If focus is refused or taken away (a call, another player) the speech stops.
+- **Phone calls.** While the phone rings or is in a call (AudioManager mode; pushed on Android 12+, polled before), listening and any live conversation stop and come back afterwards if they were on (`PauseVoiceDuringCalls`). The saved on/off choice is not changed; the kill switch and safe mode stop the resume.
+- **Pause upload when quiet** (Settings, default on). `MicGate` keeps sending for 1.2 s after the last speech (so the server still hears the silence that ends a turn), sends `audioStreamEnd` once, then uploads nothing until speech returns, releasing a 450 ms pre-roll first so no syllable is lost. The speech threshold is relative to an adaptive noise floor.
+- **Captions** (Settings, default on). Small fading subtitles on the face for both backends (`Captions`, `CaptionOverlay`), a polite screen-reader live region.
+- **Failures.** `LiveFailure` classifies close and HTTP errors: bad key (401/403), quota (429), unknown model (404) stop at once with a plain notice; network errors keep the reconnect budget. A tap with no key shows a notice.
+- **After a reboot** Android refuses the microphone service type to a background start. The app then posts "Tap to start listening" instead of running a loop that hears silence; opening the app re-promotes the service.

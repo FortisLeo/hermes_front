@@ -67,6 +67,8 @@ class RunLiveSession(
     /** [keepAlive]: a conversation the user started on purpose (tap) stays open through silence until it is stopped. */
     operator fun invoke(keepAlive: Boolean = false): Flow<VoiceEvent> = channelFlow {
         val s = settings()
+        dropAudio = false   // this instance is reused: an interrupt from the last conversation must not mute the next one
+        if (!s.ready) note("Gemini Live is not set up: add an API key in Settings")   // a tap on the wave must not fail silently
         require(s.ready) { "Gemini Live is not set up: add an API key in Settings" }
         val declared = tools.declarations(s.allTools) + extraDecls()
         fun config(handle: String?) = LiveConfig(s.model, s.voice, prompt(s.allTools), declared, resumeHandle = handle, allowBargeIn = !s.halfDuplex)
