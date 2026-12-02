@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import com.rishitgoklani.hermes_front_mobile.domain.avatar.AvatarState
+import com.rishitgoklani.hermes_front_mobile.domain.sense.Sway
 import com.rishitgoklani.hermes_front_mobile.domain.avatar.floating.BubbleGeometry
 import com.rishitgoklani.hermes_front_mobile.domain.avatar.floating.BubblePos
 import com.rishitgoklani.hermes_front_mobile.engine.vrmgl.ModelSpec
@@ -37,13 +38,13 @@ class AvatarSurfaces {
  */
 class FloatingAvatarWindow(
     private val context: Context, private val startup: AvatarStartup, private val libraryDir: File, private val clipsDir: File,
-    private val surfaces: AvatarSurfaces, private val state: Flow<AvatarState>,
+    private val surfaces: AvatarSurfaces, private val state: Flow<AvatarState>, private val sway: Flow<Sway>,
     private val loadPos: () -> BubblePos?, private val savePos: (BubblePos) -> Unit,
     private val onOpenApp: () -> Unit, private val onDismiss: () -> Unit,
 ) {
     private val wm = context.getSystemService(WindowManager::class.java)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var view: VrmGlView? = null; private var params: WindowManager.LayoutParams? = null; private var feed: Job? = null
+    private var view: VrmGlView? = null; private var params: WindowManager.LayoutParams? = null; private var feed: Job? = null; private var motionFeed: Job? = null
     private var callbacks: ComponentCallbacks2? = null
     private val density get() = context.resources.displayMetrics.density
     private val w get() = (WIDTH_DP * density).toInt(); private val h get() = (HEIGHT_DP * density).toInt()
@@ -69,6 +70,7 @@ class FloatingAvatarWindow(
         v.setOnTouchListener(dragListener(lp))
         wm.addView(v, lp); view = v; params = lp
         feed = scope.launch { state.collect { s -> view?.setInput(EngineInputMapper.input(s, activity = "idle")) } }
+        motionFeed = scope.launch { sway.collect { view?.setMotion(it) } }
         callbacks = object : ComponentCallbacks2 {
             override fun onTrimMemory(level: Int) { view?.onTrimMemory(level) }
             override fun onConfigurationChanged(newConfig: Configuration) {}
@@ -78,7 +80,7 @@ class FloatingAvatarWindow(
 
     /** Removes the window and gives the GL view and its EGL context back completely. */
     fun hide() {
-        feed?.cancel(); feed = null
+        feed?.cancel(); feed = null; motionFeed?.cancel(); motionFeed = null
         callbacks?.let { context.applicationContext.unregisterComponentCallbacks(it) }; callbacks = null
         val v = view ?: return; view = null; params = null
         runCatching { wm.removeView(v) }; v.onPause(); v.release()

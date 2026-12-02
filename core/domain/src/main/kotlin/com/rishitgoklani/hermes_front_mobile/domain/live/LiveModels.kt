@@ -97,6 +97,8 @@ data class LiveSettings(
     val silenceGate: Boolean = true,
     /** Show what was said and what the bot is saying as small subtitles on the face. */
     val captions: Boolean = true,
+    /** Let the face and the avatar react when the phone is moved, shaken or turned over. */
+    val motionReactions: Boolean = true,
 ) {
     val ready: Boolean get() = enabled && apiKey.isNotBlank()
     companion object { const val DEFAULT_MODEL = "gemini-3.8-live" }

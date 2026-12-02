@@ -236,10 +236,17 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     // Event routines, motion, ambient light
     val routines = FileRoutineRepository(File(app.filesDir, "routines.json"))
     private val ambient = AmbientController(app, scope)
-    private val motion = MotionSource(app) { k ->
-        val r = when (k) { MotionKind.PickUp -> com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Startle; MotionKind.Knock -> com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Glance
-            MotionKind.PutDown -> com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Sigh; MotionKind.Tilt -> com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Dizzy }
-        face.react(r); scope.launch { engine.onEvent(DeviceEvent.Motion(k.name.lowercase())) }
+    val motionLog = com.rishitgoklani.hermes_front_mobile.domain.sense.MotionLog()
+    private val motionEnabled: StateFlow<Boolean> = liveSettings.settings.map { it.motionReactions }.stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, true)
+    private val reactToMotion by lazy { com.rishitgoklani.hermes_front_mobile.domain.sense.ReactToMotion(face, scope, enabled = { motionEnabled.value },
+        maySpeak = { !kill.isActive() && !safeMode.value && !callState.inCall.value && meetings.status.value == null && !liveRun.active.value && wake.state.value == com.rishitgoklani.hermes_front_mobile.domain.BotState.Idle && !tts.speaking.value },
+        speak = { tts.enqueue(it) }) }
+    private val motion = MotionSource(app, motionLog) { k ->
+        scope.launch { reactToMotion(k); engine.onEvent(DeviceEvent.Motion(k.name.lowercase())) }
+    }
+    /** How the phone leans and is pushed, for the 3D avatar; still while movement reactions are off. */
+    val sway: kotlinx.coroutines.flow.Flow<com.rishitgoklani.hermes_front_mobile.domain.sense.Sway> by lazy {
+        kotlinx.coroutines.flow.combine(motion.sway, motionEnabled) { s, on -> if (on) s else com.rishitgoklani.hermes_front_mobile.domain.sense.Sway.Still }
     }
     private val uiForChecks = AccessibilityUiAutomation(app)
     private val selfChecks = listOf(
@@ -298,6 +305,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         com.rishitgoklani.hermes_front_mobile.domain.appstate.FaceStateProvider(avatarSlot, avatarLibrary, face),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.VoiceStateProvider(wake.state, wake.enabled, { liveRun }, liveReady),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.SafetyStateProvider(kill, safeMode),
+        com.rishitgoklani.hermes_front_mobile.domain.appstate.MotionStateProvider(motionLog, { motionEnabled.value }),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.ScreenStateProvider(uiContext, a2ui),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.PersonaStateProvider({ activePersona?.name }, { activePersona?.tone }),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.LiveSettingsStateProvider(liveSettings),
@@ -420,7 +428,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     // Floating avatar: while the app is minimised the 3D avatar sits bottom right over other apps (no background); see FloatingAvatarController.
     val avatarSurfaces = com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarSurfaces()
     private val floatingAvatar: FloatingAvatarController = FloatingAvatarController(
-        scope, { com.rishitgoklani.hermes_front_mobile.ui.avatar.FloatingAvatarWindow(app, avatarStartup, avatarLibraryDir, avatarDir, avatarSurfaces, avatar.state,
+        scope, { com.rishitgoklani.hermes_front_mobile.ui.avatar.FloatingAvatarWindow(app, avatarStartup, avatarLibraryDir, avatarDir, avatarSurfaces, avatar.state, sway,
             { if (prefs.contains("float_x")) com.rishitgoklani.hermes_front_mobile.domain.avatar.floating.BubblePos(prefs.getInt("float_x", 0), prefs.getInt("float_y", 0)) else null },
             { p -> prefs.edit().putInt("float_x", p.x).putInt("float_y", p.y).apply() },
             { runCatching { app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } },
