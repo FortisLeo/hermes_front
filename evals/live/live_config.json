@@ -2506,12 +2506,13 @@
       },
       {
        "name": "macro_record",
-       "description": "Record the tool calls you make into a named macro: action start (name) | stop. Tell the user recording has started and stop it when the steps are done.",
+       "description": "Teach or record a routine: action=teach (name) learns from the user's own taps and typing while they show you; start (name) records the tool calls you make; stop saves either one. After teach, tell the user to do the task now and to say or tap Save when done. Passwords and payments are never learned.",
        "parameters": {
         "type": "object",
         "properties": {
          "action": {
           "enum": [
+           "teach",
            "start",
            "stop"
           ],

@@ -21,6 +21,8 @@ class MacroRecorder(
     fun start(n: String) { name = n; steps.clear() }
     fun stop(): Pair<String, List<ToolCall>>? { val n = name ?: return null; val s = steps.toList(); saved[n] = s; name = null; steps.clear(); onChange(all()); return n to s }
     fun record(tool: String, args: JsonObject) { if (name != null && tool !in ignored && steps.size < 200) steps += ToolCall(tool, args) }
+    /** Saves steps learned another way (teach by showing). */
+    fun save(n: String, s: List<ToolCall>) { saved[n] = s.take(200); onChange(all()) }
     fun get(n: String) = saved[n]
     fun names() = saved.keys.toList()
     fun delete(n: String): Boolean = (saved.remove(n) != null).also { if (it) onChange(all()) }
@@ -33,12 +35,24 @@ fun Capability.recorded(recorder: MacroRecorder): Capability = copy(executor = A
     val r = executor.execute(args); if (r.status == ActionResult.COMPLETED) recorder.record(name, args); r
 })
 
-fun macroCapabilities(recorder: MacroRecorder, run: () -> RunCapability): List<Capability> = listOf(
-    Capability("macro_record", "Record the tool calls you make into a named macro: action start (name) | stop. Tell the user recording has started and stop it when the steps are done.", """{"type":"object","properties":{"action":{"type":"string","enum":["start","stop"]},"name":{"type":"string"}},"required":["action"]}""") { a ->
+fun macroCapabilities(
+    recorder: MacroRecorder, run: () -> RunCapability,
+    /** Teach by showing; null where the screen cannot be watched. [onTeach] gets the user out of this app so they can start. */
+    demonstration: Demonstration? = null, onTeach: suspend () -> Unit = {},
+): List<Capability> = listOf(
+    Capability("macro_record", "Teach or record a routine: action=teach (name) learns from the user's own taps and typing while they show you; start (name) records the tool calls you make; stop saves either one. After teach, tell the user to do the task now and to say or tap Save when done. Passwords and payments are never learned.", """{"type":"object","properties":{"action":{"type":"string","enum":["teach","start","stop"]},"name":{"type":"string"}},"required":["action"]}""") { a ->
+        fun name() = (a["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim().orEmpty()
         when ((a["action"] as? kotlinx.serialization.json.JsonPrimitive)?.content) {
-            "start" -> { val n = (a["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim().orEmpty(); if (n.isEmpty()) ActionResult.failed("name required") else { recorder.start(n); ActionResult.completed("Recording '$n'") } }
-            "stop" -> recorder.stop()?.let { ActionResult.completed("Saved '${it.first}' with ${it.second.size} steps") } ?: ActionResult.failed("not recording")
-            else -> ActionResult.failed("action must be start or stop")
+            "teach" -> when {
+                demonstration == null -> ActionResult.failed("Teaching needs the accessibility service")
+                name().isEmpty() -> ActionResult.failed("name required")
+                else -> { demonstration.start(name()); onTeach(); ActionResult.completed("Watching. The user can now show how to do '${name()}', then say or tap Save.") }
+            }
+            "start" -> if (name().isEmpty()) ActionResult.failed("name required") else { recorder.start(name()); ActionResult.completed("Recording '${name()}'") }
+            "stop" -> if (demonstration?.teaching == true) {
+                demonstration.finish()?.let { ActionResult.completed("Learned '${it.name}' in ${it.steps.size} steps. ${it.notes.joinToString(" ")}".trim()) } ?: ActionResult.failed("I did not see any steps, so nothing was saved")
+            } else recorder.stop()?.let { ActionResult.completed("Saved '${it.first}' with ${it.second.size} steps") } ?: ActionResult.failed("not recording")
+            else -> ActionResult.failed("action must be teach, start or stop")
         }
     },
     Capability("macro_play", "Replay a saved macro by name; it stops at the first failing step and runs real actions on the phone, so ask the user first unless they clearly asked to run it.", """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}""") { a ->

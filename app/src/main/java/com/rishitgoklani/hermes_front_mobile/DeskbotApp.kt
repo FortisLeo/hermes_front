@@ -157,7 +157,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
 
     // Safety: kill switch halts voice, speech and refuses bridge calls until reset locally.
     val kill: KillSwitch = KillSwitch(onTrigger = {
-        hermesTasks.cancelAll(); wake.stop(); tts.stop(); face.setMood(com.rishitgoklani.hermes_front_mobile.domain.face.Mood.Scared)
+        hermesTasks.cancelAll(); demonstration.discard(); wake.stop(); tts.stop(); face.setMood(com.rishitgoklani.hermes_front_mobile.domain.face.Mood.Scared)
         audit.record("kill_switch", "triggered", "active")
     })
     fun resetKill() { kill.reset(); scope.launch { applyPersona(personas.active()) } }
@@ -244,6 +244,21 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
 
     private val macroStore = com.rishitgoklani.hermes_front_mobile.data.events.FileMacroStore(File(app.filesDir, "macros.json"))
     val macros = com.rishitgoklani.hermes_front_mobile.domain.macro.MacroRecorder(onChange = macroStore::save).also { it.load(macroStore.load()) }
+    // Teach by showing: the user's own taps become a macro. Surroundings are read when a lesson starts (the keyboard can change).
+    private var demoSurroundings: com.rishitgoklani.hermes_front_mobile.domain.macro.DemoSurroundings? = null
+    val demonstration = com.rishitgoklani.hermes_front_mobile.domain.macro.Demonstration(macros) { demoSurroundings ?: com.rishitgoklani.hermes_front_mobile.data.ui.androidDemoSurroundings(app).also { demoSurroundings = it } }
+    init {
+        scope.launch {
+            demonstration.lesson.map { it != null }.distinctUntilChanged().collect { on ->
+                demoSurroundings = null
+                DeskbotAccessibilityService.onUserAction = if (on) demonstration::on else null
+                if (on) notificationPoster.post("Deskbot is watching your steps", "Open Deskbot and tap Save when you are done.")
+            }
+        }
+    }
+    /** Teaching starts from the home screen: the next app the user opens is the first step. */
+    private suspend fun goHomeToTeach() { kotlinx.coroutines.delay(1_500); runCatching { com.rishitgoklani.hermes_front_mobile.data.ui.AccessibilityUiAutomation(app).global(com.rishitgoklani.hermes_front_mobile.domain.ui.GlobalAction.Home) } }
+    fun teach(name: String) { if (!kill.isActive() && demonstration.start(name)) scope.launch { goHomeToTeach() } }
     private val visualWatcher = com.rishitgoklani.hermes_front_mobile.data.capabilities.AndroidFrameThumbnailer().let { thumbs -> com.rishitgoklani.hermes_front_mobile.domain.sense.VisualWatcher(camera, thumbs, scope, diagnostics = { android.util.Log.d("DeskbotVisual", it) }) { score, _ -> audit.record("visual_change", score.toString(), "event"); engine.onEvent(DeviceEvent.VisualChange(score)) } }
     private val soundWatcher = com.rishitgoklani.hermes_front_mobile.data.capabilities.SoundWatcher(scope, { runCatching { com.rishitgoklani.hermes_front_mobile.data.capabilities.soundLevelCapability().executor.execute(kotlinx.serialization.json.JsonObject(emptyMap())).data?.get("peak_dbfs")?.let { (it as kotlinx.serialization.json.JsonPrimitive).content.toDouble() } }.getOrNull() }) { label, db -> audit.record("sound_spike", "$label $db", "event"); engine.onEvent(DeviceEvent.Sound(label, db)) }
 
@@ -289,7 +304,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         Triple({ prefs.getBoolean("show_locked", false) }, { v: Boolean -> prefs.edit().putBoolean("show_locked", v).apply() }, { runCatching { app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }),
         macros, { runCapability }, { capabilitiesRef() }, onFaceSeen = { scope.launch { engine.onEvent(DeviceEvent.FaceSeen()) } }, avatar = avatar, pip = { pipRequest }, avatarCatalog = avatarCatalog, avatarInstaller = avatarInstaller,
         avatarLibraryTool = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.avatarLibraryCapability(avatarLibrary, avatarSlot, selectAvatar, cycleAvatar, removeAvatar),
-        notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState), video = camera, trimmer = trimmer, wrap = ::wrapCapability))
+        notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState), video = camera, trimmer = trimmer, demonstration = demonstration, onTeach = { scope.launch { goHomeToTeach() } }, wrap = ::wrapCapability))
     private fun capabilitiesRef(): com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = capabilities
     val runCapability: RunCapability = RunCapability(capabilities)
 

@@ -71,7 +71,7 @@ class ToolboxTests {
         val rec = MacroRecorder(); val calls = mutableListOf<String>()
         val hello = Capability("hello", "h") { a -> calls += a.toString(); ActionResult.completed("ok") }.recorded(rec)
         val fail = Capability("bad", "b") { ActionResult.failed("no") }.recorded(rec)
-        lateinit var run: RunCapability; val caps = macroCapabilities(rec) { run }.associateBy { it.name }; run = RunCapability(CapabilityRegistry(listOf(hello, fail) + caps.values))
+        lateinit var run: RunCapability; val caps = macroCapabilities(rec, { run }).associateBy { it.name }; run = RunCapability(CapabilityRegistry(listOf(hello, fail) + caps.values))
         hello.executor.execute(j("""{"x":1}""")); assertTrue(calls.size == 1 && rec.names().isEmpty())
         caps["macro_record"]!!.executor.execute(j("""{"action":"start","name":"m1"}""")); hello.executor.execute(j("""{"x":2}""")); fail.executor.execute(j("{}")); hello.executor.execute(j("""{"x":3}"""))
         assertEquals("completed", caps["macro_record"]!!.executor.execute(j("""{"action":"stop"}""")).status); assertEquals(2, rec.get("m1")!!.size)
@@ -79,7 +79,7 @@ class ToolboxTests {
         assertTrue(caps["macro_list"]!!.executor.execute(j("{}")).message.contains("m1 (2 steps)")); assertEquals("completed", caps["macro_delete"]!!.executor.execute(j("""{"name":"m1"}""")).status); assertEquals("failed", caps["macro_play"]!!.executor.execute(j("""{"name":"m1"}""")).status)
     }
     @Test fun macroValidation() = runBlocking {
-        val rec = MacroRecorder(); lateinit var run: RunCapability; val caps = macroCapabilities(rec) { run }.associateBy { it.name }; run = RunCapability(CapabilityRegistry(caps.values.toList()))
+        val rec = MacroRecorder(); lateinit var run: RunCapability; val caps = macroCapabilities(rec, { run }).associateBy { it.name }; run = RunCapability(CapabilityRegistry(caps.values.toList()))
         assertEquals("failed", caps["macro_record"]!!.executor.execute(j("""{"action":"start","name":" "}""")).status); assertEquals("failed", caps["macro_record"]!!.executor.execute(j("""{"action":"stop"}""")).status); assertEquals("failed", caps["macro_record"]!!.executor.execute(j("""{"action":"x"}""")).status)
     }
 }

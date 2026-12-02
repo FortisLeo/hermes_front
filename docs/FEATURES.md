@@ -675,3 +675,7 @@ Features: 17 recipe, 1 recipe verified, 1 built (19 total)
 | 254 | Extract from mail: receipts, tickets, tracking numbers, dates | recipe |
 | 258 | Fill PDF forms: detect fields, fill from memory, save | recipe |
 | 259 | Scan paper to a document: camera scan, crop, OCR, searchable PDF | recipe |
+
+## Teach by showing
+
+Drawer > Teach a task (or say "watch me, learn how I ..."): Deskbot goes to the home screen and turns your own taps and typing into a macro (open app, wait for the label, tap, type). Come back and tap Save, or say "stop". "Run my ... routine" replays it with `macro_play`. Passwords, PINs and codes are never recorded, and learning stops before anything that would pay. Needs the accessibility service; steps on unlabelled buttons cannot be learned and are reported.

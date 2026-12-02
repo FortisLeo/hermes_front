@@ -95,6 +95,9 @@ class CatalogDeps(
     val extra: List<com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability> = emptyList(),
     /** Things that hold memory they can rebuild register here so the system's trim requests reach them. */
     val trimmer: com.rishitgoklani.hermes_front_mobile.domain.memory.MemoryTrimmer? = null,
+    /** Teach by showing, and what takes the user out of the app so they can begin. */
+    val demonstration: com.rishitgoklani.hermes_front_mobile.domain.macro.Demonstration? = null,
+    val onTeach: suspend () -> Unit = {},
     /** Applied to every capability at registration (eval mode, payment confirmation), so the bridge and the Live tools both go through it. */
     val wrap: (com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability) -> com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability = { it },
 )
@@ -172,7 +175,7 @@ object CapabilityCatalog {
             add(com.rishitgoklani.hermes_front_mobile.data.capabilities.intentCapability(app)); add(com.rishitgoklani.hermes_front_mobile.data.capabilities.mediaSearchCapability(app))
             add(com.rishitgoklani.hermes_front_mobile.data.capabilities.audioRecordCapability(app, d.scope)); add(com.rishitgoklani.hermes_front_mobile.data.capabilities.audioRouteCapability(app))
             add(com.rishitgoklani.hermes_front_mobile.data.capabilities.sensorLogCapability(sensorLogger, deskbotDir))
-            addAll(com.rishitgoklani.hermes_front_mobile.domain.macro.macroCapabilities(d.macros, d.runCapability))
+            addAll(com.rishitgoklani.hermes_front_mobile.domain.macro.macroCapabilities(d.macros, d.runCapability, d.demonstration, d.onTeach))
             add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.lockDisplayCapability(d.lockDisplay.first, d.lockDisplay.second, d.lockDisplay.third))
             add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.visualWatchCapability(d.visualWatcher)); addAll(visionCapabilities(d, ui, deskbotDir)); add(com.rishitgoklani.hermes_front_mobile.data.capabilities.soundWatchCapability(d.soundWatcher))
             addAll(d.extra)

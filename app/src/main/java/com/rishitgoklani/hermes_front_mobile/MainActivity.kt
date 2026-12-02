@@ -184,6 +184,8 @@ class MainActivity : ComponentActivity() {
         val liveScreen = screens[UiSurface.Full] ?: (if (overlayFallback) screens[UiSurface.Overlay] else null) ?: screens[UiSurface.Desk]
         BackHandler(enabled = section != null) { section = null }
 
+        var teachAsk by remember { mutableStateOf(false) }
+        if (teachAsk) com.rishitgoklani.hermes_front_mobile.ui.voice.TeachDialog(container::teach) { teachAsk = false }
         ModalNavigationDrawer(
             drawerState = drawer, gesturesEnabled = section == null,
             drawerContent = {
@@ -192,6 +194,7 @@ class MainActivity : ComponentActivity() {
                     Text("Deskbot", Modifier.padding(20.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                     Section.entries.forEach { s -> NavigationDrawerItem(label = { Text(s.label) }, selected = false, onClick = { section = s; scope.launch { drawer.close() } }, modifier = Modifier.padding(horizontal = 12.dp)) }
                     NavigationDrawerItem(label = { Text(if (wakeOn) "Stop listening" else "Always listen") }, selected = false, onClick = { container.wake.toggle(); scope.launch { drawer.close() } }, modifier = Modifier.padding(horizontal = 12.dp))
+                    NavigationDrawerItem(label = { Text("Teach a task") }, selected = false, onClick = { teachAsk = true; scope.launch { drawer.close() } }, modifier = Modifier.padding(horizontal = 12.dp))
                     Text("Swipe left or press back to hide", Modifier.padding(20.dp), style = MaterialTheme.typography.bodySmall)
                   }
                 }
@@ -263,6 +266,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                com.rishitgoklani.hermes_front_mobile.ui.voice.TeachChip(container.demonstration.lesson, { container.demonstration.finish() }, container.demonstration::discard, Modifier.align(Alignment.TopCenter).padding(top = 112.dp))
                 com.rishitgoklani.hermes_front_mobile.ui.voice.HermesTaskChip(container.hermesTasks.tasks, container.hermesTasks::cancel, Modifier.align(Alignment.TopCenter).padding(top = 56.dp))
                 com.rishitgoklani.hermes_front_mobile.ui.face.CaptionOverlay(container.captions, container.captionsEnabled, Modifier.align(Alignment.BottomCenter).padding(bottom = 150.dp))
                 // Voice indicator (bottom right): a wave of the USER's microphone while a live conversation runs (never the speaker). Debug builds can preview it with --ez wave_demo true.

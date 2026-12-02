@@ -461,5 +461,63 @@
    "live",
    "hermes"
   ]
+ },
+ {
+  "id": "macro_record.teach",
+  "tool": "macro_record",
+  "turns": [
+   "Watch me, I'll show you how I check my train status. Call it train check."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "macro_record",
+     "args": {
+      "action": {
+       "eq": "teach"
+      },
+      "name": {
+       "matches": "train"
+      }
+     }
+    }
+   ],
+   "reply": {
+    "max_words": 40
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "macro_record.teach_colloquial",
+  "tool": "macro_record",
+  "turns": [
+   "Learn this from me: ordering my morning coffee. Just watch what I do."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "macro_record",
+     "args": {
+      "action": {
+       "eq": "teach"
+      }
+     }
+    }
+   ],
+   "forbid": [
+    "shell"
+   ],
+   "reply": {
+    "max_words": 40
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
  }
 ]
