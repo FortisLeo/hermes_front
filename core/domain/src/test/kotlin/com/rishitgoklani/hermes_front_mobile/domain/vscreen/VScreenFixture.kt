@@ -27,7 +27,7 @@ class VScreenFixture(gates: List<AgentGate> = emptyList(), screen: UiNode? = set
     val audit = FakeAuditLog()
     var now = 1_000L
     val safety = VScreenSafety(VScreenAppPolicy("com.deskbot"), PaymentHold({ now }))
-    val session = VirtualScreenSession(phone, phone, phone, gates)
+    val session = VirtualScreenSession(phone, phone, phone, gates, clock = { now }, onHandover = { safety.forget() })
     val open = OpenVirtualScreen(session, FakeAppResolver(*apps), LaunchOnVirtualScreen(phone), safety)
     val observe = ObserveVirtualScreen(session, safety)
     val act = ActOnVirtualScreen(session, safety)

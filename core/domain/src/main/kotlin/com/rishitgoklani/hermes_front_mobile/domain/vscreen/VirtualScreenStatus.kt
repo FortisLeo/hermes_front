@@ -8,7 +8,11 @@ import kotlinx.serialization.json.put
 class VirtualScreenStatus(private val session: VirtualScreenSession) {
     operator fun invoke(): ActionResult {
         val s = session.current()
-        val text = if (s.phase == VPhase.Closed) "No virtual screen is open." else "The virtual screen is open with ${s.app}."
+        val text = when (s.phase) {
+            VPhase.Closed -> "No virtual screen is open."
+            VPhase.Agent -> "The virtual screen is open with ${s.app}."
+            VPhase.User -> "The virtual screen is open with ${s.app}, and you have taken it over."
+        }
         return ActionResult.completed(text, buildJsonObject {
             put("open", s.phase != VPhase.Closed); put("holder", s.phase.name.lowercase())
             if (s.app.isNotEmpty()) put("app", s.app)

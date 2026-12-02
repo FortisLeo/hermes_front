@@ -1,6 +1,9 @@
 package com.rishitgoklani.hermes_front_mobile
 
 import android.app.Application
+import com.rishitgoklani.hermes_front_mobile.data.vscreen.AndroidScreenViewer
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.PreviewArea
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.WatchableGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import com.rishitgoklani.hermes_front_mobile.domain.safety.KillSwitch
@@ -32,9 +35,16 @@ class VirtualScreenWiring(app: Application, scope: CoroutineScope, audit: AuditL
     private val remote = RemoteVirtualScreen(SuHostLauncher({ app.applicationInfo.sourceDir }, VScreenHostMain::class.java.name))
     private val trees = VirtualTreeLadder(listOf(AccessibilityVirtualTree(), remote))
     private val safety = VScreenSafety(VScreenAppPolicy(app.packageName))
-    val session = VirtualScreenSession(remote, remote, trees, listOf(KillSwitchGate(kill)))
+    private val viewer = AndroidScreenViewer(app)
+    val session = VirtualScreenSession(remote, remote, trees, listOf(KillSwitchGate(kill), WatchableGate(viewer)), onHandover = { safety.forget() })
+    private val preview = VirtualScreenPreview(app, scope, session, remote)
+    /** Main-screen taps that would land on the preview window are refused: only the user presses its buttons. */
+    val previewArea: PreviewArea = PreviewArea { preview.bounds() }
 
-    init { scope.launch { CloseOnKillSwitch(session, kill).run() } }
+    init {
+        scope.launch { CloseOnKillSwitch(session, kill).run() }
+        preview.start()
+    }
 
     /** The element tree of the virtual screen, or null; eval mode checks payments against it. */
     suspend fun tree(): UiNode? = session.current().display?.let { runCatching { session.readTree(it) }.getOrNull() }

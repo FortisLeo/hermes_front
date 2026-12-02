@@ -311,7 +311,9 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     /** Every capability: payment-like taps need the user's yes (confirm=true); in debug builds eval mode wraps on top and refuses them outright. */
     private fun wrapCapability(c: com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability): com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability {
         val screen: suspend () -> com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode? = { runCatching { uiForChecks.tree() }.getOrNull() }
-        val guarded = if (c.name in paymentTools) c.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentConfirmExecutor(c.name, c.executor, screen)) else c
+        val paid = if (c.name in paymentTools) c.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentConfirmExecutor(c.name, c.executor, screen)) else c
+        // The agent's main-screen taps may not land on the virtual screen's preview window (its Hand back button is the user's).
+        val guarded = if (c.name in com.rishitgoklani.hermes_front_mobile.domain.vscreen.PreviewAreaGuard.TOOLS) paid.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.vscreen.PreviewAreaGuard(c.name, paid.executor, virtualScreen.previewArea)) else paid
         // vscreen_act has its own payment stop inside; eval mode checks it too, against the virtual screen rather than the user's.
         val checked: suspend () -> com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode? = if (c.name == "vscreen_act") ({ virtualScreen.tree() }) else screen
         val wrapped = if (BuildConfig.DEBUG) evalMode.wrap(guarded) { tool, a -> if (tool in paymentTools || tool == "vscreen_act") com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentGuard.target(tool, a, checked) else null } else guarded

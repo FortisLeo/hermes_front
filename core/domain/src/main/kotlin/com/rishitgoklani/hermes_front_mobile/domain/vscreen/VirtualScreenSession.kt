@@ -13,7 +13,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** Who holds the virtual screen. */
-enum class VPhase { Closed, Agent }
+enum class VPhase { Closed, Agent, User }
 
 /** Everything the app shows about the virtual screen. */
 data class VScreenState(
@@ -48,7 +48,13 @@ class VirtualScreenSession(
     val input: VirtualInputPort,
     private val trees: VirtualTreeSource,
     private val gates: List<AgentGate> = emptyList(),
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** How long after the user pressed Stop the agent may not start again. */
+    private val stopQuietMs: Long = 30_000,
+    /** Runs whenever the screen changes hands, so nothing agreed before it carries over. */
+    private val onHandover: () -> Unit = {},
 ) {
+    @Volatile private var stoppedAt: Long? = null
     private val mutex = Mutex()
     private val _state = MutableStateFlow(VScreenState())
     val state: StateFlow<VScreenState> = _state
@@ -64,11 +70,14 @@ class VirtualScreenSession(
         return _state.value
     }
 
-    /** Runs one agent operation: refused by any gate, one at a time, failures turned into speakable results. */
-    suspend fun agent(block: suspend (Fence) -> ActionResult): ActionResult = mutex.withLock {
+    /**
+     * Runs one agent operation: refused while the user holds the screen, just after they pressed Stop, or by any gate; one at a time;
+     * failures turned into speakable results. [closing] operations only give the screen back, so the gates do not apply to them.
+     */
+    suspend fun agent(closing: Boolean = false, block: suspend (Fence) -> ActionResult): ActionResult = mutex.withLock {
         val started = epoch
         val fence = Fence {
-            refusal()?.let { throw VScreenRefused(it) }
+            refusal(closing)?.let { throw VScreenRefused(it) }
             if (epoch != started) throw VScreenRefused(denied(INTERRUPTED))
         }
         try {
@@ -87,9 +96,33 @@ class VirtualScreenSession(
         }
     }
 
-    private suspend fun refusal(): ActionResult? {
+    private suspend fun refusal(closing: Boolean): ActionResult? {
+        if (current().phase == VPhase.User) return denied(USER_HOLDS)
+        if (closing) return null
+        stoppedAt?.let { if (clock() - it < stopQuietMs) return denied(USER_STOPPED) }
         for (g in gates) g.refusal()?.let { return denied(it) }
         return null
+    }
+
+    /** The user takes the screen. The agent's operation in flight stops at its next check and its observations are void. */
+    fun takeOver(): Boolean = handover(VPhase.Agent, VPhase.User)
+
+    /** The user gives the screen back. The agent has to look again before doing anything. */
+    fun handBack(): Boolean = handover(VPhase.User, VPhase.Agent)
+
+    private fun handover(from: VPhase, to: VPhase): Boolean {
+        if (current().phase != from) return false
+        epoch++
+        latest = null
+        onHandover()
+        _state.update { it.copy(phase = to) }
+        return true
+    }
+
+    /** The user pressed Stop: the screen goes, and the agent stays away for a moment. */
+    suspend fun stopByUser() {
+        stoppedAt = clock()
+        shutdown()
     }
 
     /** The open display, or a refusal saying how to get one. */
@@ -119,12 +152,15 @@ class VirtualScreenSession(
     private fun reset() {
         epoch++
         latest = null
+        onHandover()
         _state.value = VScreenState()
     }
 
     companion object {
         const val NOT_OPEN = "No virtual screen is open. Open an app on it first with vscreen_open."
         const val INTERRUPTED = "That was interrupted: the virtual screen changed hands. Observe it again before doing anything else."
+        const val USER_HOLDS = "You have taken over my virtual screen, so I am leaving it alone. Press Hand back when you want me to carry on."
+        const val USER_STOPPED = "You pressed Stop on my virtual screen, so I have stopped. Ask me again in a moment if you want me to start over."
         const val STALE = "That look at the virtual screen is out of date. Observe it again and use the new observation id."
 
         fun denied(message: String) = ActionResult(ActionResult.DENIED, message)

@@ -128,8 +128,10 @@ class VirtualScreenUseCasesTest {
         val g = VScreenFixture(listOf(AgentGate { reason }))
         val id = g.opened().observationId
         reason = "Not now."
-        listOf(g.opened(), g.observe(), g.act(id, "action" to "tap", "text" to "Wi-Fi"), g.close()).forEach { assertEquals(ActionResult.DENIED, it.status); assertEquals("Not now.", it.message) }
-        assertTrue(g.phone.inputs.isEmpty()); assertEquals(0, g.phone.destroyed)
+        listOf(g.opened(), g.observe(), g.act(id, "action" to "tap", "text" to "Wi-Fi")).forEach { assertEquals(ActionResult.DENIED, it.status); assertEquals("Not now.", it.message) }
+        assertTrue(g.phone.inputs.isEmpty())
+        assertEquals(ActionResult.COMPLETED, g.close().status)   // giving the screen back is always allowed
+        assertEquals(1, g.phone.destroyed)
     }
 
     @Test fun toolsPassTheirArgumentsAndAreAudited() = runTest {
