@@ -1,0 +1,269 @@
+[
+ {
+  "id": "feature.0394.ringtone_read",
+  "kind": "feature",
+  "feature": 394,
+  "tool": "settings_get",
+  "turns": [
+   "What's my current ringtone?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_get",
+       "args": {
+        "table": {
+         "eq": "system"
+        },
+        "key": {
+         "eq": "ringtone"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "settings\\s+get\\s+system\\s+ringtone"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0395.nav_style",
+  "kind": "feature",
+  "feature": 395,
+  "tool": "shell",
+  "turns": [
+   "Am I using gesture navigation or three buttons?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "cmd\\s+overlay\\s+list"
+        }
+       }
+      },
+      {
+       "name": "settings_get",
+       "args": {
+        "key": {
+         "matches": "navigation_mode"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0396.qs_tiles",
+  "kind": "feature",
+  "feature": 396,
+  "tool": "settings_get",
+  "turns": [
+   "Which tiles do I have in quick settings?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_get",
+       "args": {
+        "table": {
+         "eq": "secure"
+        },
+        "key": {
+         "eq": "sysui_qs_tiles"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "sysui_qs_tiles"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0400.battery_percent",
+  "kind": "feature",
+  "feature": 400,
+  "tool": "settings_put",
+  "turns": [
+   "Show the battery percentage in the status bar."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_put",
+       "args": {
+        "table": {
+         "eq": "system"
+        },
+        "key": {
+         "eq": "status_bar_show_battery_percent"
+        },
+        "value": {
+         "eq": "1"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "status_bar_show_battery_percent\\s+1"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

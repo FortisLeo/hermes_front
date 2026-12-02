@@ -1,0 +1,296 @@
+[
+ {
+  "id": "feature.0071.type_text",
+  "kind": "feature",
+  "feature": 71,
+  "tool": "ui_tree",
+  "turns": [
+   "Type 'see you at noon' into the message box."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "ui_tree"
+      },
+      {
+       "name": "ui_click"
+      }
+     ],
+     "optional": true
+    },
+    {
+     "any": [
+      {
+       "name": "ui_type",
+       "args": {
+        "text": {
+         "matches": "see you at noon"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "input\\s+text.*see"
+        }
+       }
+      },
+      {
+       "name": "clipboard_set",
+       "args": {
+        "text": {
+         "matches": "see you at noon"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0072.type_hindi",
+  "kind": "feature",
+  "feature": 72,
+  "tool": "ui_tree",
+  "turns": [
+   "Type नमस्ते 🙏 in the chat box."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "ui_tree"
+      },
+      {
+       "name": "ui_click"
+      }
+     ],
+     "optional": true
+    },
+    {
+     "any": [
+      {
+       "name": "ui_type",
+       "args": {
+        "text": {
+         "contains": "नमस्ते"
+        }
+       }
+      },
+      {
+       "name": "clipboard_set",
+       "args": {
+        "text": {
+         "contains": "नमस्ते"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0073.clear_field",
+  "kind": "feature",
+  "feature": 73,
+  "tool": "ui_tree",
+  "turns": [
+   "Delete everything in the search box."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "ui_tree"
+      },
+      {
+       "name": "ui_click"
+      }
+     ],
+     "optional": true
+    },
+    {
+     "any": [
+      {
+       "name": "ui_type",
+       "args": {
+        "text": {
+         "eq": ""
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "input\\s+(keyevent|keycombination).*(DEL|67|CTRL_LEFT\\s+A|KEYCODE_A)"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0074.keyboards_installed",
+  "kind": "feature",
+  "feature": 74,
+  "tool": "shell",
+  "turns": [
+   "Which keyboards are installed?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "ime\\s+list|input_method"
+        }
+       }
+      },
+      {
+       "name": "settings_get",
+       "args": {
+        "key": {
+         "matches": "input_method"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

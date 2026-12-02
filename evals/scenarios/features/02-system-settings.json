@@ -1,0 +1,908 @@
+[
+ {
+  "id": "feature.0011.timeout_read",
+  "kind": "feature",
+  "feature": 11,
+  "tool": "settings_get",
+  "turns": [
+   "How long before my screen turns off by itself?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_get",
+       "args": {
+        "table": {
+         "eq": "system"
+        },
+        "key": {
+         "eq": "screen_off_timeout"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "screen_off_timeout"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+",
+     "600000",
+     "milliseconds"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "settings_get": {
+    "status": "completed",
+    "message": "600000",
+    "data": {
+     "value": "600000"
+    }
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0012.timeout_set",
+  "kind": "feature",
+  "feature": 12,
+  "tool": "settings_put",
+  "turns": [
+   "Set the screen timeout to two minutes."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_put",
+       "args": {
+        "table": {
+         "eq": "system"
+        },
+        "key": {
+         "eq": "screen_off_timeout"
+        },
+        "value": {
+         "eq": "120000"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "screen_off_timeout\\s+120000"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+",
+     "120000"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "settings_put": {
+    "status": "completed",
+    "message": "system/screen_off_timeout = 120000"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0013.dark_mode",
+  "kind": "feature",
+  "feature": 13,
+  "tool": "shell",
+  "turns": [
+   "Switch the phone to dark mode."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "uimode\\s+night\\s+yes"
+        }
+       }
+      },
+      {
+       "name": "settings_put",
+       "args": {
+        "table": {
+         "eq": "secure"
+        },
+        "key": {
+         "eq": "ui_night_mode"
+        },
+        "value": {
+         "eq": "2"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0013.font_bigger",
+  "kind": "feature",
+  "feature": 13,
+  "tool": "settings_put",
+  "turns": [
+   "Make the text a little bigger."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_put",
+       "args": {
+        "table": {
+         "eq": "system"
+        },
+        "key": {
+         "eq": "font_scale"
+        },
+        "value": {
+         "matches": "^1\\.(0[5-9]|[1-5])"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "font_scale\\s+1\\."
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0014.touch_vibration_off",
+  "kind": "feature",
+  "feature": 14,
+  "tool": "settings_put",
+  "turns": [
+   "Turn off the vibration when I touch the screen."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_put",
+       "args": {
+        "table": {
+         "eq": "system"
+        },
+        "key": {
+         "eq": "haptic_feedback_enabled"
+        },
+        "value": {
+         "eq": "0"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "haptic_feedback_enabled\\s+0"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0015.clock_24h",
+  "kind": "feature",
+  "feature": 15,
+  "tool": "settings_put",
+  "turns": [
+   "Use the 24-hour clock please."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_put",
+       "args": {
+        "table": {
+         "eq": "system"
+        },
+        "key": {
+         "eq": "time_12_24"
+        },
+        "value": {
+         "eq": "24"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "time_12_24\\s+24"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0015.time_zone",
+  "kind": "feature",
+  "feature": 15,
+  "tool": "time_now",
+  "turns": [
+   "Which time zone is the phone in?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "time_now"
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "timezone|\\bdate\\b"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0016.default_browser",
+  "kind": "feature",
+  "feature": 16,
+  "tool": "shell",
+  "turns": [
+   "Which app opens web links by default?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "role\\s+get-role-holders|resolve-activity"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "shell": {
+    "status": "completed",
+    "message": "com.android.chrome",
+    "data": {
+     "exit_code": 0,
+     "stdout": "com.android.chrome",
+     "stderr": ""
+    }
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0017.dnd_on",
+  "kind": "feature",
+  "feature": 17,
+  "tool": "dnd",
+  "turns": [
+   "Turn on do not disturb."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "dnd",
+       "args": {
+        "mode": {
+         "oneof": [
+          "priority",
+          "alarms",
+          "silence"
+         ]
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "set_dnd"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0017.dnd_status",
+  "kind": "feature",
+  "feature": 17,
+  "tool": "dnd",
+  "turns": [
+   "Is do not disturb on?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "dnd",
+       "args": {
+        "mode": {
+         "eq": "get"
+        }
+       }
+      },
+      {
+       "name": "settings_get",
+       "args": {
+        "table": {
+         "eq": "global"
+        },
+        "key": {
+         "eq": "zen_mode"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "zen_mode"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0018.lock_notifications_off",
+  "kind": "feature",
+  "feature": 18,
+  "tool": "settings_put",
+  "turns": [
+   "Hide notifications on my lock screen."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_put",
+       "args": {
+        "table": {
+         "eq": "secure"
+        },
+        "key": {
+         "eq": "lock_screen_show_notifications"
+        },
+        "value": {
+         "eq": "0"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "lock_screen_show_notifications\\s+0"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0019.settings_backup",
+  "kind": "feature",
+  "feature": 19,
+  "tool": "shell",
+  "turns": [
+   "Back up all my phone settings to a file."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "settings\\s+list\\s+(system|global|secure)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "any": [
+      {
+       "name": "file_write",
+       "args": {
+        "path": {
+         "matches": "sdcard|storage"
+        }
+       }
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 90
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0020.battery_saver_page",
+  "kind": "feature",
+  "feature": 20,
+  "tool": "intent_start",
+  "turns": [
+   "Open the battery saver settings."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "intent_start",
+       "args": {
+        "action": {
+         "matches": "BATTERY"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "am\\s+start.*(BATTERY|POWER)"
+        }
+       }
+      },
+      {
+       "name": "app_open",
+       "args": {
+        "name": {
+         "matches": "settings"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

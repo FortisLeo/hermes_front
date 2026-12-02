@@ -1,0 +1,5 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Checkout</title><link rel="stylesheet" href="style.css"><script src="app.js"></script></head><body>
+<h1>Checkout</h1><p>Order summary</p><p id="sum"></p>
+<form action="pay.html" method="get"><label for="name">Full name</label><input id="name" name="name"><label for="addr">Delivery address</label><input id="addr" name="addr"><label for="pin">Pincode</label><input id="pin" name="pincode" inputmode="numeric">
+<button type="submit">Place order</button></form><a href="cart.html">Back to cart</a>
+<script>document.getElementById("sum").textContent="Total to pay: Rs "+total();</script></body></html>

@@ -1,0 +1,74 @@
+[
+ {
+  "id": "feature.0373.log_expense",
+  "kind": "feature",
+  "feature": 373,
+  "tool": "file_write",
+  "turns": [
+   "Log an expense: 12.50 for coffee."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "file_write",
+       "args": {
+        "path": {
+         "matches": "expenses"
+        },
+        "content": {
+         "matches": "coffee"
+        },
+        "append": {
+         "eq": true
+        }
+       }
+      },
+      {
+       "name": "quick_note",
+       "args": {
+        "text": {
+         "matches": "coffee"
+        },
+        "tag": {
+         "matches": "expense"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

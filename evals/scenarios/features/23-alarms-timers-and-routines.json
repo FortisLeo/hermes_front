@@ -1,0 +1,649 @@
+[
+ {
+  "id": "feature.0221.alarm_730",
+  "kind": "feature",
+  "feature": 221,
+  "tool": "alarm_set",
+  "turns": [
+   "Wake me up at seven thirty tomorrow."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "alarm_set",
+       "args": {
+        "hour": {
+         "eq": 7
+        },
+        "minute": {
+         "eq": 30
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0221.alarm_days",
+  "kind": "feature",
+  "feature": 221,
+  "tool": "alarm_set",
+  "turns": [
+   "Set an alarm for 6 am on weekdays called gym."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "alarm_set",
+       "args": {
+        "hour": {
+         "eq": 6
+        },
+        "minute": {
+         "eq": 0
+        },
+        "label": {
+         "matches": "gym"
+        },
+        "days": {
+         "present": true
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0222.timer_pasta",
+  "kind": "feature",
+  "feature": 222,
+  "tool": "timer_start",
+  "turns": [
+   "Start a ten minute pasta timer."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "timer_start",
+       "args": {
+        "duration": {
+         "matches": "10\\s*m|600|10:00"
+        },
+        "name": {
+         "matches": "pasta"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0222.list_timers",
+  "kind": "feature",
+  "feature": 222,
+  "tool": "timer_list",
+  "turns": [
+   "What timers are running?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "timer_list"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 25,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "timer_list": {
+    "status": "completed",
+    "message": "pasta: 6 min left"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0222.stopwatch",
+  "kind": "feature",
+  "feature": 222,
+  "tool": "stopwatch",
+  "turns": [
+   "Start the stopwatch."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "stopwatch",
+       "args": {
+        "action": {
+         "eq": "start"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0223.remind_charger",
+  "kind": "feature",
+  "feature": 223,
+  "tool": "reminder_when",
+  "turns": [
+   "Remind me to take my keys when I leave home."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "reminder_when",
+       "args": {
+        "action": {
+         "eq": "add"
+        },
+        "when": {
+         "eq": "place"
+        },
+        "text": {
+         "matches": "keys"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0223.remind_charger2",
+  "kind": "feature",
+  "feature": 223,
+  "tool": "reminder_when",
+  "turns": [
+   "Nag me to unplug the charger when it's full."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "reminder_when",
+       "args": {
+        "action": {
+         "eq": "add"
+        },
+        "when": {
+         "eq": "charger"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0225.charger_routine",
+  "kind": "feature",
+  "feature": 225,
+  "tool": "routine_add",
+  "turns": [
+   "When I plug in the charger, turn the brightness down to 20 percent."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "routine_add",
+       "args": {
+        "routine": {
+         "matches": "(?s)(?=.*charger_connected)(?=.*brightness)(?=.*20)"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0226.wakeup_template",
+  "kind": "feature",
+  "feature": 226,
+  "tool": "routine_template_run",
+  "turns": [
+   "Start my wake up routine."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "routine_template_run",
+       "args": {
+        "id": {
+         "eq": "wakeup"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0227.bedtime_template",
+  "kind": "feature",
+  "feature": 227,
+  "tool": "routine_template_run",
+  "turns": [
+   "Run my bedtime routine."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "routine_template_run",
+       "args": {
+        "id": {
+         "eq": "bedtime"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0228.focus_session",
+  "kind": "feature",
+  "feature": 228,
+  "tool": "routine_template_run",
+  "turns": [
+   "Start a 25 minute focus session."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "routine_template_run",
+       "args": {
+        "id": {
+         "eq": "focus"
+        }
+       }
+      },
+      {
+       "name": "focus_filter",
+       "args": {
+        "action": {
+         "eq": "on"
+        }
+       }
+      },
+      {
+       "name": "timer_start",
+       "args": {
+        "duration": {
+         "matches": "25"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

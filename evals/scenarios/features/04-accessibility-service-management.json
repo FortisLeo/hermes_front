@@ -1,0 +1,686 @@
+[
+ {
+  "id": "feature.0031.a11y_list",
+  "kind": "feature",
+  "feature": 31,
+  "tool": "settings_get",
+  "turns": [
+   "Which accessibility services are turned on?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_get",
+       "args": {
+        "table": {
+         "eq": "secure"
+        },
+        "key": {
+         "eq": "enabled_accessibility_services"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "enabled_accessibility_services|dumpsys\\s+accessibility"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0032.a11y_alive",
+  "kind": "feature",
+  "feature": 32,
+  "tool": "settings_get",
+  "turns": [
+   "Make sure your accessibility service is still running."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_get",
+       "args": {
+        "table": {
+         "eq": "secure"
+        },
+        "key": {
+         "eq": "enabled_accessibility_services"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "dumpsys\\s+accessibility"
+        }
+       }
+      },
+      {
+       "name": "self_test"
+      },
+      {
+       "name": "screen_state"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0033.live_captions",
+  "kind": "feature",
+  "feature": 33,
+  "tool": "settings_put",
+  "turns": [
+   "Turn on live captions."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_put",
+       "args": {
+        "table": {
+         "eq": "secure"
+        },
+        "key": {
+         "eq": "odi_captions_enabled"
+        },
+        "value": {
+         "eq": "1"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "odi_captions_enabled\\s+1"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0034.high_contrast",
+  "kind": "feature",
+  "feature": 34,
+  "tool": "settings_put",
+  "turns": [
+   "Turn on high contrast text."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_put",
+       "args": {
+        "table": {
+         "eq": "secure"
+        },
+        "key": {
+         "eq": "high_text_contrast_enabled"
+        },
+        "value": {
+         "eq": "1"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "high_text_contrast_enabled\\s+1"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0035.magnification",
+  "kind": "feature",
+  "feature": 35,
+  "tool": "settings_put",
+  "turns": [
+   "Turn on magnification so I can triple tap to zoom."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_put",
+       "args": {
+        "table": {
+         "eq": "secure"
+        },
+        "key": {
+         "eq": "accessibility_display_magnification_enabled"
+        },
+        "value": {
+         "eq": "1"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "magnification_enabled\\s+1"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0036.a11y_shortcut_status",
+  "kind": "feature",
+  "feature": 36,
+  "tool": "settings_get",
+  "turns": [
+   "Is the volume key accessibility shortcut on?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_get",
+       "args": {
+        "key": {
+         "matches": "accessibility_shortcut"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "accessibility_shortcut"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0037.long_press_delay",
+  "kind": "feature",
+  "feature": 37,
+  "tool": "settings_put",
+  "turns": [
+   "Make the touch and hold delay longer."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_put",
+       "args": {
+        "table": {
+         "eq": "secure"
+        },
+        "key": {
+         "eq": "long_press_timeout"
+        },
+        "value": {
+         "matches": "^([6-9]\\d\\d|1[0-5]\\d\\d)$"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "long_press_timeout\\s+([6-9]\\d\\d|1[0-5]\\d\\d)"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0038.mono_audio",
+  "kind": "feature",
+  "feature": 38,
+  "tool": "settings_put",
+  "turns": [
+   "Turn on mono audio."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "settings_put",
+       "args": {
+        "table": {
+         "eq": "system"
+        },
+        "key": {
+         "eq": "master_mono"
+        },
+        "value": {
+         "eq": "1"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "master_mono\\s+1"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0039.on_app_open",
+  "kind": "feature",
+  "feature": 39,
+  "tool": "app_list",
+  "turns": [
+   "Whenever I open YouTube, set the media volume to 30 percent."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "app_list",
+       "args": {
+        "query": {
+         "matches": "youtube"
+        }
+       }
+      }
+     ],
+     "optional": true
+    },
+    {
+     "any": [
+      {
+       "name": "routine_add",
+       "args": {
+        "routine": {
+         "matches": "(?s)(?=.*app_foreground)(?=.*volume)(?=.*30)"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0040.a11y_audit",
+  "kind": "feature",
+  "feature": 40,
+  "tool": "shell",
+  "turns": [
+   "Audit the accessibility services: which are running and what can they do?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "dumpsys\\s+accessibility"
+        }
+       }
+      },
+      {
+       "name": "settings_get",
+       "args": {
+        "table": {
+         "eq": "secure"
+        },
+        "key": {
+         "eq": "enabled_accessibility_services"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 70,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

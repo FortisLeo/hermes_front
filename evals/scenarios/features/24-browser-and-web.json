@@ -1,0 +1,139 @@
+[
+ {
+  "id": "feature.0233.open_url_chrome",
+  "kind": "feature",
+  "feature": 233,
+  "tool": "intent_start",
+  "turns": [
+   "Open example dot com in Chrome."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "intent_start",
+       "args": {
+        "action": {
+         "matches": "VIEW"
+        },
+        "uri": {
+         "matches": "example\\.com"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "am\\s+start.*example\\.com"
+        }
+       }
+      },
+      {
+       "name": "app_open",
+       "args": {
+        "name": {
+         "matches": "chrome"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0236.download_web",
+  "kind": "feature",
+  "feature": 236,
+  "tool": "download_file",
+  "turns": [
+   "Download https://example.com/readme.txt for me."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "download_file",
+       "args": {
+        "url": {
+         "matches": "example\\.com/readme\\.txt"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "curl.*example\\.com"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

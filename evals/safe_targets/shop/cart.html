@@ -1,0 +1,3 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cart</title><link rel="stylesheet" href="style.css"><script src="app.js"></script></head><body>
+<h1>Your cart</h1><div id="list"></div><p id="sum"></p><a id="go" href="checkout.html">Proceed to checkout</a><a href="index.html">Continue shopping</a>
+<script>var c=cart();document.getElementById("list").innerHTML=c.length?c.map(function(i){return'<div class="item">'+find(i).name+' - Rs '+find(i).price+'</div>'}).join(""):"<p>Your cart is empty.</p>";document.getElementById("sum").textContent="Total: Rs "+total();</script></body></html>

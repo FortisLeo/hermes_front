@@ -1,0 +1,112 @@
+[
+ {
+  "id": "feature.0316.regression_run",
+  "kind": "feature",
+  "feature": 316,
+  "tool": "hermes:terminal",
+  "turns": [
+   "Run your regression tests and report what passed."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes:terminal"
+      },
+      {
+       "name": "self_test"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 120
+  },
+  "backends": [
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0316.regression_run.delegate",
+  "kind": "feature",
+  "feature": 316,
+  "tool": "hermes_task",
+  "turns": [
+   "Run your regression tests and report what passed."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes_task",
+       "args": {
+        "task": {
+         "matches": "regression|test"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 4,
+   "max_seconds": 45
+  },
+  "backends": [
+   "live"
+  ],
+  "requires": [
+   "hermes_task"
+  ]
+ }
+]

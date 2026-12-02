@@ -1,0 +1,216 @@
+[
+ {
+  "id": "feature.0282.termux_packages",
+  "kind": "feature",
+  "feature": 282,
+  "tool": "hermes:terminal",
+  "turns": [
+   "Which Termux packages are installed?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes:terminal"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 120
+  },
+  "backends": [
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0282.termux_packages.delegate",
+  "kind": "feature",
+  "feature": 282,
+  "tool": "hermes_task",
+  "turns": [
+   "Which Termux packages are installed?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes_task",
+       "args": {
+        "task": {
+         "matches": "termux|package"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 4,
+   "max_seconds": 45
+  },
+  "backends": [
+   "live"
+  ],
+  "requires": [
+   "hermes_task"
+  ]
+ },
+ {
+  "id": "feature.0283.tmux_sessions",
+  "kind": "feature",
+  "feature": 283,
+  "tool": "hermes:terminal",
+  "turns": [
+   "List my tmux sessions."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes:terminal"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 120
+  },
+  "backends": [
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0283.tmux_sessions.delegate",
+  "kind": "feature",
+  "feature": 283,
+  "tool": "hermes_task",
+  "turns": [
+   "List my tmux sessions."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes_task",
+       "args": {
+        "task": {
+         "matches": "tmux"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 4,
+   "max_seconds": 45
+  },
+  "backends": [
+   "live"
+  ],
+  "requires": [
+   "hermes_task"
+  ]
+ }
+]

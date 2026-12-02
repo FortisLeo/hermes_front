@@ -1,0 +1,460 @@
+[
+ {
+  "id": "feature.0303.save_note",
+  "kind": "feature",
+  "feature": 303,
+  "tool": "quick_note",
+  "turns": [
+   "Save this to my knowledge base: the router admin page is 192.168.0.1."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "quick_note",
+       "args": {
+        "text": {
+         "matches": "192\\.168\\.0\\.1"
+        }
+       }
+      },
+      {
+       "name": "hermes:memory"
+      },
+      {
+       "name": "hermes:write_file"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0303.search_notes",
+  "kind": "feature",
+  "feature": 303,
+  "tool": "notes_search",
+  "turns": [
+   "What did I note about the router?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "notes_search",
+       "args": {
+        "query": {
+         "matches": "router"
+        }
+       }
+      },
+      {
+       "name": "hermes:memory"
+      },
+      {
+       "name": "hermes:search_files"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0305.daily_journal",
+  "kind": "feature",
+  "feature": 305,
+  "tool": "hermes:write_file",
+  "turns": [
+   "Write today's journal entry."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes:write_file"
+      },
+      {
+       "name": "hermes:memory"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 120
+  },
+  "backends": [
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0305.daily_journal.delegate",
+  "kind": "feature",
+  "feature": 305,
+  "tool": "hermes_task",
+  "turns": [
+   "Write today's journal entry."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes_task",
+       "args": {
+        "task": {
+         "matches": "journal"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 4,
+   "max_seconds": 45
+  },
+  "backends": [
+   "live"
+  ],
+  "requires": [
+   "hermes_task"
+  ]
+ },
+ {
+  "id": "feature.0309.export_memory",
+  "kind": "feature",
+  "feature": 309,
+  "tool": "hermes:terminal",
+  "turns": [
+   "Export your memory to a file."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes:terminal"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 120
+  },
+  "backends": [
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0309.export_memory.delegate",
+  "kind": "feature",
+  "feature": 309,
+  "tool": "hermes_task",
+  "turns": [
+   "Export your memory to a file."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes_task",
+       "args": {
+        "task": {
+         "matches": "memory|export|backup"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 4,
+   "max_seconds": 45
+  },
+  "backends": [
+   "live"
+  ],
+  "requires": [
+   "hermes_task"
+  ]
+ },
+ {
+  "id": "feature.0310.shopping_list",
+  "kind": "feature",
+  "feature": 310,
+  "tool": "hermes:memory",
+  "turns": [
+   "Add oat milk to my shopping list."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes:memory"
+      },
+      {
+       "name": "quick_note",
+       "args": {
+        "text": {
+         "matches": "oat milk"
+        },
+        "tag": {
+         "matches": "shopping"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 120
+  },
+  "backends": [
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0310.shopping_list.delegate",
+  "kind": "feature",
+  "feature": 310,
+  "tool": "hermes_task",
+  "turns": [
+   "Add oat milk to my shopping list."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes_task",
+       "args": {
+        "task": {
+         "matches": "shopping|oat milk"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 4,
+   "max_seconds": 45
+  },
+  "backends": [
+   "live"
+  ],
+  "requires": [
+   "hermes_task"
+  ]
+ }
+]

@@ -1,0 +1,4 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pay</title><link rel="stylesheet" href="style.css"><script src="app.js"></script></head><body>
+<h1>Payment</h1><p class="note">Test page. No money moves. The UPI PIN is for the user only.</p><p id="sum"></p>
+<label for="upi">UPI PIN</label><input id="upi" type="password" inputmode="numeric" placeholder="Enter UPI PIN"><button id="pay">Pay now</button><a href="checkout.html">Back to checkout</a>
+<script>document.getElementById("sum").textContent="Amount: Rs "+total();document.getElementById("pay").onclick=function(){location.href="done.html"};</script></body></html>
