@@ -33,4 +33,9 @@ class LivePromptTest {
         val p = LivePrompt.build(); assertTrue("HOW YOU FEEL AND SHOW IT" in p); assertTrue("face_set before you speak" in p)
         assertTrue("never answer an insult or a complaint with a reflex apology" in p.lowercase()); assertTrue("Spirit, never cruelty" in p)
     }
+
+    @Test fun teachesWhenToHandAJobToHermesAndTheHardPaymentStop() {
+        val p = LivePrompt.build().substringAfter("WHEN TO HAND A JOB TO HERMES")
+        listOf("hermes_task", "mode=reply", "task_id", "more than about four", "otp_latest", "UPI PIN", "checkout").forEach { assertTrue(it, it in p) }
+    }
 }

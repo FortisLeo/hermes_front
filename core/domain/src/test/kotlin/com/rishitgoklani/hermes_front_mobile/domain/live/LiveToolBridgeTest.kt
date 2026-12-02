@@ -131,4 +131,26 @@ class LiveToolBridgeTest {
         val short = LocalTool(LiveToolDecl("small", "s")) { ActionResult.completed("x".repeat(4_000)) }
         assertEquals(1_500, bridge(local = listOf(short)).execute(LiveCall("2", "small", JsonObject(emptyMap()))).response["message"]!!.jsonPrimitive.content.length)
     }
+
+    private fun screenBridge(tree: String, image: String? = null): LiveToolBridge {
+        val reg = CapabilityRegistry(listOf(
+            Capability("ui_tree", "tree", executor = { ActionResult.completed(tree) }), Capability("battery", "b", executor = { ActionResult.completed(tree) }),
+            Capability("screenshot", "shot", executor = { if (image == null) ActionResult.failed("Screenshot unavailable") else ActionResult.completed("Screenshot", buildJsonObject { put("image_base64", JsonPrimitive(image)) }) })))
+        return LiveToolBridge(reg, RunCapability(reg), emptySet()).also { it.declarations() }
+    }
+
+    @Test fun aScreenTreeGetsABiggerCapAndIsCompactedWhileOtherToolsKeepTheDefault() = runTest {
+        val tree = (1..400).joinToString("\n") { "   [$it] button 'Item $it'   " }
+        val tr = screenBridge(tree).execute(LiveCall("1", "ui_tree", JsonObject(emptyMap()))).response["message"]!!.jsonPrimitive.content
+        assertTrue("more than the default 1500 chars fit: ${tr.length}", tr.length in 1501..6000); assertTrue("  " !in tr.substringBefore("\n"))
+        assertEquals(1500, screenBridge(tree).execute(LiveCall("2", "battery", JsonObject(emptyMap()))).response["message"]!!.jsonPrimitive.content.length)
+    }
+
+    @Test fun aScreenshotIsHandedToTheModelAsAFrameNotAsBase64() = runTest {
+        val bytes = byteArrayOf(1, 2, 3); val b64 = java.util.Base64.getEncoder().encodeToString(bytes)
+        val r = screenBridge("x", b64).execute(LiveCall("3", "screenshot", JsonObject(emptyMap())))
+        assertEquals("completed", r.response["status"]!!.jsonPrimitive.content); assertTrue(r.frame!!.contentEquals(bytes))
+        assertTrue(b64 !in r.response.toString() && "image_base64" !in r.response.toString())
+        assertNull(screenBridge("x").execute(LiveCall("4", "screenshot", JsonObject(emptyMap()))).frame)
+    }
 }

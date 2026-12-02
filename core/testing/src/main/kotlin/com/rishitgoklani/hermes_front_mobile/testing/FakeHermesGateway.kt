@@ -22,3 +22,9 @@ class FakeHermesGateway(
         failure?.let { throw it }
     }
 }
+
+/** Shared fake for delegated tasks: [script] decides the reply for each (session, prompt); records every call. */
+class FakeHermesTaskGateway(private val script: (String, String) -> kotlinx.coroutines.flow.Flow<String> = { _, _ -> flow { emit("Done.") } }) : com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskGateway {
+    val calls = mutableListOf<Pair<String, String>>()
+    override fun run(sessionId: String, prompt: String): Flow<String> { calls += sessionId to prompt; return script(sessionId, prompt) }
+}

@@ -50,6 +50,10 @@ class RunLiveSession(
     private val log: ApiLog? = null,
     /** What the app is doing right now, one short sentence per section (face, screen, safety...); every change is sent to the model, and the latest of each section is re-sent after a reconnect. */
     private val appState: Flow<com.rishitgoklani.hermes_front_mobile.domain.appstate.StateUpdate>? = null,
+    /** Progress, questions and results of tasks handed to Hermes (`hermes_task`); null when delegation is off. */
+    private val taskEvents: Flow<com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent>? = null,
+    /** True while a delegated task runs: the conversation then stays open through silence so its result is not lost. */
+    private val delegatedWork: () -> Boolean = { false },
 ) : LiveActivity {
     private val _active = kotlinx.coroutines.flow.MutableStateFlow(false)
     override val active: kotlinx.coroutines.flow.StateFlow<Boolean> = _active
@@ -82,7 +86,13 @@ class RunLiveSession(
                 _active.value = true; _notice.value = null
                 send(VoiceEvent.State(BotState.Listening))
                 state.activity = clock()
-                appState?.let { src -> launch { src.collect { u -> state.appState[u.section] = u.text; session.sendContext(stateNote(u.section, u.text)) } } }
+                val stateJob = appState?.let { src -> launch { src.collect { u -> state.appState[u.section] = u.text; session.sendContext(stateNote(u.section, u.text)) } } }
+                val taskJob = taskEvents?.let { src -> launch { src.collect { e ->
+                    val text = com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskTool.note(e)
+                    state.activity = clock()
+                    // Progress is a silent note; a question, an outcome or a failure is sent as text so the model speaks about it.
+                    if (com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskTool.speak(e)) session.sendText(text) else session.sendContext(text)
+                } } }
                 val micJob = launch {
                     var silentUntil = 0L; var failures = 0
                     while (true) {
@@ -109,7 +119,7 @@ class RunLiveSession(
                 val watchdog = launch {
                     while (true) {
                         delay(500)
-                        val quiet = !speaker.playing.value && state.pendingCalls.isEmpty()
+                        val quiet = !speaker.playing.value && state.pendingCalls.isEmpty() && !delegatedWork()
                         if (!keepAlive && quiet && clock() - state.activity > idleMs) {
                             state.endReason = "idle: no speech for ${s.idleSeconds} s"
                             note("Stopped listening after ${s.idleSeconds} s of silence. Say the wake word or tap the wave.")
@@ -118,7 +128,7 @@ class RunLiveSession(
                     }
                 }
                 finished.await()
-                micJob.cancel(); watchdog.cancel()
+                micJob.cancel(); watchdog.cancel(); stateJob?.cancel(); taskJob?.cancel()   // hot flows never complete: without this the scope would wait for them forever
             } finally {
                 // Cleanup must run even when this coroutine was cancelled (stop tap, kill switch): otherwise the socket stays open and the wave stays "active".
                 withContext(NonCancellable) {
@@ -233,6 +243,7 @@ class RunLiveSession(
             }
             t.pendingCalls.remove(call.id)
             t.activity = clock()
+            result.frame?.let { session.sendFrame(it); t.looked = true }   // e.g. the screen after `screenshot`: the model sees it with the result
             session.sendToolResponses(listOf(result))
             if (!t.speaking) send(VoiceEvent.State(BotState.Listening))
         }

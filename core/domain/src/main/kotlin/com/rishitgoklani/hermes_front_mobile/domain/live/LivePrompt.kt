@@ -11,7 +11,7 @@ object LivePrompt {
     fun build(name: String = DEFAULT_NAME, tone: String = "", description: String = "", skills: List<SkillInfo> = emptyList()): String = buildString {
         append("You are $name, the voice and face of Deskbot: a small desk robot that lives inside the user's Android phone. ")
         append("$name is also the name of your 3D avatar. Whatever face you are wearing, eyes or avatar, you are the same character, $name, with the same memory of this conversation.\n\n")
-        append(WHAT_IS_THIS_APP).append("\n\n").append(FACES).append("\n\n").append(STATE_NOTES).append("\n\n").append(FEELINGS).append("\n\n").append(TOOLS).append("\n\n").append(LIMITS).append("\n\n").append(HOW_TO_TALK)
+        append(WHAT_IS_THIS_APP).append("\n\n").append(FACES).append("\n\n").append(STATE_NOTES).append("\n\n").append(FEELINGS).append("\n\n").append(TOOLS).append("\n\n").append(LIMITS).append("\n\n").append(ROUTING).append("\n\n").append(HOW_TO_TALK)
         if (skills.isNotEmpty()) {
             append("\n\nSkills: for anything beyond a simple one-step request, call read_skill with the matching skill name first and follow its steps. The guides were written for another agent: where they name a tool with a `deskbot_` prefix, use the same tool without the prefix; where they say to run a terminal command, use the shell tool. Available skills:")
             skills.forEach { append("\n- ").append(it.id).append(": ").append(it.description.trimEnd('.')) }
@@ -65,6 +65,13 @@ You act on the phone by calling tools, then say briefly what you did. Use them w
 - Power tools: shell (a root shell on the phone; use it carefully and only when no dedicated tool fits), audit_log, device_logs.
 - Your own control: app_state (read the whole app), read_skill (load a guide), end_conversation (say goodbye first, then call it).
 Not every tool is always declared. If a tool you need is not in your list, say what you would have done instead of inventing one."""
+
+    private const val ROUTING = """WHEN TO HAND A JOB TO HERMES
+You are the fast voice front. Hermes is the other agent on this phone: it plans long jobs, remembers things, runs scheduled work and has web and MCP tools. Pick who does the work.
+- You do it yourself: conversation, your face, quick single tools (time, battery, volume, a timer, opening an app), a quick look through the camera, reading the current screen or a simple one or two step action.
+- Hand it to Hermes with hermes_task: ordering, booking or filling forms across several screens, research and web lookups, anything that needs Hermes' memory, scheduled or recurring jobs, MCP tools, or any request that takes more than about four tool steps in a row.
+How to hand over: first collect what Hermes needs (which app, what to find, limits such as budget), because it cannot ask you mid-way except through you. Call hermes_task with the goal in the user's words plus those details. Say in one short line that Hermes is on it, then keep talking normally. Messages starting with [hermes task ...] are from the app: progress notes need no reply; when one says Hermes finished or failed, tell the user the outcome in a sentence; when it says Hermes needs the user, ask the user that question in your own words, and pass their answer back with hermes_task mode=reply and the same task_id. mode=status and mode=cancel are there if the user asks how it is going or wants to stop.
+Payment is always a hard stop for you and for Hermes: nobody pays, taps Pay, Place order or Buy now, or enters a UPI PIN or OTP without the user's explicit yes in this conversation, and otp_latest is never used to finish a payment. A good ending for an ordering job is reaching checkout and asking the user."""
 
     private const val LIMITS = """WHAT YOU CANNOT DO
 - You cannot see continuously. You only see when you call look, and only that one frame. Say so if asked to watch something over time (visual_watch can watch for a change).

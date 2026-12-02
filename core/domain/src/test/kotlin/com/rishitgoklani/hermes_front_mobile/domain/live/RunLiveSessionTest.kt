@@ -5,6 +5,7 @@ import com.rishitgoklani.hermes_front_mobile.domain.CameraFacing
 import com.rishitgoklani.hermes_front_mobile.domain.VoiceEvent
 import com.rishitgoklani.hermes_front_mobile.domain.behavior.RunCapability
 import com.rishitgoklani.hermes_front_mobile.domain.bridge.ActionResult
+import com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent
 import com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability
 import com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry
 import com.rishitgoklani.hermes_front_mobile.testing.FakeLiveAudioIn
@@ -336,5 +337,37 @@ class RunLiveSessionToolScopeTest {
         val seen = mutableListOf<Boolean>(); val s = rig(this, false, seen)
         assertEquals(setOf("battery", "end_conversation"), s.opened.single().tools.map { it.name }.toSet())
         assertEquals(listOf(false), seen)
+    }
+
+    private class TaskRig(scope: TestScope, busy: () -> Boolean = { false }) {
+        val events = kotlinx.coroutines.flow.MutableSharedFlow<com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent>(extraBufferCapacity = 8)
+        val session = FakeLiveSession(); val speaker = FakeLiveAudioOut()
+        private val registry = CapabilityRegistry(emptyList())
+        val run = RunLiveSession(session, FakeLiveAudioIn(), speaker, LiveToolBridge(registry, RunCapability(registry), emptySet()), { LiveSettings(enabled = true, apiKey = "k", idleSeconds = 25) }, { "p" },
+            clock = { scope.testScheduler.currentTime }, taskEvents = events, delegatedWork = busy)
+        var ended = false
+        init { scope.backgroundScope.launch { run().collect { }; ended = true }; scope.testScheduler.runCurrent() }
+    }
+
+    @Test fun hermesProgressIsASilentNoteAndAnOutcomeOrQuestionIsSentAsText() = runTest {
+        val r = TaskRig(this)
+        r.events.emit(TaskEvent.Progress("t1", "Hermes opened Chrome.")); r.events.emit(TaskEvent.Question("t1", "Pay 40?")); r.events.emit(TaskEvent.Finished("t1", "Done.")); runCurrent()
+        assertEquals(listOf("[hermes task t1] Hermes opened Chrome."), r.session.contexts)
+        assertEquals(2, r.session.texts.size); assertTrue("Pay 40?" in r.session.texts[0] && "mode=reply" in r.session.texts[0]); assertTrue("Done." in r.session.texts[1])
+    }
+
+    @Test fun theConversationStaysOpenThroughSilenceWhileHermesIsWorking() = runTest {
+        var working = true; val r = TaskRig(this) { working }
+        advanceTimeBy(60_000); runCurrent(); assertTrue("still open while Hermes works", !r.ended)
+        working = false; advanceTimeBy(30_000); runCurrent(); assertTrue("idle timeout resumes once Hermes is done", r.ended)
+    }
+
+    @Test fun aToolResultFrameIsSentToTheModelBeforeTheResponse() = runTest {
+        val shot = Capability("screenshot", "s", executor = { ActionResult.completed("x", buildJsonObject { put("image_base64", JsonPrimitive(java.util.Base64.getEncoder().encodeToString(byteArrayOf(7, 8)))) }) })
+        val reg = CapabilityRegistry(listOf(shot)); val session = FakeLiveSession()
+        val run = RunLiveSession(session, FakeLiveAudioIn(), FakeLiveAudioOut(), LiveToolBridge(reg, RunCapability(reg), setOf("screenshot")), { LiveSettings(enabled = true, apiKey = "k") }, { "p" }, clock = { testScheduler.currentTime })
+        backgroundScope.launch { run().collect { } }; runCurrent()
+        session.emit(LiveEvent.ToolCall(listOf(LiveCall("c1", "screenshot", JsonObject(emptyMap()))))); runCurrent()
+        assertEquals(1, session.frames.size); assertTrue(session.frames[0].contentEquals(byteArrayOf(7, 8))); assertEquals("completed", session.toolResponses.single().response["status"]!!.jsonPrimitive.content)
     }
 }
