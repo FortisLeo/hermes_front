@@ -112,6 +112,16 @@ class VirtualScreenUseCasesTest {
         assertEquals(ActionResult.FAILED, f.observe(screenshot = true).status)
     }
 
+    @Test fun aPageStillSlidingInIsReadAgainUntilItHoldsStill() = runTest {
+        var reads = 0
+        val session = VirtualScreenSession(f.phone, f.phone, { _ -> reads++; settingsScreen().copy(left = maxOf(0, 3 - reads) * 100) })
+        val seen = session.look(f.phone.create())
+        assertEquals(0, seen.tree!!.left); assertEquals(4, reads)
+        var moving = 0
+        val spinner = VirtualScreenSession(f.phone, f.phone, { _ -> settingsScreen().copy(left = moving++) })
+        spinner.look(f.phone.display()!!); assertEquals(7, moving)
+    }
+
     @Test fun anUnreadableScreenIsSaidPlainly() = runTest {
         f.phone.screen = null
         assertTrue("could not be read" in f.opened().message)

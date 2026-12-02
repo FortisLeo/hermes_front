@@ -4,6 +4,7 @@ import com.rishitgoklani.hermes_front_mobile.domain.bridge.ActionResult
 import com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode
 import com.rishitgoklani.hermes_front_mobile.domain.ui.UiTree
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -132,8 +133,21 @@ class VirtualScreenSession(
     /** The element tree of the virtual display, or null when it cannot be read. */
     suspend fun readTree(display: VDisplay): UiNode? = trees.tree(display)
 
-    /** Reads the screen and makes it the observation later actions must name. */
-    suspend fun look(display: VDisplay): Observation = remember(readTree(display))
+    /**
+     * Reads the screen once it holds still (a sliding page gives coordinates that are wrong a moment later) and makes that the observation
+     * later actions must name. A screen that never stops moving is taken as it is after [STILL_CHECKS] reads.
+     */
+    suspend fun look(display: VDisplay): Observation {
+        var tree = readTree(display)
+        for (i in 1..STILL_CHECKS) {
+            delay(STILL_EVERY_MS)
+            val next = readTree(display)
+            val still = next == tree
+            tree = next
+            if (still) break
+        }
+        return remember(tree)
+    }
 
     private fun remember(tree: UiNode?) = Observation("obs-${epoch}-${++observations}", tree).also { latest = it }
 
@@ -160,6 +174,8 @@ class VirtualScreenSession(
     companion object {
         const val NOT_OPEN = "No virtual screen is open. Open an app on it first with vscreen_open."
         const val INTERRUPTED = "That was interrupted: the virtual screen changed hands. Observe it again before doing anything else."
+        private const val STILL_CHECKS = 6
+        private const val STILL_EVERY_MS = 300L
         const val USER_HOLDS = "You have taken over my virtual screen, so I am leaving it alone. Press Hand back when you want me to carry on."
         const val USER_STOPPED = "You pressed Stop on my virtual screen, so I have stopped. Ask me again in a moment if you want me to start over."
         const val STALE = "That look at the virtual screen is out of date. Observe it again and use the new observation id."
