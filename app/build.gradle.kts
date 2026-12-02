@@ -24,9 +24,12 @@ android {
 
     buildTypes {
         release {
+            // R8 shrinks and optimizes the code and drops unused resources. Rules for what is reached by name or from native code: proguard-rules.pro.
             optimization {
-                enable = false
+                enable = true
             }
+            isShrinkResources = true
+            proguardFiles("proguard-rules.pro")
         }
     }
     compileOptions {
