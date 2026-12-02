@@ -28,6 +28,7 @@ class OnboardingViewModelTest {
         var p = OnboardingProgress()
         assertEquals(OnboardingStep.Welcome, p.step); assertTrue(p.isFirst)
         p = p.next(); assertEquals(OnboardingStep.Permissions, p.step)
+        p = p.next(); assertEquals(OnboardingStep.Access, p.step)
         p = p.next(); assertEquals(OnboardingStep.Connection, p.step); assertTrue(p.isLast)
         p = p.next(); assertTrue(p.finished)
         assertEquals(p, p.next())
@@ -49,7 +50,7 @@ class OnboardingViewModelTest {
 
     @Test fun finishingPersistsDoneAndHides() = runBlocking {
         val repo = FakeSettingsRepository(); val vm = OnboardingViewModel(repo, healthy)
-        vm.next(); vm.next(); vm.next()
+        repeat(OnboardingStep.entries.size) { vm.next() }
         assertFalse(vm.state.value.visible); assertTrue(repo.onboardingDone.first())
     }
 

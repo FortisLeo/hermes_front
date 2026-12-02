@@ -31,4 +31,4 @@ object GesturePlanner {
         listOf(Stroke(listOf(cx - 60 to cy, cx - 60 to cy + dy), 0, durationMs), Stroke(listOf(cx + 60 to cy, cx + 60 to cy + dy), 0, durationMs))
 }
 
-class UiUnavailable(message: String = "Accessibility service is not enabled") : Exception(message)
+class UiUnavailable(message: String = "Accessibility service is not enabled. Turn on Deskbot in Phone setup in the app.") : Exception(message)

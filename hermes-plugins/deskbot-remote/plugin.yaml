@@ -1,0 +1,3 @@
+name: deskbot-remote
+version: "1.0.0"
+description: Tools of a Deskbot phone reached through the Deskbot relay on this machine (they appear as deskbot_*).

@@ -1,0 +1,2 @@
+# BSD-3-Clause. Only the relay needs it; the Hermes plugin uses the standard library.
+websockets>=13,<18

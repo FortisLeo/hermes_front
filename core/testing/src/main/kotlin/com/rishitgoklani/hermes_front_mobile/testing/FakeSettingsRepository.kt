@@ -8,6 +8,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FakeSettingsRepository(initial: HermesConfig = HermesConfig()) : SettingsRepository {
     private val state = MutableStateFlow(initial)
     override val config = state
+    override val remote = MutableStateFlow(com.rishitgoklani.hermes_front_mobile.domain.remote.RemoteSettings(allowPrivateCleartext = initial.allowPrivateCleartext))
+    override suspend fun saveRemote(settings: com.rishitgoklani.hermes_front_mobile.domain.remote.RemoteSettings) {
+        remote.value = settings.copy(relayUrl = settings.relayUrl.trim())
+        state.value = state.value.copy(allowPrivateCleartext = settings.allowPrivateCleartext)
+    }
     private val token = MutableStateFlow("")
     override val bridgeToken = token
     override suspend fun saveBridgeToken(token: String) { this.token.value = token.trim() }

@@ -44,6 +44,8 @@ fun SettingsScreen(
     onFloatingAvatar: (Boolean) -> Unit = {},
     /** False when the display-over-other-apps permission is missing: the switch then explains and the app opens the permission screen. */
     overlayAllowed: Boolean = true,
+    onConnectHermes: () -> Unit = {},
+    onPhoneSetup: () -> Unit = {},
 ) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         OutlinedTextField(state.baseUrl, onBaseUrl, Modifier.fillMaxWidth(), label = { Text("Hermes URL") })
@@ -53,6 +55,8 @@ fun SettingsScreen(
         )
         Button(onClick = onSave, modifier = Modifier.padding(top = 12.dp).minTarget()) { Text("Save") }
         if (state.saved) Text("Saved", modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        OutlinedButton(onClick = onConnectHermes, Modifier.padding(top = 8.dp).minTarget()) { Text("Hermes on another computer") }
+        OutlinedButton(onClick = onPhoneSetup, Modifier.padding(top = 8.dp).minTarget()) { Text("Phone setup") }
 
         if (live != null) LiveSettingsSection(live, liveActions)
 

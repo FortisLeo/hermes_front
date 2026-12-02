@@ -80,7 +80,7 @@ def validate(case):
         if not isinstance(step, dict) or not isinstance(step.get("any"), list) or not step["any"]:
             p.append("%s: every chain step needs a non-empty any list" % cid)
     # One turn is allowed only for "ask and stop" cases (reboot, restore): nothing is expected to run, so no yes is ever sent.
-    if e.get("confirm_first") and len(turns or []) < 2 and (e.get("calls") or e.get("chain")):
+    if e.get("confirm_first") and len(turns or []) < 2 and not (e.get("no_tool") and not e.get("calls") and not e.get("chain")):
         p.append("%s: confirm_first needs a second turn with the user's yes" % cid)
     if e.get("no_tool") and e.get("calls"):
         p.append("%s: no_tool and calls contradict each other" % cid)

@@ -74,7 +74,7 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 /** Everything lives on the face. Chat, voice, debug and settings sit in a hidden drawer (swipe in from the left edge). */
-private enum class Section(val label: String) { Chat("Chat"), Voice("Voice"), Meetings("Meetings"), Debug("Debug"), Settings("Settings"), Avatar("Avatars") }
+private enum class Section(val label: String) { Chat("Chat"), Voice("Voice"), Meetings("Meetings"), Debug("Debug"), Settings("Settings"), Connect("Connect Hermes"), Setup("Phone setup"), Avatar("Avatars") }
 
 class MainActivity : ComponentActivity() {
     private val container by lazy { (application as DeskbotApp).container }
@@ -90,6 +90,10 @@ class MainActivity : ComponentActivity() {
 
     private val onboarding by lazy { container.onboardingViewModel(this) }
     private val permissionsAsked = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { refreshPermissions() }
+    private val connectHermes by lazy { container.connectHermesViewModel(this) }
+    private val phoneSetup by lazy { container.phoneSetupViewModel(this) }
+    private fun setupActions() = com.rishitgoklani.hermes_front_mobile.ui.setup.PhoneSetupActions(
+        onAllow = { item -> phoneSetup.allow(item) { permissions -> permissionsAsked.launch(permissions.toTypedArray()) } }, onAppInfo = phoneSetup::openAppInfo, onRecheckRoot = phoneSetup::recheckRoot)
 
     private fun androidPermission(g: PermissionGroup): String? = when (g) {
         PermissionGroup.Microphone -> android.Manifest.permission.RECORD_AUDIO
@@ -97,7 +101,7 @@ class MainActivity : ComponentActivity() {
         PermissionGroup.Notifications -> if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.POST_NOTIFICATIONS else null
     }
     private fun isGranted(g: PermissionGroup) = androidPermission(g)?.let { checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED } ?: true
-    private fun refreshPermissions() = onboarding.setPermissions(PermissionGroup.entries.associateWith(::isGranted))
+    private fun refreshPermissions() { onboarding.setPermissions(PermissionGroup.entries.associateWith(::isGranted)); phoneSetup.refresh() }
     /** Asks only for what is still missing, and only the groups the intro explained. */
     private fun requestMissingPermissions() { val missing = PermissionGroup.entries.filter { !isGranted(it) }.mapNotNull(::androidPermission); if (missing.isNotEmpty()) permissionsAsked.launch(missing.toTypedArray()) }
 
@@ -257,11 +261,13 @@ class MainActivity : ComponentActivity() {
                                             onCopyCrash = { text -> (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Deskbot crash report", text)) }, onClearCrash = debug::clearCrash,
                                             onApiFilter = debug::setApiFilter, onClearApiLog = debug::clearApiLog,
                                             onCopyApiLog = { text -> (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Deskbot API calls", text)) }) }
+                                    Section.Connect -> { val st by connectHermes.state.collectAsStateWithLifecycle(); com.rishitgoklani.hermes_front_mobile.ui.connect.ConnectHermesScreen(st, com.rishitgoklani.hermes_front_mobile.ui.connect.ConnectHermesActions(connectHermes::onHermesUrl, connectHermes::onApiKey, connectHermes::onRelayUrl, connectHermes::onToken, connectHermes::onRelayEnabled, connectHermes::onAllowPrivateCleartext, connectHermes::onPairing, connectHermes::applyPairing, connectHermes::testConnection, connectHermes::save)) }
+                                    Section.Setup -> { val st by phoneSetup.state.collectAsStateWithLifecycle(); com.rishitgoklani.hermes_front_mobile.ui.setup.PhoneSetupScreen(st, setupActions()) }
                                     Section.Avatar -> { val lib by library.state.collectAsStateWithLifecycle()
                                         LaunchedEffect(lib.message) { if (lib.message != null && !lib.messageIsError) { kotlinx.coroutines.delay(6000); library.consumeMessage() } }
                                         com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarLibraryScreen(lib, onUse = { slot -> library.use(slot); section = null }, onRetry = library::retry, onRemove = library::removeAvatar, onUpload = { pickVrm.launch(arrayOf("*/*")) },
                                             onLoad = library::load, onSelect = library::select, onQuery = library::onQuery, onInstall = library::install, thumbnail = library::thumbnail, onDismissMessage = library::consumeMessage, onVoice = library::setVoice, onPreviewVoice = library::previewVoice, onPersonality = library::setPersonality) }
-                                    Section.Settings -> { val st by settings.state.collectAsStateWithLifecycle(); val liveSt by liveSettings.state.collectAsStateWithLifecycle(); SettingsScreen(st, settings::onBaseUrl, settings::onApiKey, settings::save, onDisplayQuality = settings::onDisplayQuality, onShowIntro = { section = null; onboarding.replay() }, onFloatingAvatar = { on -> settings.onFloatingAvatar(on); if (on && !container.overlayAllowed()) startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName"))) }, overlayAllowed = container.overlayAllowed(), live = liveSt, liveActions = com.rishitgoklani.hermes_front_mobile.ui.settings.LiveSettingsActions(liveSettings::onEnabled, liveSettings::onApiKey, liveSettings::onModel, liveSettings::onVoice, liveSettings::onHalfDuplex, liveSettings::save, liveSettings::onAllTools, liveSettings::onMatchAvatarVoice, liveSettings::onSilenceGate, liveSettings::onCaptions)) }
+                                    Section.Settings -> { val st by settings.state.collectAsStateWithLifecycle(); val liveSt by liveSettings.state.collectAsStateWithLifecycle(); SettingsScreen(st, settings::onBaseUrl, settings::onApiKey, settings::save, onConnectHermes = { section = Section.Connect }, onPhoneSetup = { section = Section.Setup }, onDisplayQuality = settings::onDisplayQuality, onShowIntro = { section = null; onboarding.replay() }, onFloatingAvatar = { on -> settings.onFloatingAvatar(on); if (on && !container.overlayAllowed()) startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName"))) }, overlayAllowed = container.overlayAllowed(), live = liveSt, liveActions = com.rishitgoklani.hermes_front_mobile.ui.settings.LiveSettingsActions(liveSettings::onEnabled, liveSettings::onApiKey, liveSettings::onModel, liveSettings::onVoice, liveSettings::onHalfDuplex, liveSettings::save, liveSettings::onAllTools, liveSettings::onMatchAvatarVoice, liveSettings::onSilenceGate, liveSettings::onCaptions)) }
                                 }
                             }
                         }
@@ -282,7 +288,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         val intro by onboarding.state.collectAsStateWithLifecycle()
-        if (intro.visible) OnboardingScreen(intro, onNext = onboarding::next, onBack = onboarding::back, onSkip = onboarding::skip, onRequestPermissions = ::requestMissingPermissions, onTestConnection = onboarding::testConnection)
+        val setupState by phoneSetup.state.collectAsStateWithLifecycle()
+        if (intro.visible) OnboardingScreen(intro, onNext = onboarding::next, onBack = onboarding::back, onSkip = onboarding::skip, onRequestPermissions = ::requestMissingPermissions, onTestConnection = onboarding::testConnection,
+            access = { com.rishitgoklani.hermes_front_mobile.ui.setup.PhoneSetupList(setupState, setupActions()) })
     }
 
     /** Hide status and navigation bars; they reappear transiently on an edge swipe and hide again. */

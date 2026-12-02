@@ -246,7 +246,7 @@
       },
       {
        "name": "hermes_task",
-       "description": "Hand a long or multi-step job to Hermes, the other agent on this phone, and keep talking while it works: ordering or booking in apps, forms across screens, web research, anything needing Hermes' memory, scheduled or recurring jobs, or more than about four tool steps. Returns a task id at once; Hermes' questions and its result arrive later as messages from the app. Never ask Hermes to pay: payment always needs the user's yes first.",
+       "description": "Hand a long or multi-step job to Hermes, the user's other agent, and keep talking while it works: ordering or booking in apps, forms across screens, web research, anything needing Hermes' memory, scheduled or recurring jobs, or more than about four tool steps. Returns a task id at once; Hermes' questions and its result arrive later as messages from the app. Never ask Hermes to pay: payment always needs the user's yes first.",
        "parameters": {
         "type": "object",
         "properties": {

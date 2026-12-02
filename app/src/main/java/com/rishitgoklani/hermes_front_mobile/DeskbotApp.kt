@@ -74,6 +74,11 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     /** The system's trim requests fan out to everything that can rebuild what it holds (see TrimPolicy for when each lets go). */
     val trimmer = com.rishitgoklani.hermes_front_mobile.domain.memory.MemoryTrimmer { name, e -> android.util.Log.w("DeskbotMemory", "trim of $name failed: ${e.message}") }
 
+    /** Root is probed once (in the background at start) and cached; Phone setup can re-check it. */
+    val rootAccess: com.rishitgoklani.hermes_front_mobile.domain.root.RootAccess = com.rishitgoklani.hermes_front_mobile.domain.root.CachedRootAccess(
+        com.rishitgoklani.hermes_front_mobile.domain.root.ShellRootProbe(com.rishitgoklani.hermes_front_mobile.data.shell.ProcessCommandRunner(timeoutSeconds = 15)))
+    init { scope.launch { rootAccess.isRooted() } }
+
     @Volatile private var current = HermesConfig()
     @Volatile private var bridgeToken = ""
     init {
@@ -90,7 +95,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     private val hermesClient = HermesClient({ current }, { "Current local date and time on the user's phone: " + com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.LocalTime.describe(java.time.ZonedDateTime.now()) + hermesPersona.let { if (it.isEmpty()) "" else "\n$it" } }, log = apiLog)
     val hermes: HermesGateway = hermesClient
     /** Long jobs the live conversation hands to Hermes (`hermes_task`); progress comes from the calls Hermes makes through the bridge. */
-    val hermesTasks = com.rishitgoklani.hermes_front_mobile.domain.hermes.DelegateToHermes(hermesClient, scope)
+    val hermesTasks = com.rishitgoklani.hermes_front_mobile.domain.hermes.DelegateToHermes(hermesClient, scope, unavailable = { if (com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.of(current) == com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.NotSetUp) "Hermes is not set up. Add it under Connect Hermes in the app." else null })
     private val tts = AndroidSpeechSynthesizer(app)
     val speaker: SpeechSynthesizer get() = tts
     // Gemini Live backend (optional): one streaming session instead of STT -> Hermes -> TTS. Settings (incl. the API key) live in DataStore only.
@@ -160,6 +165,8 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         hermesTasks.cancelAll(); demonstration.discard(); scope.launch { meetings.stop(summarise = false) }; wake.stop(); tts.stop(); face.setMood(com.rishitgoklani.hermes_front_mobile.domain.face.Mood.Scared)
         audit.record("kill_switch", "triggered", "active")
     })
+    /** The hardware emergency stop (volume down three times) works as soon as the accessibility service is on, also in safe mode. */
+    init { DeskbotAccessibilityService.onKillCombo = { kill.trigger("volume-down x3") } }
     fun resetKill() { kill.reset(); scope.launch { applyPersona(personas.active()) } }
 
     // Always-listening voice (wake word + barge-in) with camera attached to "what is this" style requests
@@ -176,12 +183,13 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     private val liveRun: com.rishitgoklani.hermes_front_mobile.domain.live.RunLiveSession by lazy {
         val guard = { if (kill.isActive()) "Kill switch active: reset it on the phone" else null }
         val tools = com.rishitgoklani.hermes_front_mobile.domain.live.LiveToolBridge(capabilities, runCapability, com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.HOT_TOOLS,
-            local = listOf(com.rishitgoklani.hermes_front_mobile.domain.live.LiveSkillTool.create(skillSource), com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskTool.create(hermesTasks)), denied = guard)
+            local = listOf(com.rishitgoklani.hermes_front_mobile.domain.live.LiveSkillTool.create(skillSource), com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskTool.create(hermesTasks)), denied = guard, unavailable = { advertised.unavailable(it) })
         com.rishitgoklani.hermes_front_mobile.domain.live.RunLiveSession(
             session = com.rishitgoklani.hermes_front_mobile.data.live.GeminiLiveClient(apiKey = { liveSettings.settings.first().apiKey }, log = apiLog),
             mic = com.rishitgoklani.hermes_front_mobile.data.live.AudioRecordLiveInput(), speaker = liveOut, tools = tools,
             settings = { liveSettings.settings.first() },
-            prompt = { all -> val p = activePersona; com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.build(com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.DEFAULT_NAME, p?.tone.orEmpty(), p?.description.orEmpty(), if (all) skillSource.list() else emptyList()) },
+            prompt = { all -> val p = activePersona; com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.build(com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.DEFAULT_NAME, p?.tone.orEmpty(), p?.description.orEmpty(), if (all) skillSource.list() else emptyList(),
+                rooted = rootAccess.status.value == com.rishitgoklani.hermes_front_mobile.domain.root.RootStatus.Rooted, hermes = com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.of(current)) },
             frame = { facing -> camera.capture(facing, 140_000) }, audit = audit, log = apiLog,
             appState = appState.updates(), voice = { currentVoice() }, voiceChanges = voiceFlow.drop(1),
             taskEvents = hermesTasks.events, delegatedWork = { hermesTasks.busy })
@@ -295,6 +303,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         com.rishitgoklani.hermes_front_mobile.domain.appstate.LiveSettingsStateProvider(liveSettings),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.VoiceStyleStateProvider { currentVoice() },
         com.rishitgoklani.hermes_front_mobile.domain.hermes.TasksStateProvider(hermesTasks),
+        com.rishitgoklani.hermes_front_mobile.domain.appstate.PhoneStateProvider(rootAccess, { current }, { relayStatus.value.describe() }),
     ))
     /** Eval mode (debug builds only; the receiver that switches it on is declared in the debug manifest). Records and fakes tool calls while an eval run is on. */
     val evalMode = com.rishitgoklani.hermes_front_mobile.domain.eval.EvalMode()
@@ -308,7 +317,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         return if (c.name == "sms_send") wrapped.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.messaging.SmsConfirmGate(wrapped.executor)) else wrapped
     }
     val capabilities: com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = CapabilityCatalog.build(CatalogDeps(
-        app, tts, scope, audit, File(app.filesDir, "audit.log"), face, personas, quickActions, ::applyPersona, wake, modelStore::isReady, camera,
+        rootAccess, { uiContext.visible.value || android.provider.Settings.canDrawOverlays(app) }, app, tts, scope, audit, File(app.filesDir, "audit.log"), face, personas, quickActions, ::applyPersona, wake, modelStore::isReady, camera,
         AndroidFaceCounter(), kill, routines, ambient, selfChecks, a2ui,
         { surface -> _screenRequests.tryEmit(surface); if (!(surface == com.rishitgoklani.hermes_front_mobile.domain.a2ui.Surface.Overlay && android.provider.Settings.canDrawOverlays(app))) runCatching { app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }, places, { safeMode.value }, visualWatcher, soundWatcher,
         Triple({ prefs.getBoolean("show_locked", false) }, { v: Boolean -> prefs.edit().putBoolean("show_locked", v).apply() }, { runCatching { app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }),
@@ -317,6 +326,8 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState) + com.rishitgoklani.hermes_front_mobile.domain.meeting.meetingCapability(meetings, meetingStore), video = camera, trimmer = trimmer, demonstration = demonstration, onTeach = { scope.launch { goHomeToTeach() } }, wrap = ::wrapCapability))
     private fun capabilitiesRef(): com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = capabilities
     val runCapability: RunCapability = RunCapability(capabilities)
+    /** The tools offered to Hermes and Gemini on this phone. */
+    val advertised = com.rishitgoklani.hermes_front_mobile.domain.root.AdvertisedTools(capabilities, rootAccess)
 
     /** A tap on the face or the wave while the bot talks: cut the speech now (Live keeps the conversation open; the Hermes voice just stops talking). */
     fun interruptSpeech() { if (liveRun.active.value) liveRun.interrupt() else tts.stop() }
@@ -448,13 +459,21 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
             }
         } }
         motion.start()
-        DeskbotAccessibilityService.onKillCombo = { kill.trigger("volume-down x3") }
         DeviceEventSource(app, scope) { e ->
             engine.onEvent(e)
         }.start()
     }
 
-    private val bridge = BridgeServer(BridgeProtocol(capabilities, kill::isActive, apiLog, hermesTasks::noteCall) { bridgeToken })
+    private val bridgeProtocol = BridgeProtocol(capabilities, kill::isActive, apiLog, hermesTasks::noteCall, advertised::list) { bridgeToken }
+    private val bridge = BridgeServer(bridgeProtocol)
+    // Remote Hermes: the phone dials out to the relay and serves the very same protocol (token, kill switch, deny lists and audit included).
+    val relayConnector: com.rishitgoklani.hermes_front_mobile.domain.remote.RelayConnector = com.rishitgoklani.hermes_front_mobile.data.remote.OkHttpRelayConnector()
+    val handleBridgeLine: suspend (String) -> String = bridgeProtocol::handle
+    private val reverseBridge = com.rishitgoklani.hermes_front_mobile.domain.remote.ReverseBridge(
+        kotlinx.coroutines.flow.combine(settings.remote, settings.bridgeToken) { r, t -> if (r.relayEnabled) com.rishitgoklani.hermes_front_mobile.domain.remote.RelayTarget(r.relayUrl, t, r.allowPrivateCleartext) else null },
+        relayConnector, handleBridgeLine, note = { event, detail -> audit.record("remote_bridge", detail, event) })
+    val relayStatus: StateFlow<com.rishitgoklani.hermes_front_mobile.domain.remote.LinkStatus> = reverseBridge.status
+    init { scope.launch { reverseBridge.run() } }
     fun startBridge() = runCatching { bridge.start() }.onFailure { android.util.Log.w("DeskbotBridge", "start failed: ${it.message}") }
     init { scope.launch { voiceFlow.collect { hermesPersona = com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.LiveVoiceStyle.persona(it); activePersona?.let { p -> applyTtsVoice(p) } } } }
     /** "Hear it" on the Avatars screen: a sample through Android TTS in [profile]'s voice, then the normal voice again. */
@@ -466,12 +485,16 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     private val http = OkHttpClient.Builder().callTimeout(4, TimeUnit.SECONDS).build()
     val debugSource = DebugSource { kotlinx.coroutines.withContext(Dispatchers.IO) {
         val cfg = current
-        val health = runCatching { http.newCall(Request.Builder().url(cfg.baseUrl.trimEnd('/') + "/health").build()).execute().use { it.body?.string().orEmpty() } }.getOrNull()
+        val health = runCatching { com.rishitgoklani.hermes_front_mobile.data.remote.SecureRoute.prepare(http, Request.Builder().url(cfg.baseUrl.trimEnd('/') + "/health").build(), cfg.allowPrivateCleartext).let { r -> r.client.newCall(r.request).execute().use { it.takeIf { res -> res.isSuccessful }?.body?.string() } } }.getOrNull()
         val version = health?.let { Regex(""""version":\s*"([^"]+)"""").find(it)?.groupValues?.get(1) }.orEmpty()
         val tail = runCatching { com.rishitgoklani.hermes_front_mobile.data.shell.TailLines.read(File(app.filesDir, "audit.log"), 40).reversed() }.getOrDefault(emptyList())
-        DebugSnapshot(health != null, version, capabilities.list().size, tail, if (bridgeToken.isEmpty()) "bridge token not set" else "")
+        DebugSnapshot(health != null, version, advertised.list().size, tail, if (bridgeToken.isEmpty()) "bridge token not set" else "")
     } }
 
+    private val testConnection by lazy { com.rishitgoklani.hermes_front_mobile.domain.remote.TestRemoteConnection(com.rishitgoklani.hermes_front_mobile.data.remote.HttpHermesProbe(), relayConnector, handleBridgeLine) }
+    fun connectHermesViewModel(owner: ViewModelStoreOwner): com.rishitgoklani.hermes_front_mobile.ui.connect.ConnectHermesViewModel = vm(owner) { com.rishitgoklani.hermes_front_mobile.ui.connect.ConnectHermesViewModel(settings, { c, t -> testConnection(c, t) }, relayStatus) }
+    val phoneAccess = com.rishitgoklani.hermes_front_mobile.data.setup.AndroidPhoneAccess(app)
+    fun phoneSetupViewModel(owner: ViewModelStoreOwner): com.rishitgoklani.hermes_front_mobile.ui.setup.PhoneSetupViewModel = vm(owner) { com.rishitgoklani.hermes_front_mobile.ui.setup.PhoneSetupViewModel(phoneAccess, rootAccess) }
     fun voiceViewModel(owner: ViewModelStoreOwner): VoiceViewModel = vm(owner) { VoiceViewModel(runVoiceTurn, face::apply) }
     fun chatViewModel(owner: ViewModelStoreOwner): ChatViewModel = vm(owner) { ChatViewModel(hermes, face::apply) }
     fun liveSettingsViewModel(owner: ViewModelStoreOwner): com.rishitgoklani.hermes_front_mobile.ui.settings.LiveSettingsViewModel = vm(owner) { com.rishitgoklani.hermes_front_mobile.ui.settings.LiveSettingsViewModel(liveSettings) }

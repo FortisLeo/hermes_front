@@ -1,6 +1,6 @@
 # Deskbot — Android body for a Hermes Agent desk robot
 
-A dedicated, rooted Android phone becomes a desk robot. **Hermes Agent** (running in Termux on the same phone) is the brain. This app is the body: a full-screen animated face or 3D avatar, a voice loop, camera, screen control and ~110 phone tools that Hermes calls through a local bridge.
+An Android phone becomes a desk robot. It was built for a dedicated, rooted phone, and also runs on a **stock phone with Hermes on your computer or server** ([guide](docs/guides/remote-hermes.md)) or with Gemini Live alone. **Hermes Agent** (running in Termux on the same phone) is the brain. This app is the body: a full-screen animated face or 3D avatar, a voice loop, camera, screen control and ~110 phone tools that Hermes calls through a local bridge.
 
 ```
 Hermes (Termux) --deskbot-phone plugin--> Bridge 127.0.0.1:8643 --> Android app (~110 tools)
@@ -87,6 +87,9 @@ The complete list, with the status of every one of the 384 catalogued features a
 Details in [docs/SETUP.md](docs/SETUP.md).
 
 ## Quick start
+**Stock phone, remote Hermes (no root):** build and install the APK, allow what you want under **Phone setup**, run the relay and the `deskbot-remote` plugin from `hermes-plugins/` next to Hermes, and pair under **Connect Hermes**. Full steps: [docs/guides/remote-hermes.md](docs/guides/remote-hermes.md). Without root the `shell` tool is not offered and eight tools do less. Store-release blockers are listed in [docs/distribution.md](docs/distribution.md).
+
+**Rooted desk phone:**
 With a rooted phone that has Termux and Hermes, connected over adb:
 
 ```sh

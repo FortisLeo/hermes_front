@@ -38,6 +38,8 @@ fun OnboardingScreen(
     onRequestPermissions: () -> Unit,
     onTestConnection: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The special-access list (accessibility, notifications, overlay...) with its live status. */
+    access: @Composable () -> Unit = {},
 ) {
     val p = state.progress
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -50,6 +52,7 @@ fun OnboardingScreen(
                 when (p.step) {
                     OnboardingStep.Welcome -> Welcome()
                     OnboardingStep.Permissions -> Permissions(state, onRequestPermissions)
+                    OnboardingStep.Access -> access()
                     OnboardingStep.Connection -> Connection(state.connection, onTestConnection)
                 }
             }
@@ -67,9 +70,9 @@ private fun Heading(text: String) = Text(text, Modifier.semantics { heading() },
 @Composable
 private fun Welcome() {
     Heading("Welcome to Deskbot")
-    Text("Deskbot turns this phone into a desk robot. Hermes, the AI agent running in Termux on this same phone, is the brain. This app is the body: a face (or 3D avatar), a voice, a camera and the phone actions Hermes can use.")
+    Text("Deskbot turns this phone into a desk robot. This app is the body: a face (or 3D avatar), a voice, a camera and phone actions. The brain is Hermes, an AI agent running on this phone or on your own computer, or Gemini Live with your own key.")
     Text("The face fills the screen. Swipe in from the left edge to open the hidden menu: chat, voice, avatars, settings and debug.", style = MaterialTheme.typography.bodyMedium)
-    Text("Everything stays on this phone and talks to Hermes at 127.0.0.1.", style = MaterialTheme.typography.bodyMedium)
+    Text("The phone does not need to be rooted. You decide what it may do in the next two steps.", style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
@@ -89,7 +92,7 @@ private fun Permissions(state: OnboardingUiState, onRequest: () -> Unit) {
 @Composable
 private fun Connection(status: ConnectionStatus, onTest: () -> Unit) {
     Heading("Connect to Hermes")
-    Text("Hermes must be running in Termux (see docs/SETUP.md). The URL and API key are set in Settings.", style = MaterialTheme.typography.bodyMedium)
+    Text("Hermes on this phone: set its API key in Settings. Hermes on another computer: pair it under Connect Hermes in the menu (see docs/guides/remote-hermes.md). You can also skip this and use Gemini Live alone.", style = MaterialTheme.typography.bodyMedium)
     Button(onClick = onTest, Modifier.heightIn(min = 48.dp), enabled = status != ConnectionStatus.Testing) { Text("Test connection") }
     Row(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         when (status) {

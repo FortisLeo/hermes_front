@@ -1,6 +1,8 @@
 # Setting up a Deskbot phone
 
-Deskbot is the body of a Hermes Agent: this Android app senses, speaks, shows a face and acts on the phone, and Hermes (running in Termux on the same phone) is the brain. This guide takes a fresh phone to a working desk robot. For the short version, run `./scripts/setup_device.sh` (see [One click](#one-click)).
+Deskbot is the body of a Hermes Agent: this Android app senses, speaks, shows a face and acts on the phone, and Hermes (running in Termux on the same phone) is the brain. This guide takes a fresh **rooted** phone that runs Hermes itself to a working desk robot. For the short version, run `./scripts/setup_device.sh` (see [One click](#one-click)).
+
+**No root, or Hermes on another machine?** Follow [A stock phone with Hermes on your computer or server](guides/remote-hermes.md) instead. The app detects root once at start (re-check under **Phone setup**); without it, `shell` is not offered, a few tools do less, and every permission is granted from **Phone setup** in the menu.
 
 ## 1. What you need
 
@@ -62,7 +64,7 @@ For start-at-boot, install the Termux:Boot app, open it once, and place `scripts
 
 ## First launch, crash report and display settings
 
-- **Introduction.** The first time the app opens it shows three skippable steps: what Deskbot is, why it asks for the microphone, camera and notification permissions (only permissions already in the manifest; skipping is fine), and a Hermes *Test connection* button. It appears once. Open **Settings > Show intro again** to see it again.
+- **Introduction.** The first time the app opens it shows four skippable steps: what Deskbot is, why it asks for the microphone, camera and notification permissions (only permissions already in the manifest; skipping is fine), the phone access list with live status, and a Hermes *Test connection* button. It appears once. Open **Settings > Show intro again** to see it again.
 - **Last crash.** If the app crashes, the time, thread, app version and stack trace are saved to `last_crash.txt` in the app's private files (capped at 24 KB, last 3 crashes, anything that looks like a token or API key is replaced with `[redacted]`). Open **Debug > Last crash** to read it, **Copy crash report** to share it, or **Clear crash report**.
 - **Display quality.** **Settings > Display quality** (Auto, Low, High) is stored with the other settings and read by the avatar renderer. Low saves battery and memory.
 - **About.** **Settings > About** shows the app version and build type.
@@ -92,7 +94,7 @@ To manage Hermes from a browser on your PC without exposing it to the network, u
 | Hermes does not call `deskbot_*` tools | Restart the gateway (step 4); check the token with `./scripts/sync_token.sh`. |
 | All tool calls say "Kill switch active" | Reset it on the phone: menu, Debug, reset. |
 | Tools time out or the app is killed | The phone is low on memory (Termux + Hermes + app). Close other apps; the avatar falls back to eyes after two unclean exits. |
-| Accessibility tools fail | Re-run `grant_all.sh` (it re-enables the service after each update). |
+| Accessibility tools fail | Rooted: re-run `grant_all.sh` (it re-enables the service after each update). Otherwise turn it on under **Phone setup**. |
 | Notifications tools return nothing | `cmd notification allow_listener com.rishitgoklani.hermes_front_mobile/.data.notifications.DeskbotNotificationListener` (done by `grant_all.sh`). |
 | App does not start after reboot (HyperOS) | Allow autostart: `appops set com.rishitgoklani.hermes_front_mobile 10008 allow`. |
 | `adb install` says `INSTALL_FAILED_USER_RESTRICTED` | Use the root `pm install` command in step 3. |

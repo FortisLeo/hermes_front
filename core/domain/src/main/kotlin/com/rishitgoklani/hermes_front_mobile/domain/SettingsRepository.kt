@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.Flow
 interface SettingsRepository {
     val config: Flow<HermesConfig>
     suspend fun save(baseUrl: String, apiKey: String)
+    /** Connecting to a Hermes on another machine: the relay the phone dials out to. */
+    val remote: Flow<com.rishitgoklani.hermes_front_mobile.domain.remote.RemoteSettings>
+    suspend fun saveRemote(settings: com.rishitgoklani.hermes_front_mobile.domain.remote.RemoteSettings)
     val bridgeToken: Flow<String>
     suspend fun saveBridgeToken(token: String)
     /** True once the first-run introduction was finished or skipped. */
