@@ -64,6 +64,12 @@ class SettingsViewModelTest {
 
     @Test fun aboutInfoIsExposed() { assertEquals("1.2", SettingsViewModel(FakeSettingsRepository(), AboutInfo("1.2", "debug")).state.value.about.versionName) }
 
+    @Test fun followsAChangeMadeElsewhere() = runBlocking {
+        val repo = FakeSettingsRepository(); val vm = SettingsViewModel(repo)
+        repo.save("https://paired.example", "k2")
+        assertEquals("https://paired.example", vm.state.value.baseUrl); assertEquals("k2", vm.state.value.apiKey)
+    }
+
     @Test fun editingClearsSavedFlag() {
         val vm = SettingsViewModel(FakeSettingsRepository())
         vm.save(); vm.onApiKey("z")

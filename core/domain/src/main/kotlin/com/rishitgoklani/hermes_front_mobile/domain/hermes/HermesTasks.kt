@@ -110,6 +110,8 @@ class DelegateToHermes(
     private val timeoutMs: Long = 15 * 60_000L,
     private val maxActive: Int = 3,
     private val newId: () -> String = { java.util.UUID.randomUUID().toString().take(8) },
+    /** Why nothing can be handed over right now (Hermes not set up), or null. */
+    private val unavailable: () -> String? = { null },
 ) {
     private val _tasks = MutableStateFlow<List<HermesTask>>(emptyList())
     val tasks: StateFlow<List<HermesTask>> = _tasks
@@ -121,6 +123,7 @@ class DelegateToHermes(
 
     /** Starts [goal]; returns the new task id, or null with [refusal] set when too many tasks are running or the goal is empty. */
     fun start(goal: String): Result<String> {
+        unavailable()?.let { return Result.failure(IllegalStateException(it)) }
         if (goal.isBlank()) return Result.failure(IllegalArgumentException("Say what Hermes should do"))
         if (_tasks.value.count { it.active } >= maxActive) return Result.failure(IllegalStateException("Hermes already has $maxActive tasks running"))
         val id = newId()

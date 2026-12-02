@@ -55,6 +55,12 @@ class SecureRouteTest {
         assertTrue(failure!!.message!!, "302" in failure.message!!); assertEquals(1, server.requestCount)
     }
 
+    @Test fun hermesNotBeingThereIsReportedInWordsThatCanBeSpoken() {
+        val url = server.url("/").toString(); server.shutdown()
+        val failure = runCatching { runBlocking { HermesClient({ HermesConfig(baseUrl = url, apiKey = "k") }).send("hi").toList() } }.exceptionOrNull()
+        assertTrue(failure!!.message!!, "Nothing accepted the connection for Hermes" in failure.message!!)
+    }
+
     @Test fun theChatClientRefusesAForbiddenAddress() {
         val client = HermesClient({ HermesConfig(baseUrl = "http://hermes.example.com:8642", apiKey = "k") })
         assertThrows(TransportRefused::class.java) { runBlocking { client.send("hi").toList() } }

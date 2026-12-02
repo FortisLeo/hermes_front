@@ -93,7 +93,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     private val hermesClient = HermesClient({ current }, { "Current local date and time on the user's phone: " + com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.LocalTime.describe(java.time.ZonedDateTime.now()) }, log = apiLog)
     val hermes: HermesGateway = hermesClient
     /** Long jobs the live conversation hands to Hermes (`hermes_task`); progress comes from the calls Hermes makes through the bridge. */
-    val hermesTasks = com.rishitgoklani.hermes_front_mobile.domain.hermes.DelegateToHermes(hermesClient, scope)
+    val hermesTasks = com.rishitgoklani.hermes_front_mobile.domain.hermes.DelegateToHermes(hermesClient, scope, unavailable = { if (com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.of(current) == com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.NotSetUp) "Hermes is not set up. Add it under Connect Hermes in the app." else null })
     private val tts = AndroidSpeechSynthesizer(app)
     val speaker: SpeechSynthesizer get() = tts
     // Gemini Live backend (optional): one streaming session instead of STT -> Hermes -> TTS. Settings (incl. the API key) live in DataStore only.
@@ -163,6 +163,8 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         hermesTasks.cancelAll(); wake.stop(); tts.stop(); face.setMood(com.rishitgoklani.hermes_front_mobile.domain.face.Mood.Scared)
         audit.record("kill_switch", "triggered", "active")
     })
+    /** The hardware emergency stop (volume down three times) works as soon as the accessibility service is on, also in safe mode. */
+    init { DeskbotAccessibilityService.onKillCombo = { kill.trigger("volume-down x3") } }
     fun resetKill() { kill.reset(); scope.launch { applyPersona(personas.active()) } }
 
     // Always-listening voice (wake word + barge-in) with camera attached to "what is this" style requests
@@ -430,7 +432,6 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
             }
         } }
         motion.start()
-        DeskbotAccessibilityService.onKillCombo = { kill.trigger("volume-down x3") }
         DeviceEventSource(app, scope) { e ->
             engine.onEvent(e)
         }.start()
@@ -463,6 +464,8 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         DebugSnapshot(health != null, version, advertised.list().size, tail, if (bridgeToken.isEmpty()) "bridge token not set" else "")
     } }
 
+    private val testConnection by lazy { com.rishitgoklani.hermes_front_mobile.domain.remote.TestRemoteConnection(com.rishitgoklani.hermes_front_mobile.data.remote.HttpHermesProbe(), relayConnector, handleBridgeLine) }
+    fun connectHermesViewModel(owner: ViewModelStoreOwner): com.rishitgoklani.hermes_front_mobile.ui.connect.ConnectHermesViewModel = vm(owner) { com.rishitgoklani.hermes_front_mobile.ui.connect.ConnectHermesViewModel(settings, { c, t -> testConnection(c, t) }, relayStatus) }
     val phoneAccess = com.rishitgoklani.hermes_front_mobile.data.setup.AndroidPhoneAccess(app)
     fun phoneSetupViewModel(owner: ViewModelStoreOwner): com.rishitgoklani.hermes_front_mobile.ui.setup.PhoneSetupViewModel = vm(owner) { com.rishitgoklani.hermes_front_mobile.ui.setup.PhoneSetupViewModel(phoneAccess, rootAccess) }
     fun voiceViewModel(owner: ViewModelStoreOwner): VoiceViewModel = vm(owner) { VoiceViewModel(runVoiceTurn, face::apply) }

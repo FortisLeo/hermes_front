@@ -6,7 +6,8 @@ import com.rishitgoklani.hermes_front_mobile.domain.DisplayQuality
 import com.rishitgoklani.hermes_front_mobile.domain.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -27,10 +28,8 @@ class SettingsViewModel(private val repo: SettingsRepository, about: AboutInfo =
     val state: StateFlow<SettingsUiState> = _state
 
     init {
-        viewModelScope.launch {
-            val c = repo.config.first()
-            _state.update { it.copy(baseUrl = c.baseUrl, apiKey = c.apiKey) }
-        }
+        // Follows changes made elsewhere (pairing), but only real ones: saving another setting must not undo what is being typed.
+        viewModelScope.launch { repo.config.map { it.baseUrl to it.apiKey }.distinctUntilChanged().collect { (url, key) -> _state.update { it.copy(baseUrl = url, apiKey = key) } } }
         viewModelScope.launch { repo.displayQuality.collect { q -> _state.update { it.copy(displayQuality = q) } } }
     }
 

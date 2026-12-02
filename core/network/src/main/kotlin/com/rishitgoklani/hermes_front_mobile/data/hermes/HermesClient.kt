@@ -7,6 +7,7 @@ import com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskGateway
 import com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiLog
 import com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiSource
 import com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiStatus
+import com.rishitgoklani.hermes_front_mobile.domain.remote.ConnectionProblems
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -53,7 +54,7 @@ class HermesClient(
         // Refuses cleartext to anything the transport rules do not allow, before the key leaves the app.
         val route = SecureRoute.prepare(http, request, cfg.allowPrivateCleartext)
         route.client.newCall(route.request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("Hermes HTTP ${response.code}")
+            if (!response.isSuccessful) throw IOException("Hermes HTTP ${response.code}" + if (response.code == 401 || response.code == 403) ": the API key was rejected" else "")
             val source = response.body!!.source()
             while (true) {
                 val line = source.readUtf8Line() ?: break
@@ -66,8 +67,15 @@ class HermesClient(
         }
         close(ApiStatus.Ok)
         } catch (e: kotlinx.coroutines.CancellationException) { close(ApiStatus.Error, "cancelled"); throw e }
-        catch (e: Exception) { close(ApiStatus.Error, e.message ?: e::class.simpleName.orEmpty()); throw e }
+        catch (e: Exception) { close(ApiStatus.Error, e.message ?: e::class.simpleName.orEmpty()); throw speakable(e) }
     }.flowOn(Dispatchers.IO)
+
+    /** Not reaching Hermes at all is reported in words the voice can say; other failures pass through. */
+    private fun speakable(e: Exception): Exception = when (e) {
+        is java.net.UnknownHostException, is java.net.ConnectException, is java.net.NoRouteToHostException, is java.net.SocketTimeoutException, is javax.net.ssl.SSLException ->
+            IOException(ConnectionProblems.explain(e, "Hermes"), e)
+        else -> e
+    }
 
     internal fun buildBody(text: String, imageB64: String?, cfg: HermesConfig): JsonObject {
         val content = if (imageB64 == null) JsonPrimitive(text) else JsonArray(listOf(
