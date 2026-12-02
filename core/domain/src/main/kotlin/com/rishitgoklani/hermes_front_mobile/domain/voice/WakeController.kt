@@ -35,9 +35,10 @@ class WakeController(
         runJob = scope.launch { loop.run() }
     }
 
-    fun stop() {
+    /** [save] = false stops without changing the saved preference (a call pauses listening; the user did not turn it off). */
+    fun stop(save: Boolean = true) {
         runJob?.cancel(); collectJob?.cancel(); runJob = null; collectJob = null
-        _enabled.value = false; _state.value = BotState.Idle; persist(false)
+        _enabled.value = false; _state.value = BotState.Idle; if (save) persist(false)
     }
 
     fun toggle() = if (_enabled.value) stop() else start()

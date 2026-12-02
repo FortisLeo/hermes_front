@@ -174,6 +174,13 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         onError = { android.util.Log.w("DeskbotLive", "session failed: ${it.message}") })
     val wake: WakeController = WakeController(
         com.rishitgoklani.hermes_front_mobile.domain.voice.SwitchingVoiceLoop(loop, liveLoop, { liveSettings.settings.first().ready }), scope, { prefs.edit().putBoolean("wake", it).apply() })
+    // Audio focus while the bot talks (music ducks; a call or another app taking focus cuts the speech) and a pause of listening during phone calls.
+    private val speechFocus = com.rishitgoklani.hermes_front_mobile.domain.voice.SpeechFocus(com.rishitgoklani.hermes_front_mobile.data.audio.AndroidAudioFocus(app)) { interruptSpeech() }
+    private val callState = com.rishitgoklani.hermes_front_mobile.data.audio.AndroidCallState(app, scope)
+    init {
+        speechFocus.bind(scope, kotlinx.coroutines.flow.combine(liveOut.playing, tts.speaking) { a, b -> a || b })
+        scope.launch { com.rishitgoklani.hermes_front_mobile.domain.voice.PauseVoiceDuringCalls(callState.inCall, wake, canResume = { !kill.isActive() && !safeMode.value }).run() }
+    }
     // The backend is chosen when the loop starts, so switching it in Settings restarts a running loop.
     init { scope.launch { liveSettings.settings.map { it.ready }.distinctUntilChanged().drop(1).collect { if (wake.enabled.value) { wake.stop(); wake.start() } } } }
     init { scope.launch { wake.events.collect { e -> if (e is com.rishitgoklani.hermes_front_mobile.domain.VoiceEvent.Expression) face.apply(e.expr) } } }
