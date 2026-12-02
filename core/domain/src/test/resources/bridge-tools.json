@@ -1,7 +1,7 @@
 {
 "tools": [
 {
-"description": "The phone's current local date, time, weekday, time zone and part of day. Use for anything relative to now (reminders, 'tonight', schedules).",
+"description": "The phone's current local date, time, weekday, time zone and part of day. Call it for any question about now, today, tonight or how long until something; never guess the date or time. Say it the way a person would (\"a quarter to seven\").",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -25,7 +25,7 @@
 "name": "tts_say"
 },
 {
-"description": "Report battery percent, charging state and temperature.",
+"description": "Battery percent, charging state and temperature. Use for any battery question; never guess. Say the percent and whether it is charging in plain words.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -33,7 +33,7 @@
 "name": "battery"
 },
 {
-"description": "Open an installed app by name or package.",
+"description": "Open an installed app by its name (\"Spotify\") or package. If it fails with no match, call app_list with a query and try the closest app. Confirm in a few words.",
 "inputSchema": {
 "properties": {
 "name": {
@@ -49,7 +49,7 @@
 "name": "app_open"
 },
 {
-"description": "Phone model, Android version and CPU architecture.",
+"description": "Phone model, Android version and CPU architecture. Use for \"what phone is this\".",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -57,7 +57,7 @@
 "name": "device_info"
 },
 {
-"description": "Take a photo with the phone camera and return it as a base64 JPEG in data.image_base64. Use for 'what is this' / 'look at' questions.",
+"description": "Take a photo with the phone camera and return it as base64 in data.image_base64 (facing=front|back, default front). Use only to take or save a photo; to see what is in front of you call look instead.",
 "inputSchema": {
 "properties": {
 "facing": {
@@ -74,7 +74,7 @@
 "name": "camera_capture"
 },
 {
-"description": "Get or set media volume as a percent (0-100). Omit level to just read it.",
+"description": "Get or set the MEDIA (music and video) volume as a percent 0-100; omit level to just read it. For ringer, alarm or notification volume use stream_volume. Say the new level in a few words.",
 "inputSchema": {
 "properties": {
 "level": {
@@ -88,7 +88,7 @@
 "name": "volume"
 },
 {
-"description": "Get or set screen brightness as a percent (0-100). Omit level to just read it.",
+"description": "Get or set the screen brightness as a percent 0-100; omit level to just read it. For a dark tint or night filter use screen_dim. Say the new level in a few words.",
 "inputSchema": {
 "properties": {
 "level": {
@@ -102,7 +102,7 @@
 "name": "brightness"
 },
 {
-"description": "Turn the flashlight on or off.",
+"description": "Turn the flashlight on or off (on=true|false). Use for \"flashlight\", \"torch\" or \"I can't see\". Confirm in two words.",
 "inputSchema": {
 "properties": {
 "on": {
@@ -117,7 +117,7 @@
 "name": "torch"
 },
 {
-"description": "Dump the current screen as compact lines (label, id, centre coords, click/edit/scroll flags). Use before ui_click.",
+"description": "Dump the current screen as compact lines (label, id, centre x,y, click/edit/scroll flags). Read the screen with this before ui_click, ui_type or ui_swipe, and again after the screen changes. Prefer it to screenshot, which you cannot see.",
 "inputSchema": {
 "properties": {
 "max_nodes": {
@@ -129,7 +129,7 @@
 "name": "ui_tree"
 },
 {
-"description": "Tap an element found by text/id/desc (preferred), or tap raw x,y. Set long=true for long press.",
+"description": "Tap an element found by text, desc or id (preferred; set index to pick the nth match), or tap raw x,y from ui_tree. long=true for a long press. Read the screen with ui_tree first and check the result. Never tap Pay, Place order or Buy now without the user's yes.",
 "inputSchema": {
 "properties": {
 "desc": {
@@ -163,7 +163,7 @@
 "name": "ui_click"
 },
 {
-"description": "Swipe by direction (scrolls content the opposite way) or explicit coordinates.",
+"description": "Swipe by direction up|down|left|right (direction=up scrolls the content down) or between explicit x1,y1,x2,y2 points. Use to scroll lists and pages; read the screen again after.",
 "inputSchema": {
 "properties": {
 "direction": {
@@ -196,7 +196,7 @@
 "name": "ui_swipe"
 },
 {
-"description": "Two-finger pinch/zoom around x,y: scale>1 zooms in, <1 zooms out (default centre of screen).",
+"description": "Two-finger pinch around x,y (default centre): scale>1 zooms in, <1 zooms out.",
 "inputSchema": {
 "properties": {
 "scale": {
@@ -217,7 +217,7 @@
 "name": "ui_pinch"
 },
 {
-"description": "Long-press at x1,y1 then drag to x2,y2 (drag-and-drop, reorder).",
+"description": "Long-press at x1,y1 and drag to x2,y2: reorder items or move icons. Needs the coordinates from ui_tree.",
 "inputSchema": {
 "properties": {
 "x1": {
@@ -244,7 +244,7 @@
 "name": "ui_drag"
 },
 {
-"description": "Type text into the focused input field (replaces its content).",
+"description": "Type text into the focused input field, replacing its content. Tap the field with ui_click first. Never type passwords, PINs or one-time codes the user did not read out to you.",
 "inputSchema": {
 "properties": {
 "text": {
@@ -259,7 +259,7 @@
 "name": "ui_type"
 },
 {
-"description": "System navigation: back, home, recents, notifications, quick_settings, lock, power_dialog.",
+"description": "System navigation: action back, home, recents, notifications, quick_settings, lock or power_dialog. Use for \"go home\", \"go back\", \"open recents\".",
 "inputSchema": {
 "properties": {
 "action": {
@@ -283,7 +283,7 @@
 "name": "ui_global"
 },
 {
-"description": "Wait until text appears on screen (or gone=true: disappears). Returns when found or after timeout_ms (default 8000).",
+"description": "Wait until `text` appears on screen (gone=true: until it disappears), up to timeout_ms (default 8000). Use after a tap that loads something, instead of guessing how long it takes.",
 "inputSchema": {
 "properties": {
 "gone": {
@@ -304,7 +304,7 @@
 "name": "ui_wait_for"
 },
 {
-"description": "Foreground app package, whether a keyboard looks open, and screen size.",
+"description": "Which app is in the foreground, whether the keyboard looks open, and the screen size. Use for \"which app am I in\" and to check an app really opened.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -312,7 +312,7 @@
 "name": "screen_state"
 },
 {
-"description": "Capture the screen as base64 JPEG (data.image_base64).",
+"description": "Capture the screen as a base64 JPEG in data.image_base64. You usually cannot see it: to understand a screen use ui_tree or ocr, and only use screenshot to save or send a picture of the screen.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -320,7 +320,7 @@
 "name": "screenshot"
 },
 {
-"description": "Read a system/global/secure setting by key.",
+"description": "Read one setting: table system|global|secure and key. Use to answer \"is X on\" before changing it.",
 "inputSchema": {
 "properties": {
 "key": {
@@ -344,7 +344,7 @@
 "name": "settings_get"
 },
 {
-"description": "Write a setting and read it back to verify. Some provisioning keys are refused.",
+"description": "Write a setting (table, key, value) and read it back. It changes how the phone behaves: read the current value first, tell the user what will change, and ask the user first.",
 "inputSchema": {
 "properties": {
 "key": {
@@ -372,7 +372,7 @@
 "name": "settings_put"
 },
 {
-"description": "List installed apps: label, package, version; filter by text; user_only (default true) hides system apps.",
+"description": "List installed apps (label, package, version); filter with query, user_only (default true) hides system apps. Use for \"is X installed\" or to find a package. Say app names, never package names.",
 "inputSchema": {
 "properties": {
 "limit": {
@@ -390,7 +390,7 @@
 "name": "app_list"
 },
 {
-"description": "Details for one package: version, install/update time, size of code, enabled state, permissions granted.",
+"description": "Details for one package: version, install/update time, code size, enabled state, granted permissions. Use for \"what version of X\". Find the package with app_list first if unsure.",
 "inputSchema": {
 "properties": {
 "package": {
@@ -405,7 +405,7 @@
 "name": "app_info"
 },
 {
-"description": "Kill an app's background processes (soft stop). Use shell `am force-stop` for a hard stop.",
+"description": "Kill an app's background processes (a soft stop; for a hard stop use shell `am force-stop`). Pass `package` (find it with app_list). Ask the user first, because unsaved work in that app can be lost.",
 "inputSchema": {
 "properties": {
 "package": {
@@ -420,7 +420,7 @@
 "name": "app_stop"
 },
 {
-"description": "Read the clipboard text (Android may block background reads; works while the app/accessibility is active).",
+"description": "Read the clipboard text (Android may block background reads; it works while the app is active). Use for \"what did I copy\". Never read a copied password aloud.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -428,7 +428,7 @@
 "name": "clipboard_get"
 },
 {
-"description": "Put text on the clipboard.",
+"description": "Put text on the clipboard for the user to paste. Use for \"copy this\".",
 "inputSchema": {
 "properties": {
 "text": {
@@ -443,7 +443,7 @@
 "name": "clipboard_set"
 },
 {
-"description": "Clear the clipboard (hygiene).",
+"description": "Clear the clipboard. Use after the user copied something sensitive or says \"wipe the clipboard\".",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -451,7 +451,7 @@
 "name": "clipboard_clear"
 },
 {
-"description": "List available sensors (names usable with sensor_read).",
+"description": "List the available sensors (names usable with sensor_read).",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -459,7 +459,7 @@
 "name": "sensor_list"
 },
 {
-"description": "Read one sample from a sensor (accelerometer, gyroscope, light, proximity, pressure, magnetometer, gravity, humidity, temperature, step_counter).",
+"description": "Read one sample from a sensor: accelerometer, gyroscope, light, proximity, pressure, magnetometer, gravity, humidity, temperature, step_counter. Pass the sensor `name` (call sensor_list if unsure). Say the value with its unit.",
 "inputSchema": {
 "properties": {
 "name": {
@@ -474,7 +474,7 @@
 "name": "sensor_read"
 },
 {
-"description": "Current location (lat, lon, accuracy). Uses last known if a fresh fix is not quickly available.",
+"description": "Current location (lat, lon, accuracy); uses the last known one if a fresh fix is slow. Use for \"where am I\" and as input to maps or weather. Do not read raw coordinates aloud; say the place or the area.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -482,7 +482,7 @@
 "name": "location_get"
 },
 {
-"description": "Connectivity: transport, Wi-Fi SSID/RSSI/IP, Bluetooth on/off, metered flag.",
+"description": "Connectivity: transport, Wi-Fi name/signal/IP, Bluetooth on/off, metered flag. Use for \"am I online\" or \"what's my IP\". Say the Wi-Fi name and whether it is strong.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -490,7 +490,7 @@
 "name": "network_info"
 },
 {
-"description": "Control playback in whichever app is playing: play_pause, play, pause, next, previous, stop, rewind, forward.",
+"description": "Control playback in whichever app is playing: action play_pause, play, pause, next, previous, stop, rewind or forward. Use for \"skip this\", \"pause\". It does not search for songs.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -505,7 +505,7 @@
 "name": "media_key"
 },
 {
-"description": "Get/set volume percent for a stream: music, ring, alarm, notification, system, call. mute=true/false toggles mute.",
+"description": "Get or set the volume of one stream (ring, alarm, notification, system, call, music) as a percent, or mute=true/false it. For plain \"turn the music down\" use volume. Say what changed in a few words.",
 "inputSchema": {
 "properties": {
 "level": {
@@ -526,7 +526,7 @@
 "name": "stream_volume"
 },
 {
-"description": "Mute or unmute the microphone (mute=true/false).",
+"description": "Mute or unmute the phone's microphone (mute=true|false). While muted the user cannot talk to you, so say that it is muted and how to unmute.",
 "inputSchema": {
 "properties": {
 "mute": {
@@ -541,7 +541,7 @@
 "name": "mic_mute"
 },
 {
-"description": "Vibrate for duration_ms (default 200) or a pattern like [0,100,50,100].",
+"description": "Buzz the phone for duration_ms (default 200) or a pattern like [0,100,50,100]. Use for \"buzz me\" or \"help me find the phone\".",
 "inputSchema": {
 "properties": {
 "duration_ms": {
@@ -559,7 +559,7 @@
 "name": "vibrate"
 },
 {
-"description": "Set a clock alarm at hour:minute (24h) with optional label and repeat days (1=Sun..7=Sat).",
+"description": "Set a clock alarm at a time of day: hour in 24h (7 pm = 19) and minute, optional label and repeat days (1=Sun..7=Sat). Use for \"wake me at 6:30\"; for \"in 20 minutes\" use timer_start, and for \"when I get home\" use reminder_when.",
 "inputSchema": {
 "properties": {
 "days": {
@@ -587,7 +587,7 @@
 "name": "alarm_set"
 },
 {
-"description": "Show a caption over any app (click-through). duration_ms 0 = until overlay_clear.",
+"description": "Show a caption over any app (click-through) at position top|bottom for duration_ms (0 = until overlay_clear). Pass the caption as `text`. Use for \"put the words ... on screen\".",
 "inputSchema": {
 "properties": {
 "duration_ms": {
@@ -612,7 +612,7 @@
 "name": "overlay_text"
 },
 {
-"description": "Dim the screen with a dark overlay (percent 0-90; 0 removes). Optional tint hex like 'FF8800' for a warm night filter.",
+"description": "Dim the screen with a dark overlay on top of the brightness: percent 0-90 (0 removes it), optional warm tint hex like 'FF8800' for a night filter. Use when the screen is still too bright at minimum brightness or the user wants a night filter.",
 "inputSchema": {
 "properties": {
 "percent": {
@@ -630,7 +630,7 @@
 "name": "screen_dim"
 },
 {
-"description": "Remove all Deskbot overlays.",
+"description": "Remove every Deskbot overlay (captions, highlights, drawings). Use for \"clear that\" after overlay_text, overlay_highlight or overlay_draw.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -638,7 +638,7 @@
 "name": "overlay_clear"
 },
 {
-"description": "Draw a highlight box on screen around the element matching text/desc, or around x,y,w,h, for duration_ms (default 4000) to guide the user.",
+"description": "Draw a highlight box around the element matching text or desc, or around x,y,w,h, for duration_ms (default 4000). Use to point at something on screen while you explain it.",
 "inputSchema": {
 "properties": {
 "desc": {
@@ -668,7 +668,7 @@
 "name": "overlay_highlight"
 },
 {
-"description": "Shrink the Deskbot face into a picture-in-picture window that floats above other apps (leave it by tapping it).",
+"description": "Shrink the Deskbot face into a small picture-in-picture window that floats above other apps (tap it to come back). Use when the user wants to use another app but keep you visible.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -676,7 +676,7 @@
 "name": "pip_face"
 },
 {
-"description": "Draw annotations over any app for duration_ms (default 5000, max 30000): shapes = [{type: circle|rect|line|arrow|text, x, y, r|w,h|x2,y2|text, color #RRGGBB}].",
+"description": "Draw annotations over any app for duration_ms (default 5000, max 30000): shapes=[{type circle|rect|line|arrow|text, x, y, r|w,h|x2,y2|text, color #RRGGBB}] as JSON. Use to circle or underline things on screen.",
 "inputSchema": {
 "properties": {
 "duration_ms": {
@@ -697,7 +697,7 @@
 "name": "overlay_draw"
 },
 {
-"description": "Floating bot face over other apps (action=on|off|status). Drag to move, tap to open the app.",
+"description": "A floating bot face over other apps: action=on|off|status (drag to move, tap to open the app). Use for \"keep a bubble on screen\".",
 "inputSchema": {
 "properties": {
 "action": {
@@ -717,7 +717,7 @@
 "name": "face_bubble"
 },
 {
-"description": "List calendar events from now for `days` days (default 1).",
+"description": "List calendar events starting now for `days` days (default 1; pass 7 for \"this week\"), each with an id. Use for \"what's on today\" or \"am I free at 4\". Say the first few events with their times; do not read ids.",
 "inputSchema": {
 "properties": {
 "days": {
@@ -732,7 +732,7 @@
 "name": "calendar_events"
 },
 {
-"description": "Create an event in the first writable calendar.",
+"description": "Create a calendar event: title and start_ms (epoch milliseconds; work it out from time_now) plus optional duration_min and location. Use for \"put the dentist on my calendar tomorrow at 4\". Confirm the title and time back in one short sentence.",
 "inputSchema": {
 "properties": {
 "duration_min": {
@@ -757,7 +757,7 @@
 "name": "calendar_add_event"
 },
 {
-"description": "Search contacts by name or number.",
+"description": "Search contacts by name or number (query). Use before calling or texting someone to get the number. Say the name and number in plain digits, in groups.",
 "inputSchema": {
 "properties": {
 "limit": {
@@ -775,7 +775,7 @@
 "name": "contacts_search"
 },
 {
-"description": "Add a contact with name and optional phone/email.",
+"description": "Add a contact: name plus optional phone and email. Read the name and number back and ask the user first if you heard them by voice, since it is easy to mishear digits.",
 "inputSchema": {
 "properties": {
 "email": {
@@ -796,7 +796,7 @@
 "name": "contacts_add"
 },
 {
-"description": "Read recent text messages (inbox by default, box=sent for sent). Optional `from` filter and `limit` (default 10).",
+"description": "Read recent text messages (inbox by default, box=sent), optional `from` filter and `limit` (default 10). Say who each is from and the gist; read a message in full only if asked.",
 "inputSchema": {
 "properties": {
 "box": {
@@ -818,7 +818,7 @@
 "name": "sms_read"
 },
 {
-"description": "Send a text message. Costs money and cannot be undone: ask the user first, then pass confirm=true.",
+"description": "Send a text message to `to` (a number; use contacts_search for a name). It costs money and cannot be undone: read the recipient and the text back, ask the user first, and only then call with confirm=true.",
 "inputSchema": {
 "properties": {
 "confirm": {
@@ -841,7 +841,7 @@
 "name": "sms_send"
 },
 {
-"description": "Recent calls (incoming, outgoing, missed) with `limit` (default 10) and optional `type` filter.",
+"description": "Recent calls (incoming, outgoing, missed) with `limit` (default 10) and optional `type` filter. Use for \"did I miss a call\". Say who and roughly when.",
 "inputSchema": {
 "properties": {
 "limit": {
@@ -861,7 +861,7 @@
 "name": "call_log"
 },
 {
-"description": "Delete contacts whose display name equals `name` exactly. Needs confirm=true.",
+"description": "Delete every contact whose display name equals `name` exactly. Cannot be undone: name the contact, ask the user first, then pass confirm=true.",
 "inputSchema": {
 "properties": {
 "confirm": {
@@ -880,7 +880,7 @@
 "name": "contacts_delete"
 },
 {
-"description": "Delete the calendar event with id `event_id` (ids come from calendar_events). Needs confirm=true.",
+"description": "Delete the calendar event with id event_id (get ids from calendar_events). Cannot be undone: name the event, ask the user first, then pass confirm=true.",
 "inputSchema": {
 "properties": {
 "confirm": {
@@ -899,7 +899,7 @@
 "name": "calendar_delete_event"
 },
 {
-"description": "Get or set Do Not Disturb. mode: get | off | priority | alarms | silence.",
+"description": "Get or set Do Not Disturb: mode get | off | priority | alarms | silence. Use \"priority\" for calls from favourites only, \"alarms\" for alarms only and \"silence\" for nothing at all. Say the mode in plain words.",
 "inputSchema": {
 "properties": {
 "mode": {
@@ -921,7 +921,7 @@
 "name": "dnd"
 },
 {
-"description": "Screen time per app for the last `hours` (default 24), top `limit` (default 10).",
+"description": "Screen time per app for the last `hours` (default 24), top `limit` (default 10). Use for \"how much screen time\" or \"what do I use most\". Say the top three with times in plain words.",
 "inputSchema": {
 "properties": {
 "hours": {
@@ -936,7 +936,7 @@
 "name": "app_usage"
 },
 {
-"description": "One-call device health: memory, storage, uptime, thermal, cpu, kernel. `sections` is a list (default memory, storage, uptime, thermal).",
+"description": "One-call device health: memory, storage, uptime, thermal, cpu, kernel; `sections` is a list (default memory, storage, uptime, thermal). Say the one or two things that matter, not every number.",
 "inputSchema": {
 "properties": {
 "sections": {
@@ -959,7 +959,7 @@
 "name": "system_report"
 },
 {
-"description": "App status in one call: installed, version, enabled, granted permission count, standby bucket.",
+"description": "App status in one call: installed, version, enabled, granted permission count, standby bucket. Pass `package`. Use for \"is X installed and enabled\"; for deeper details use app_info.",
 "inputSchema": {
 "properties": {
 "package": {
@@ -974,7 +974,7 @@
 "name": "package_info"
 },
 {
-"description": "Recent logs. kind: crash | errors | recent | kernel. `lines` up to 100 (default 20).",
+"description": "Recent logs: kind crash|errors|recent|kernel, `lines` up to 100 (default 20). Summarise what matters; never read log lines aloud.",
 "inputSchema": {
 "properties": {
 "kind": {
@@ -998,7 +998,7 @@
 "name": "device_logs"
 },
 {
-"description": "Read or switch a radio. name: wifi | bluetooth | mobile_data | airplane; state: get | on | off.",
+"description": "Read or switch a radio: name wifi|bluetooth|mobile_data|airplane and state get|on|off. Use state=get to answer \"is wifi on\". Say the result plainly.",
 "inputSchema": {
 "properties": {
 "name": {
@@ -1028,7 +1028,7 @@
 "name": "radio"
 },
 {
-"description": "List a folder (name, size, is_dir).",
+"description": "List a folder: name, size, is_dir (path is required, e.g. /sdcard/Documents). Say the first few names, not every file.",
 "inputSchema": {
 "properties": {
 "path": {
@@ -1043,7 +1043,7 @@
 "name": "file_list"
 },
 {
-"description": "Read a text file (first 64 KB; use offset for more).",
+"description": "Read a text file (first 64 KB; use offset for more). Find the path with file_search first if you only know the name. Summarise instead of reading it all aloud.",
 "inputSchema": {
 "properties": {
 "offset": {
@@ -1061,7 +1061,7 @@
 "name": "file_read"
 },
 {
-"description": "Write (or append) text to a file, creating parent folders.",
+"description": "Write `content` to the file at `path` (append=true adds to the end), creating parent folders. Overwriting replaces the file: ask the user first if the file may already exist.",
 "inputSchema": {
 "properties": {
 "append": {
@@ -1083,7 +1083,7 @@
 "name": "file_write"
 },
 {
-"description": "Delete a file or an empty folder (recursive=true for non-empty).",
+"description": "Delete the file or empty folder at `path` (recursive=true for a non-empty one). Cannot be undone: name the file, ask the user first.",
 "inputSchema": {
 "properties": {
 "path": {
@@ -1101,7 +1101,7 @@
 "name": "file_delete"
 },
 {
-"description": "Find files under a folder whose name contains `name` (case-insensitive), or text files containing `text`.",
+"description": "Find files under a folder (path) whose name contains `name`, or text files containing `text`. Use to find a path before file_read, file_move or file_hash.",
 "inputSchema": {
 "properties": {
 "limit": {
@@ -1125,7 +1125,7 @@
 "name": "file_search"
 },
 {
-"description": "Move or rename a file/folder within allowed folders.",
+"description": "Move or rename a file or folder within the allowed folders (from, to). Say which file and where to; ask the user first if the destination exists.",
 "inputSchema": {
 "properties": {
 "from": {
@@ -1144,7 +1144,7 @@
 "name": "file_move"
 },
 {
-"description": "HTTP(S) request (GET/POST/PUT/DELETE/PATCH/HEAD) with headers and body; retries on connection errors. Returns status and first 64 KB of the body.",
+"description": "Make an HTTP(S) request to `url` (method GET/POST/PUT/DELETE/PATCH/HEAD, headers as a JSON object, body, retries); returns status and the first 64 KB. Use for web APIs. It is not a browser: summarise the answer in a sentence and never read raw JSON aloud.",
 "inputSchema": {
 "properties": {
 "body": {
@@ -1171,7 +1171,7 @@
 "name": "http_request"
 },
 {
-"description": "Start a named timer. duration accepts '90s', '5 min', '1h 30m', '1:30:00'. Speaks and notifies when done.",
+"description": "Start a countdown timer that speaks and notifies when it ends. Use for \"in 10 minutes\" or \"time the pasta\" (a relative wait); use alarm_set for a clock time like 7:30. duration accepts '90s', '5 min', '1h 30m', '1:30:00'; give name when the user says what it is for.",
 "inputSchema": {
 "properties": {
 "duration": {
@@ -1189,7 +1189,7 @@
 "name": "timer_start"
 },
 {
-"description": "List running timers with time remaining.",
+"description": "List the running timers with time left. Use for \"how long is left\" or before cancelling a timer whose name you do not know. Say the names and the time left in plain words.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -1197,7 +1197,7 @@
 "name": "timer_list"
 },
 {
-"description": "Cancel a running timer by name.",
+"description": "Cancel a running timer by name (call timer_list first if you do not know the name). Use for \"stop the pasta timer\"; confirm in a few words once it is gone.",
 "inputSchema": {
 "properties": {
 "name": {
@@ -1212,7 +1212,7 @@
 "name": "timer_cancel"
 },
 {
-"description": "Start or stop a named stopwatch (action=start|stop).",
+"description": "Start or stop a named stopwatch for counting up (action=start|stop, name optional). For counting down use timer_start. When stopping, say the elapsed time in plain words.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -1234,7 +1234,7 @@
 "name": "stopwatch"
 },
 {
-"description": "List active notifications (optionally filter by app or text). Each has a key for dismiss/act.",
+"description": "List active notifications (optionally filter by app or query); each has a key for notification_dismiss and notification_act. Summarise the important ones in a sentence; do not read keys.",
 "inputSchema": {
 "properties": {
 "app": {
@@ -1252,7 +1252,7 @@
 "name": "notifications_list"
 },
 {
-"description": "Dismiss one notification by key, all from an app, ones containing a keyword, or everything (all=true).",
+"description": "Dismiss one notification by key, all from an app, ones containing a keyword, or everything (all=true). Ask the user first before clearing more than one, since it cannot be undone.",
 "inputSchema": {
 "properties": {
 "all": {
@@ -1273,7 +1273,7 @@
 "name": "notification_dismiss"
 },
 {
-"description": "Press a notification action button by title (or inline-reply with reply text).",
+"description": "Press a notification's action button by title, or send an inline reply with `reply` (needs the key from notifications_list). Ask the user first before sending a reply on their behalf.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -1295,7 +1295,7 @@
 "name": "notification_act"
 },
 {
-"description": "Post a notification on this phone (reminder, alert, status).",
+"description": "Post a notification on this phone (title, text): a reminder, alert or status the user can see later. Not for speaking to the user right now; just talk.",
 "inputSchema": {
 "properties": {
 "actions": {
@@ -1319,7 +1319,7 @@
 "name": "notification_post"
 },
 {
-"description": "Search past notifications. since_minutes limits age; digest=true returns per-app counts.",
+"description": "Search past notifications: query, app, since_minutes (limits age), digest=true for per-app counts. Use for \"what did I miss\".",
 "inputSchema": {
 "properties": {
 "app": {
@@ -1343,7 +1343,7 @@
 "name": "notification_history"
 },
 {
-"description": "Return the most recent verification code seen in a notification within max_age_minutes (default 10).",
+"description": "The most recent verification code seen in a notification within max_age_minutes (default 10). Use only when the user asks for a code or to fill a login code they requested; say the digits in small groups. Never use it to complete a payment.",
 "inputSchema": {
 "properties": {
 "max_age_minutes": {
@@ -1355,7 +1355,7 @@
 "name": "otp_latest"
 },
 {
-"description": "Set the bot's face: mood (persists) and/or reaction (1-3 s), intensity 0-1, gaze look_x/look_y -1..1 (look_x=null resets).",
+"description": "Set the bot's face: mood (it persists: neutral, happy, sad, angry, surprised, worried, scared, confused, bored, sleepy, shy, proud, love, focused, disgusted) and/or a reaction of 1-3 s (laugh, giggle, wink, nod, shake no, cry, startle, sigh, yawn, celebrate, heart eyes, star eyes, mind blown, look around); intensity 0-1; look_x/look_y -1..1 (look_x=null resets). Call it before you speak when something lands emotionally; never to narrate what you do.",
 "inputSchema": {
 "properties": {
 "duration_ms": {
@@ -1383,7 +1383,7 @@
 "name": "face_set"
 },
 {
-"description": "Adjust the default eyes: color (#RRGGBB), size (0.5-1.6), openness (0.1-1), blink_rate_s (1-15), pupil (0.3-1.5), roundness (0-0.5); reset=true restores defaults.",
+"description": "Adjust the default eyes only (not the 3D avatar): color #RRGGBB, size 0.5-1.6, openness 0.1-1, blink_rate_s 1-15, pupil 0.3-1.5, roundness 0-0.5; reset=true restores the defaults. For feelings use face_set.",
 "inputSchema": {
 "properties": {
 "blink_rate_s": {
@@ -1413,7 +1413,7 @@
 "name": "face_tweak"
 },
 {
-"description": "List installed persona packs and which is active.",
+"description": "List the installed persona packs and which is active.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -1421,7 +1421,7 @@
 "name": "persona_list"
 },
 {
-"description": "Switch to a persona pack by id (face, theme, voice, tone change together). id='previous' switches back.",
+"description": "Switch to a persona pack by id (face, theme, voice and tone change together); id='previous' switches back. Call persona_list first if you do not know the id.",
 "inputSchema": {
 "properties": {
 "id": {
@@ -1436,7 +1436,7 @@
 "name": "persona_set"
 },
 {
-"description": "Install or update a persona pack from JSON (id, name, eyeColorHex, theme, voice, license{source,author,license,allowedUse}). Packs without a valid license record or marked ripped are refused.",
+"description": "Install or update a persona pack from JSON: id, name, eyeColorHex, theme, voice, license{source,author,license,allowedUse}. Packs without a valid license record, or marked ripped, are refused.",
 "inputSchema": {
 "properties": {
 "persona": {
@@ -1451,7 +1451,7 @@
 "name": "persona_save"
 },
 {
-"description": "Delete a user-created persona pack by id (built-ins cannot be deleted; the active pack falls back to default).",
+"description": "Delete a user-created persona pack by id (built-ins cannot be deleted; the active pack falls back to default). Name it and ask the user first.",
 "inputSchema": {
 "properties": {
 "id": {
@@ -1481,7 +1481,7 @@
 "name": "quick_actions"
 },
 {
-"description": "Choose the face: mode=avatar (3D VRM avatar) or mode=eyes (the eyes face).",
+"description": "Choose the face: mode=avatar (the 3D VRM avatar) or mode=eyes (the simple eyes). Use when the user asks to switch faces; confirm in a few words.",
 "inputSchema": {
 "properties": {
 "mode": {
@@ -1500,7 +1500,7 @@
 "name": "avatar_mode"
 },
 {
-"description": "Pose the 3D avatar yourself: bones = {boneName: [x,y,z]} for ANY bone or node of the model (VRM humanoid names like hips, spine, head, leftUpperArm, rightLowerLeg, leftIndexProximal, or any other node from avatar_bones), expressions = {name: 0..1} (aa ih ou ee oh blink, plus any the model has), offsets = {node: [x,y,z]} metres, hips_offset = [x,y,z] metres, blend_ms (default 250). reset=true returns to rest. Humanoid bones use euler [x, y, z] radians in the VRM's normalized space; all zero is the T-pose (arms straight out); the avatar rests with arms down (leftUpperArm z=+1.25, rightUpperArm z=-1.25). Any other node of the model (ears, tail, hair roots, props) can be rotated by name too, as an offset from its own rest rotation, and moved with offsets={name:[x,y,z]} metres. Call avatar_bones to list every name. Other axes: experiment and look at the screen. ",
+"description": "Pose the 3D avatar: bones={boneName:[x,y,z]} euler radians (hips, spine, head, leftUpperArm, rightUpperArm...), expressions={name:0..1}, offsets, hips_offset, blend_ms (default 250); reset=true returns to rest. All zero is the T-pose; the rest pose has arms down (leftUpperArm z=1.25, rightUpperArm z=-1.25). Raise an arm by moving its z toward 0 or beyond. Call avatar_bones for names. Only works in avatar mode.",
 "inputSchema": {
 "properties": {
 "blend_ms": {
@@ -1530,7 +1530,7 @@
 "name": "avatar_pose"
 },
 {
-"description": "Play your own animation on the 3D avatar: keyframes = [{t_ms, bones:{name:[x,y,z]}, expressions:{}, offsets:{}, hips_offset:[x,y,z]}] (up to 60 keyframes, 60 s), loop=true repeats. Values ease between keyframes; a bone not set in a keyframe keeps interpolating between the ones that set it, and starts from rest. Stop with avatar_pose reset=true. Humanoid bones use euler [x, y, z] radians in the VRM's normalized space; all zero is the T-pose (arms straight out); the avatar rests with arms down (leftUpperArm z=+1.25, rightUpperArm z=-1.25). Any other node of the model (ears, tail, hair roots, props) can be rotated by name too, as an offset from its own rest rotation, and moved with offsets={name:[x,y,z]} metres. Call avatar_bones to list every name. Other axes: experiment and look at the screen. ",
+"description": "Play your own animation on the 3D avatar: keyframes=[{t_ms, bones:{name:[x,y,z]}, expressions:{}, hips_offset:[x,y,z]}] (up to 60 keyframes, 60 s), loop=true repeats; values ease between keyframes. Same bone conventions as avatar_pose (rest has arms down, z=+-1.25); stop with avatar_pose reset=true. Use rarely, for a big moment.",
 "inputSchema": {
 "properties": {
 "keyframes": {
@@ -1551,7 +1551,7 @@
 "name": "avatar_animate"
 },
 {
-"description": "List every bone/node name of the loaded 3D avatar model (humanoid bones and extra nodes), so you can pose any of them with avatar_pose / avatar_animate.",
+"description": "List every bone and node name of the loaded 3D avatar, so you can pose any of them with avatar_pose or avatar_animate.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -1559,7 +1559,7 @@
 "name": "avatar_bones"
 },
 {
-"description": "Import a VRM avatar model from a file path on the phone (any license; the file must be a valid VRM).",
+"description": "Import a VRM avatar model from a file path on the phone (any license; it must be a valid VRM). Say its name when done.",
 "inputSchema": {
 "properties": {
 "path": {
@@ -1574,7 +1574,7 @@
 "name": "avatar_import"
 },
 {
-"description": "Installed avatars. action=list shows them; select (id) shows one; eyes shows the eyes face; next switches to the next one in the swipe ring; remove (id) deletes one.",
+"description": "The installed avatars: action list | select (id) | eyes | next (the next one in the swipe ring) | remove (id, ask the user first). Say avatar names, never ids.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -1599,7 +1599,7 @@
 "name": "avatar_library"
 },
 {
-"description": "Browse the OpenSourceAvatars catalog of free VRM avatars. action=collections lists collections; action=list (collection, optional query, limit) lists avatars. Use avatar_download to install one.",
+"description": "Browse the free OpenSourceAvatars catalog: action collections | list (collection, optional query, limit). Install one with avatar_download.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -1624,7 +1624,7 @@
 "name": "avatar_catalog"
 },
 {
-"description": "Download an avatar from the OpenSourceAvatars catalog (collection + id or exact name) and use it. Models with non-permissive licenses are rejected.",
+"description": "Download an avatar from the catalog (collection plus id or exact name) and switch to it; models with non-permissive licenses are rejected. Say its name when done.",
 "inputSchema": {
 "properties": {
 "collection": {
@@ -1643,7 +1643,7 @@
 "name": "avatar_download"
 },
 {
-"description": "Play an imported VRM Animation clip on the avatar (action=play with name, stop, or list).",
+"description": "Play an imported VRM Animation clip on the avatar: action play (name) | stop | list. Use list first if you do not know the clip names.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -1666,7 +1666,7 @@
 "name": "avatar_clip"
 },
 {
-"description": "Import a VRM Animation clip (.vrma, e.g. a dance) from a file path on the phone so avatar_clip can play it.",
+"description": "Import a VRM Animation clip (.vrma, e.g. a dance) from a file path so avatar_clip can play it.",
 "inputSchema": {
 "properties": {
 "name": {
@@ -1684,7 +1684,7 @@
 "name": "avatar_import_clip"
 },
 {
-"description": "Always-listening wake word ('hey bot'): action=on|off|status.",
+"description": "The always-listening wake word ('hey bot'): action on|off|status. Turning it off means you only hear the user when they tap; say so.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -1704,7 +1704,7 @@
 "name": "wake_control"
 },
 {
-"description": "Check whether a person is in front of the camera (default front; facing=back for the rear camera). Face count only, no identity, frame discarded.",
+"description": "Check whether a person is in front of the camera (facing=front|back): face count only, no identity, the frame is discarded. Use for \"is anyone there\". To see what something is, use look.",
 "inputSchema": {
 "properties": {
 "facing": {
@@ -1721,7 +1721,7 @@
 "name": "presence_check"
 },
 {
-"description": "Emergency stop status or trigger (action=status|trigger). Only the user can reset it, on the phone.",
+"description": "Emergency stop: action status | trigger. Triggering halts voice and refuses every phone action until the user resets it on the phone, so only trigger when asked, and ask the user first once to make sure.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -1740,7 +1740,7 @@
 "name": "kill_switch"
 },
 {
-"description": "Auto-adjust screen brightness from the light sensor (action=on|off|status).",
+"description": "Auto-adjust screen brightness from the light sensor: action on|off|status.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -1760,7 +1760,7 @@
 "name": "ambient_mode"
 },
 {
-"description": "Tail of the tool-call audit log (tab-separated: time, tool, status, args). lines default 30, max 200.",
+"description": "Tail of the tool-call audit log (time, tool, status, args); lines default 30, max 200, optional tool filter. Use for \"what have you done\". Summarise in a sentence.",
 "inputSchema": {
 "properties": {
 "lines": {
@@ -1775,7 +1775,7 @@
 "name": "audit_log"
 },
 {
-"description": "Create/replace an event routine: {id,name,trigger:{event,app?,contains?,ssid?,pkg?,kind?,place?,below?},actions:[{tool,args}],cooldownMs?}. Events: charger_connected, charger_disconnected, wifi_connected, wifi_disconnected, battery_low, notification, screen_on, screen_off, app_foreground, motion, place, clipboard, visual_change, sound.",
+"description": "Create or replace an event routine as JSON: {id,name,trigger:{event,app?,contains?,ssid?,pkg?,kind?,place?,below?},actions:[{tool,args}],cooldownMs?}. Events: charger_connected, charger_disconnected, wifi_connected, wifi_disconnected, battery_low, notification, screen_on, screen_off, app_foreground, motion, place, clipboard, visual_change, sound. Say what the routine will do in one sentence.",
 "inputSchema": {
 "properties": {
 "routine": {
@@ -1790,7 +1790,7 @@
 "name": "routine_add"
 },
 {
-"description": "List routines.",
+"description": "List the saved routines. Use before changing or removing one.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -1798,7 +1798,7 @@
 "name": "routine_list"
 },
 {
-"description": "Delete a routine by id.",
+"description": "Delete a routine by id (see routine_list). Name it and ask the user first.",
 "inputSchema": {
 "properties": {
 "id": {
@@ -1813,7 +1813,7 @@
 "name": "routine_remove"
 },
 {
-"description": "Save a named place (home, desk, office) as lat/lon + radius_m (default 100), or here=true to use the current location. Use routine_add with trigger {event:'place', place:'home'} to react.",
+"description": "Save a named place (home, desk, office) as lat/lon plus radius_m (default 100), or here=true to use the current location. Pair with routine_add trigger {event:'place'} to react.",
 "inputSchema": {
 "properties": {
 "here": {
@@ -1840,7 +1840,7 @@
 "name": "place_add"
 },
 {
-"description": "List saved places.",
+"description": "List the saved places with their radius. Use before place_remove or to answer where home or the office is.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -1848,7 +1848,7 @@
 "name": "place_list"
 },
 {
-"description": "Delete a saved place by name.",
+"description": "Delete a saved place by name. Name it and ask the user first.",
 "inputSchema": {
 "properties": {
 "name": {
@@ -1863,7 +1863,7 @@
 "name": "place_remove"
 },
 {
-"description": "Is the app in safe mode (started minimal after repeated crashes)? Exit it on the phone (Debug tab).",
+"description": "Is the app in safe mode (started minimal after repeated crashes)? Only the user can exit it, on the Debug screen.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -1871,7 +1871,7 @@
 "name": "safe_mode"
 },
 {
-"description": "Measure the room's sound level for duration_ms (default 1000, max 5000): dBFS and a label (silent/quiet/moderate/loud). Audio is analysed and discarded.",
+"description": "Measure the room's noise for duration_ms (default 1000, max 5000): dBFS and a label silent/quiet/moderate/loud. Audio is analysed and discarded. Say the label in plain words.",
 "inputSchema": {
 "properties": {
 "duration_ms": {
@@ -1883,7 +1883,7 @@
 "name": "sound_level"
 },
 {
-"description": "Run the app self-test: bridge, speech, accessibility, notification access, camera, Hermes link. Returns pass/fail per check.",
+"description": "Run the app's self-test: bridge, speech, accessibility, notification access, camera, Hermes link. Say which checks failed in plain words, or that all passed.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -1891,7 +1891,7 @@
 "name": "self_test"
 },
 {
-"description": "Show an interactive native screen. Give `screen` (component tree, see generative-ui skill) or `template` (briefing, status, timer, persona_gallery) with `data`. surface=desk|overlay|full. Always include `speak`. Components: Text, Card, Row, Column, Button, Toggle, Slider, Gauge, Timer, ConfirmCard, AppTile, NotificationCard, DeviceToggle, StatusGauge, Image, Divider, PersonaView, SkillCard, WebEmbed.",
+"description": "Show an interactive native card: give `screen` (a component tree, see the generative-ui skill) or `template` (briefing, status, timer, persona_gallery) with `data`; surface desk|overlay|full. Always include `speak`. Use only when something is easier to see than to hear. Components: Text, Card, Row, Column, Button, Toggle, Slider, Gauge, Timer, ConfirmCard, AppTile, NotificationCard, DeviceToggle, StatusGauge, Image, Divider, PersonaView, SkillCard, WebEmbed.",
 "inputSchema": {
 "properties": {
 "data": {
@@ -1928,7 +1928,7 @@
 "name": "ui_show"
 },
 {
-"description": "Remove the screen from a surface (or all when surface is omitted).",
+"description": "Remove the card from a surface (or all of them when surface is omitted). Use for \"hide that\".",
 "inputSchema": {
 "properties": {
 "surface": {
@@ -1940,7 +1940,7 @@
 "name": "ui_clear"
 },
 {
-"description": "Run a shell command on the phone (root by default). Destructive commands are blocked. Prefer specific tools when one exists.",
+"description": "Run the shell command `cmd` on the phone (root by default; destructive commands are blocked). Last resort: use a dedicated tool when one exists. Tell the user what you will run and ask the user first for anything that changes the phone; summarise output in a sentence.",
 "inputSchema": {
 "properties": {
 "cmd": {
@@ -1959,7 +1959,7 @@
 "name": "shell"
 },
 {
-"description": "Send a Wake-on-LAN magic packet to a MAC address (optional broadcast address).",
+"description": "Send a Wake-on-LAN magic packet to a MAC address (mac, optional broadcast). Use for \"wake my PC\". Say that the packet was sent; the PC may take a minute.",
 "inputSchema": {
 "properties": {
 "broadcast": {
@@ -1977,7 +1977,7 @@
 "name": "wake_on_lan"
 },
 {
-"description": "Check which TCP ports are open on a host (default common ports).",
+"description": "Check which TCP ports are open on a host (default common ports; ports is a list). Only for hosts the user owns.",
 "inputSchema": {
 "properties": {
 "host": {
@@ -1998,7 +1998,7 @@
 "name": "port_check"
 },
 {
-"description": "Scan your own LAN subnet for hosts with common open ports (subnet like 192.168.0.0/24, default: this phone's). Only scan networks you own.",
+"description": "Scan the user's own LAN subnet for hosts with common open ports (subnet like 192.168.0.0/24, default this phone's). Only scan networks the user owns. Say how many devices and name a few.",
 "inputSchema": {
 "properties": {
 "ports": {
@@ -2016,7 +2016,7 @@
 "name": "lan_scan"
 },
 {
-"description": "Resolve a hostname to addresses.",
+"description": "Resolve a hostname to addresses (host). Say the first address in groups.",
 "inputSchema": {
 "properties": {
 "host": {
@@ -2031,7 +2031,7 @@
 "name": "dns_lookup"
 },
 {
-"description": "Publish one MQTT message (QoS 0) to a broker, e.g. Home Assistant / smart plugs. host, port (1883), topic, message, optional user/pass/retain.",
+"description": "Publish one MQTT message (QoS 0): host, port (1883), topic, message, optional user/pass/retain. Use for smart plugs and Home Assistant. It acts on real devices: ask the user first unless they clearly said to.",
 "inputSchema": {
 "properties": {
 "host": {
@@ -2066,7 +2066,7 @@
 "name": "mqtt_publish"
 },
 {
-"description": "Download an http(s) URL into an allowed folder with resume and optional sha256 verification.",
+"description": "Download the http(s) `url` into an allowed folder (dest is the full file path) with resume and optional sha256 check. Say when it is done and where it is.",
 "inputSchema": {
 "properties": {
 "dest": {
@@ -2088,7 +2088,7 @@
 "name": "download_file"
 },
 {
-"description": "Start/stop a read-only HTTP file server for a folder on the LAN (action=start|stop|status, optional token). Remember to stop it.",
+"description": "Start or stop a read-only HTTP file server for a folder on the LAN: action start|stop|status, path, optional port and token. Ask the user before starting, tell them the address, and remember to stop it.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2117,7 +2117,7 @@
 "name": "serve_folder"
 },
 {
-"description": "Zip a file or folder (inside allowed folders) into dest.zip.",
+"description": "Zip a file or folder (source) into dest (a .zip path inside the allowed folders).",
 "inputSchema": {
 "properties": {
 "dest": {
@@ -2136,7 +2136,7 @@
 "name": "archive_zip"
 },
 {
-"description": "Extract a zip (zip-slip and size guarded) into a folder.",
+"description": "Extract a zip into the folder dest (zip-slip and size guarded). It can create many files: ask the user first.",
 "inputSchema": {
 "properties": {
 "dest": {
@@ -2155,7 +2155,7 @@
 "name": "archive_unzip"
 },
 {
-"description": "Checksum of a file (algo sha256 default, md5, sha1).",
+"description": "Checksum of the file at `path` (algo sha256 by default, md5 or sha1). Use to verify a download. Say the first eight characters, not the whole hash.",
 "inputSchema": {
 "properties": {
 "algo": {
@@ -2173,7 +2173,7 @@
 "name": "file_hash"
 },
 {
-"description": "Append a timestamped note (or saved link) to the notes file for later recall; optional tag.",
+"description": "Save the `text` of a timestamped note (or link) with an optional tag for later. Use for \"remember\", \"note that\", \"save this\". Confirm in a few words.",
 "inputSchema": {
 "properties": {
 "tag": {
@@ -2191,7 +2191,7 @@
 "name": "quick_note"
 },
 {
-"description": "Search quick notes by text (case-insensitive); returns up to 20 recent matches.",
+"description": "Search the saved notes by text (case-insensitive), up to 20 recent matches. Use for \"what did I note about ...\".",
 "inputSchema": {
 "properties": {
 "query": {
@@ -2203,7 +2203,7 @@
 "name": "notes_search"
 },
 {
-"description": "One 0-100 device health score with the worst issue (battery, heat, storage, network, tool failures, kill switch).",
+"description": "One 0-100 device health score with the worst issue (battery, heat, storage, network, failures, kill switch). Say the score and the worst issue in one sentence.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -2211,7 +2211,7 @@
 "name": "health_score"
 },
 {
-"description": "Start any Android intent: action (android.intent.action.VIEW/SEND/SENDTO/DIAL, android.settings.*, …), uri, mime type, package, extras {key:string}. Covers deep links, share to a named app, mailto drafts, navigation, settings pages.",
+"description": "Start any Android intent: action (android.intent.action.VIEW/SEND/SENDTO/DIAL, android.settings.*), uri, mime type, package, extras {key:string}. Covers deep links, maps navigation, mailto drafts, share to an app, settings pages. Never dial or send for the user without asking first; prefer app_open for plain launches.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2238,7 +2238,7 @@
 "name": "intent_start"
 },
 {
-"description": "Search photos/videos/audio on the phone by name text and/or age: kind=image|video|audio, query (file name contains), since_days. Returns path, size, date.",
+"description": "Find photos, videos or audio on the phone: kind=image|video|audio, query (name contains), since_days; returns path, size, date. Use for \"find my videos from last week\".",
 "inputSchema": {
 "properties": {
 "kind": {
@@ -2264,7 +2264,7 @@
 "name": "media_search"
 },
 {
-"description": "Record microphone audio to an .m4a in Recordings for seconds (1-600, default 10); returns the file path. Blocks until finished.",
+"description": "Record the microphone to an .m4a for `seconds` (1-600, default 10); it blocks until finished and returns the file path. Tell the user you are recording before you call it, and say where the file is when done.",
 "inputSchema": {
 "properties": {
 "name": {
@@ -2279,7 +2279,7 @@
 "name": "audio_record"
 },
 {
-"description": "List or choose the audio output: action=list|speaker|bluetooth|wired|default. (Android 12+ communication device routing.)",
+"description": "List or choose the audio output: action=list|speaker|bluetooth|wired|default. Use when the user wants sound through the speaker or a headset.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2301,7 +2301,7 @@
 "name": "audio_route"
 },
 {
-"description": "Log a sensor to CSV every period_s seconds: action=start sensor=light|accelerometer|… period_s=… | stop | status. File: sensor_<name>.csv in the Deskbot folder.",
+"description": "Log a sensor to CSV every period_s seconds: action start (sensor, period_s) | stop | status. The file is sensor_<name>.csv in the Deskbot folder. Say where the file is.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2327,7 +2327,7 @@
 "name": "sensor_log"
 },
 {
-"description": "Record the tool calls you make into a named macro: action=start name=… | stop.",
+"description": "Record the tool calls you make into a named macro: action start (name) | stop. Tell the user recording has started and stop it when the steps are done.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2349,7 +2349,7 @@
 "name": "macro_record"
 },
 {
-"description": "Replay a saved macro by name (stops at the first failing step).",
+"description": "Replay a saved macro by name; it stops at the first failing step and runs real actions on the phone, so ask the user first unless they clearly asked to run it.",
 "inputSchema": {
 "properties": {
 "name": {
@@ -2364,7 +2364,7 @@
 "name": "macro_play"
 },
 {
-"description": "List saved macros.",
+"description": "List saved macros (see macro_play to run one).",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -2372,7 +2372,7 @@
 "name": "macro_list"
 },
 {
-"description": "Delete a macro by name.",
+"description": "Delete a saved macro by name. Name it and ask the user first.",
 "inputSchema": {
 "properties": {
 "name": {
@@ -2387,7 +2387,7 @@
 "name": "macro_delete"
 },
 {
-"description": "Show the Deskbot face and answers on the lock screen: action=on|off|status. Only enable on a dedicated device without private data.",
+"description": "Show the Deskbot face and answers on the lock screen: action=on|off|status. Only enable on a dedicated device without private data; ask the user first when turning it on.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2407,7 +2407,7 @@
 "name": "lock_display"
 },
 {
-"description": "Watch a camera for scene changes (something appears, moves or disappears): action=start|stop|status, period_s (default 60, min 10), facing=front|back (default front), sensitivity=low|normal|high. Changes fire routine event 'visual_change'; status reports checks, events and last diff score.",
+"description": "Watch a camera for scene changes: action start|stop|status, period_s (default 60, min 10), facing, sensitivity low|normal|high. Changes fire the routine event 'visual_change'. Ask the user first before starting it, since it uses the camera continuously.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2446,7 +2446,7 @@
 "name": "visual_watch"
 },
 {
-"description": "Read the text in the current screen (default) or a camera frame (source=camera, facing=front|back) with on-device OCR. Returns data.text and line boxes.",
+"description": "Read the text on the current screen (default) or from a camera frame (source=camera, facing=front|back) with on-device OCR; returns data.text. Use for \"read my screen\" or \"what does this sign say\". For a general look at something use look.",
 "inputSchema": {
 "properties": {
 "facing": {
@@ -2470,7 +2470,7 @@
 "name": "ocr"
 },
 {
-"description": "Read a table on the screen (default) or camera and return it as CSV in data.csv (rows and columns rebuilt from text positions). For charts, data.text holds labels/axis values; set include_image=true to also get the picture in data.image_base64 to describe it.",
+"description": "Read a table or chart on the screen (default) or camera and return CSV in data.csv (data.text has chart labels). Use for \"turn this table into a spreadsheet\".",
 "inputSchema": {
 "properties": {
 "facing": {
@@ -2497,7 +2497,7 @@
 "name": "table_to_csv"
 },
 {
-"description": "Scan QR codes and barcodes from the camera (default, facing=front|back) or the screen. Tries up to attempts (default 3, max 6) frames. Returns data.codes [{format,text,kind}].",
+"description": "Scan QR codes and barcodes from the camera (facing=front|back) or the screen (source=screen); tries `attempts` frames (default 3). Returns data.codes [{format,text,kind}]. Say what the code contains, not the format.",
 "inputSchema": {
 "properties": {
 "attempts": {
@@ -2524,7 +2524,7 @@
 "name": "scan_code"
 },
 {
-"description": "Scan a document: capture a high-resolution frame from the camera (default front; use facing=back for a page on the desk) or screen, OCR it, save the JPEG. Returns data.text and data.path.",
+"description": "Scan a document: capture a high-resolution frame from the camera (facing=back for a page on the desk) or the screen, OCR it and save the JPEG; returns data.text and data.path.",
 "inputSchema": {
 "properties": {
 "facing": {
@@ -2548,7 +2548,7 @@
 "name": "scan_document"
 },
 {
-"description": "Recognise and count objects in a camera frame (default front, facing=back for the desk) or the screen. Optional label filters the count. Returns data.total, data.counts, data.labels.",
+"description": "Recognise and count objects in a camera frame (facing=back for the desk) or the screen; optional label filters the count. Returns data.total and data.counts. Say the count in words.",
 "inputSchema": {
 "properties": {
 "facing": {
@@ -2575,7 +2575,7 @@
 "name": "count_objects"
 },
 {
-"description": "Time-lapse: action=start|stop|status, facing=front|back (default front), interval_s (default 10, min 2), count (default 60, max 2000), name (folder). Frames f_0000.jpg... go to Deskbot/timelapse/<name>; make a video with `ffmpeg -framerate 10 -i f_%04d.jpg out.mp4` in Termux.",
+"description": "Time-lapse photos: action start|stop|status, facing, interval_s (default 10, min 2), count (default 60), name (folder). Frames are saved under Deskbot/timelapse. Say when it started and how many frames to expect.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2612,7 +2612,7 @@
 "name": "time_lapse"
 },
 {
-"description": "Record a video clip: facing=front|back (default front), duration_s (default 10, max 120), audio=true to include the microphone. Saved under Deskbot/videos; returns data.path.",
+"description": "Record a video clip: facing=front|back, duration_s (default 10, max 120), audio=true to include the microphone. It blocks until finished and returns data.path. Tell the user you are recording first.",
 "inputSchema": {
 "properties": {
 "audio": {
@@ -2635,7 +2635,7 @@
 "name": "video_record"
 },
 {
-"description": "Listen for sudden loud sounds (doorbell, clap): action=start|stop|status, period_s (default 15). Spikes fire routine event 'sound'. Audio is never stored.",
+"description": "Listen for sudden loud sounds such as a doorbell or clap: action=start|stop|status, period_s (default 15). Spikes fire the routine event 'sound'. Audio is never stored.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2658,7 +2658,7 @@
 "name": "sound_watch"
 },
 {
-"description": "Rank active notifications by importance (high/normal/low) with reasons, skipping silenced apps. dismiss_silenced=true also clears the silenced ones.",
+"description": "Rank active notifications by importance (high/normal/low) with reasons, skipping silenced apps. Use for \"what's important\"; dismiss_silenced=true also clears the silenced ones.",
 "inputSchema": {
 "properties": {
 "dismiss_silenced": {
@@ -2673,7 +2673,7 @@
 "name": "notifications_rank"
 },
 {
-"description": "Manage silence rules: action=add|remove|list. add needs app (label or package part), optional contains and minutes (0/omitted = until removed).",
+"description": "Manage silence rules: action add|remove|list. add needs app (name or package part), optional contains and minutes (0/omitted = until removed). For a one-off clear use notification_dismiss.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2702,7 +2702,7 @@
 "name": "notification_silence"
 },
 {
-"description": "What music/audio is playing: title, artist, album and the app, from active media sessions (needs notification access). Look the song up with web_search using search_query.",
+"description": "What is playing now: title, artist, album and app from the active media session. Use for \"what song is this\"; say the title and artist, not the app or ids. If nothing is playing, say so.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -2710,7 +2710,7 @@
 "name": "now_playing"
 },
 {
-"description": "Show a short answer on the lock screen as a notification visible without unlocking: action=show (title, text) | clear. Never put private data in it.",
+"description": "Show a short answer as a lock-screen notification visible without unlocking: action show (title, text) | clear. Never put private data in it.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2735,7 +2735,7 @@
 "name": "lock_screen_answer"
 },
 {
-"description": "Software charge cap: action=set (percent 50-100) | off | status | check. Alerts with a notification and speech when charging reaches the cap; it cannot stop charging itself (hardware cap needs a root script).",
+"description": "Software charge cap: action set (percent 50-100) | off | status | check. It alerts at the cap but cannot stop charging itself. Say the cap you set.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2759,7 +2759,7 @@
 "name": "charge_limit"
 },
 {
-"description": "Scheduled device health checks: action=enable (interval_min 5-1440 default 60, min_score default 70, speak) | disable | status | run. Alerts by notification when the health score drops below min_score.",
+"description": "Scheduled device health checks: action enable (interval_min 5-1440 default 60, min_score default 70, speak) | disable | status | run. Use run for \"check now\".",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2789,7 +2789,7 @@
 "name": "health_check"
 },
 {
-"description": "Reminders that wait for a condition and nag until done: action=add (text, when=place|charger, place name for when=place, nag_every_min default 10) | list | done (id or text) | remove (id). Timed reminders use Hermes cron instead.",
+"description": "Reminders that wait for a place or the charger and nag until done: action=add (text, when=place with place name, or when=charger, nag_every_min default 10) | list | done | remove. For \"remind me in 20 minutes\" use timer_start, and for a clock time use alarm_set.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2829,7 +2829,7 @@
 "name": "reminder_when"
 },
 {
-"description": "List built-in routine templates (wakeup, bedtime, focus) and which are running.",
+"description": "List the built-in routine templates (wakeup, bedtime, focus) and which are running.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -2837,7 +2837,7 @@
 "name": "routine_template_list"
 },
 {
-"description": "Start a built-in routine template by id with optional params (wakeup: ramp_min, briefing; bedtime: dnd, dim_percent, summary; focus: minutes, allow). Runs in the background.",
+"description": "Start a built-in routine template by id wakeup|bedtime|focus with optional params (wakeup: ramp_min, briefing; bedtime: dnd, dim_percent, summary; focus: minutes, allow). Runs in the background; say what it will do.",
 "inputSchema": {
 "properties": {
 "id": {
@@ -2875,7 +2875,7 @@
 "name": "routine_template_cancel"
 },
 {
-"description": "Focus notification filter: action=on (minutes 1-180, allow = app names that may still notify) | off | status. While on, notifications from other apps are dismissed.",
+"description": "Focus notification filter: action on (minutes 1-180, allow = apps that may still notify) | off | status. While on, other apps' notifications are dismissed. For a whole routine with Do Not Disturb use routine_template_run id=focus.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2904,7 +2904,7 @@
 "name": "focus_filter"
 },
 {
-"description": "Whether the bot is holding speech (in a call, Do Not Disturb, sleep hours, focus) and how many spoken notes are waiting.",
+"description": "Whether the bot is holding speech back (in a call, Do Not Disturb, sleep hours, focus) and how many spoken notes are waiting. Use for \"are you being quiet\".",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -2912,7 +2912,7 @@
 "name": "quiet_status"
 },
 {
-"description": "Important alert that repeats louder until acknowledged. action=raise (id,text) | ack (id optional) | status.",
+"description": "An important alert that repeats louder until acknowledged: action=raise (id, text) | ack (stop it) | status. Use only when the user asks for an alert that must not be missed, or to silence one (\"stop beeping\" means ack).",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2938,7 +2938,7 @@
 "name": "alert_escalate"
 },
 {
-"description": "Run steps as an interruptible task (pauses when the user speaks, resumes after). action=start (name, steps:[{tool,args}], max 20) | status | cancel.",
+"description": "Run steps as an interruptible task that pauses when the user speaks: action start (name, steps:[{tool,args}], max 20) | status | cancel. Use for a fixed chain of tools the user wants run in the background.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2967,7 +2967,7 @@
 "name": "task"
 },
 {
-"description": "Mine the audit log for actions the user repeats at about the same time on several days and propose automating them.",
+"description": "Mine the audit log for actions the user repeats at about the same time on several days and propose automating them. Offer the best one and ask the user before creating it.",
 "inputSchema": {
 "properties": {},
 "type": "object"
@@ -2975,7 +2975,7 @@
 "name": "routine_suggest"
 },
 {
-"description": "Read the live state of the whole app: face (eyes or 3D avatar, mood, installed avatars), voice, safety, screen, persona, live settings, overlays. Call it when unsure what is on screen or what mode you are in; pass section to read just one.",
+"description": "Read the live state of the whole app: face (eyes or 3D avatar, mood, installed avatars), voice, safety, screen, persona, live settings. Call it whenever you are unsure what is on screen or what mode you are in instead of guessing; pass section to read just one.",
 "inputSchema": {
 "properties": {
 "section": {

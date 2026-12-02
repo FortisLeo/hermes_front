@@ -58,7 +58,7 @@ class ScheduledHealthCheck(
 }
 
 fun healthCheckCapability(check: ScheduledHealthCheck, clock: () -> Long = System::currentTimeMillis) = Capability("health_check",
-    "Scheduled device health checks: action=enable (interval_min 5-1440 default 60, min_score default 70, speak) | disable | status | run. Alerts by notification when the health score drops below min_score.",
+    "Scheduled device health checks: action enable (interval_min 5-1440 default 60, min_score default 70, speak) | disable | status | run. Use run for \"check now\".",
     """{"type":"object","properties":{"action":{"type":"string","enum":["enable","disable","status","run"]},"interval_min":{"type":"integer"},"min_score":{"type":"integer"},"speak":{"type":"boolean"}},"required":["action"]}""") { a: JsonObject ->
     fun int(k: String) = a[k]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
     fun status(): ActionResult { val c = check.config(); return ActionResult.completed(

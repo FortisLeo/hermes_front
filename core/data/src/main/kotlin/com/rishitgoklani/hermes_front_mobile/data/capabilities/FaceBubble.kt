@@ -74,7 +74,7 @@ class FaceBubble(private val context: Context, private val face: FaceController,
 }
 
 fun faceBubbleCapability(bubble: FaceBubble) = Capability(
-    "face_bubble", "Floating bot face over other apps (action=on|off|status). Drag to move, tap to open the app.",
+    "face_bubble", "A floating bot face over other apps: action=on|off|status (drag to move, tap to open the app). Use for \"keep a bubble on screen\".",
     """{"type":"object","properties":{"action":{"type":"string","enum":["on","off","status"]}},"required":["action"]}""",
 ) { a ->
     when (a["action"]?.jsonPrimitive?.contentOrNull) {

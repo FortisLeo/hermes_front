@@ -29,7 +29,7 @@ class MigrateLegacyAvatar(private val library: AvatarLibrary, private val import
 
 /** avatar_library: list the installed avatars and switch between them (the same ring the swipe gesture walks). */
 fun avatarLibraryCapability(library: AvatarLibrary, active: ActiveSlotStore, select: SelectAvatar, cycle: CycleAvatar, remove: RemoveAvatar) = Capability(
-    "avatar_library", "Installed avatars. action=list shows them; select (id) shows one; eyes shows the eyes face; next switches to the next one in the swipe ring; remove (id) deletes one.",
+    "avatar_library", "The installed avatars: action list | select (id) | eyes | next (the next one in the swipe ring) | remove (id, ask the user first). Say avatar names, never ids.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["list","select","eyes","next","remove"]},"id":{"type":"string"}},"required":["action"]}""",
 ) { a ->
     val id = a["id"]?.jsonPrimitive?.contentOrNull.orEmpty()

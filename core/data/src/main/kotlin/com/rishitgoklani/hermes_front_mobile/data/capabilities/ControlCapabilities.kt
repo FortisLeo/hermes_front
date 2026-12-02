@@ -13,7 +13,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 fun volumeCapability(context: Context) = Capability(
-    "volume", "Get or set media volume as a percent (0-100). Omit level to just read it.",
+    "volume", "Get or set the MEDIA (music and video) volume as a percent 0-100; omit level to just read it. For ringer, alarm or notification volume use stream_volume. Say the new level in a few words.",
     """{"type":"object","properties":{"level":{"type":"integer","minimum":0,"maximum":100}}}""",
 ) { args ->
     val audio = context.getSystemService(AudioManager::class.java)
@@ -24,7 +24,7 @@ fun volumeCapability(context: Context) = Capability(
 }
 
 fun brightnessCapability(context: Context) = Capability(
-    "brightness", "Get or set screen brightness as a percent (0-100). Omit level to just read it.",
+    "brightness", "Get or set the screen brightness as a percent 0-100; omit level to just read it. For a dark tint or night filter use screen_dim. Say the new level in a few words.",
     """{"type":"object","properties":{"level":{"type":"integer","minimum":0,"maximum":100}}}""",
 ) { args ->
     val resolver = context.contentResolver
@@ -38,7 +38,7 @@ fun brightnessCapability(context: Context) = Capability(
 }
 
 fun torchCapability(context: Context) = Capability(
-    "torch", "Turn the flashlight on or off.",
+    "torch", "Turn the flashlight on or off (on=true|false). Use for \"flashlight\", \"torch\" or \"I can't see\". Confirm in two words.",
     """{"type":"object","properties":{"on":{"type":"boolean"}},"required":["on"]}""",
 ) { args ->
     val on = args["on"]?.jsonPrimitive?.booleanOrNull ?: return@Capability ActionResult.failed("on (boolean) is required")

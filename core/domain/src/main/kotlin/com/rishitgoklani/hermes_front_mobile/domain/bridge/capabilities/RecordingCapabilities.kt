@@ -20,7 +20,7 @@ private const val FACING_PROP = """"facing":{"type":"string","enum":["front","ba
 
 /** #116 Visual change watcher on the front (default) or back camera. */
 fun visualWatchCapability(w: VisualWatcher) = Capability(
-    "visual_watch", "Watch a camera for scene changes (something appears, moves or disappears): action=start|stop|status, period_s (default 60, min 10), facing=front|back (default front), sensitivity=low|normal|high. Changes fire routine event 'visual_change'; status reports checks, events and last diff score.",
+    "visual_watch", "Watch a camera for scene changes: action start|stop|status, period_s (default 60, min 10), facing, sensitivity low|normal|high. Changes fire the routine event 'visual_change'. Ask the user first before starting it, since it uses the camera continuously.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["start","stop","status"]},"period_s":{"type":"integer"},$FACING_PROP,"sensitivity":{"type":"string","enum":["low","normal","high"]}},"required":["action"]}""",
 ) { a ->
     when (a.str("action")) {
@@ -43,7 +43,7 @@ fun visualWatchCapability(w: VisualWatcher) = Capability(
 
 /** #119 Time-lapse: periodic frames from the front (default) or back camera saved to a folder. */
 fun timeLapseCapability(rec: TimeLapseRecorder, clock: () -> Long = System::currentTimeMillis) = Capability(
-    "time_lapse", "Time-lapse: action=start|stop|status, facing=front|back (default front), interval_s (default 10, min 2), count (default 60, max 2000), name (folder). Frames f_0000.jpg... go to Deskbot/timelapse/<name>; make a video with `ffmpeg -framerate 10 -i f_%04d.jpg out.mp4` in Termux.",
+    "time_lapse", "Time-lapse photos: action start|stop|status, facing, interval_s (default 10, min 2), count (default 60), name (folder). Frames are saved under Deskbot/timelapse. Say when it started and how many frames to expect.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["start","stop","status"]},$FACING_PROP,"interval_s":{"type":"integer"},"count":{"type":"integer"},"name":{"type":"string"}},"required":["action"]}""",
 ) { a ->
     when (a.str("action")) {
@@ -66,7 +66,7 @@ fun timeLapseCapability(rec: TimeLapseRecorder, clock: () -> Long = System::curr
 
 /** #119 Video clip from the front (default) or back camera. */
 fun videoRecordCapability(recorder: VideoRecorderPort, clock: () -> Long = System::currentTimeMillis) = Capability(
-    "video_record", "Record a video clip: facing=front|back (default front), duration_s (default 10, max 120), audio=true to include the microphone. Saved under Deskbot/videos; returns data.path.",
+    "video_record", "Record a video clip: facing=front|back, duration_s (default 10, max 120), audio=true to include the microphone. It blocks until finished and returns data.path. Tell the user you are recording first.",
     """{"type":"object","properties":{$FACING_PROP,"duration_s":{"type":"integer"},"audio":{"type":"boolean"}}}""",
 ) { a ->
     val facing = a.facingArg()

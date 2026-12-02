@@ -17,7 +17,7 @@ private fun unknown(avatar: AvatarController, p: AvatarPose): String? {
 
 /** avatar_bones: every bone and node the loaded model has, so the agent can move any of them. */
 fun avatarBonesCapability(avatar: AvatarController) = Capability(
-    "avatar_bones", "List every bone/node name of the loaded 3D avatar model (humanoid bones and extra nodes), so you can pose any of them with avatar_pose / avatar_animate.",
+    "avatar_bones", "List every bone and node name of the loaded 3D avatar, so you can pose any of them with avatar_pose or avatar_animate.",
 ) {
     val n = avatar.nodes.value
     if (n.isEmpty()) ActionResult.failed("Model not ready: switch to avatar mode (avatar_mode) and try again")
@@ -26,7 +26,7 @@ fun avatarBonesCapability(avatar: AvatarController) = Capability(
 
 /** avatar_mode: show the 3D avatar or the eyes as the face. */
 fun avatarModeCapability(avatar: AvatarController) = Capability(
-    "avatar_mode", "Choose the face: mode=avatar (3D VRM avatar) or mode=eyes (the eyes face).",
+    "avatar_mode", "Choose the face: mode=avatar (the 3D VRM avatar) or mode=eyes (the simple eyes). Use when the user asks to switch faces; confirm in a few words.",
     """{"type":"object","properties":{"mode":{"type":"string","enum":["avatar","eyes"]}},"required":["mode"]}""",
 ) { a ->
     when (a["mode"]?.jsonPrimitive?.contentOrNull) {
@@ -38,8 +38,7 @@ fun avatarModeCapability(avatar: AvatarController) = Capability(
 
 /** avatar_pose: hold a pose the agent composes itself, bone by bone. */
 fun avatarPoseCapability(avatar: AvatarController) = Capability(
-    "avatar_pose", "Pose the 3D avatar yourself: bones = {boneName: [x,y,z]} for ANY bone or node of the model (VRM humanoid names like hips, spine, head, leftUpperArm, rightLowerLeg, leftIndexProximal, or any other node from avatar_bones), " +
-        "expressions = {name: 0..1} (aa ih ou ee oh blink, plus any the model has), offsets = {node: [x,y,z]} metres, hips_offset = [x,y,z] metres, blend_ms (default 250). reset=true returns to rest. $AXES",
+    "avatar_pose", "Pose the 3D avatar: bones={boneName:[x,y,z]} euler radians (hips, spine, head, leftUpperArm, rightUpperArm...), expressions={name:0..1}, offsets, hips_offset, blend_ms (default 250); reset=true returns to rest. All zero is the T-pose; the rest pose has arms down (leftUpperArm z=1.25, rightUpperArm z=-1.25). Raise an arm by moving its z toward 0 or beyond. Call avatar_bones for names. Only works in avatar mode.",
     """{"type":"object","properties":{"bones":{"type":"object"},"expressions":{"type":"object"},"offsets":{"type":"object"},"hips_offset":{"type":"array","items":{"type":"number"}},"blend_ms":{"type":"integer"},"reset":{"type":"boolean"}}}""",
 ) { a ->
     if (a["reset"]?.jsonPrimitive?.contentOrNull == "true") { avatar.reset(); return@Capability ActionResult.completed("Avatar reset to rest") }
@@ -53,8 +52,7 @@ fun avatarPoseCapability(avatar: AvatarController) = Capability(
 
 /** avatar_animate: play a keyframe animation the agent writes. Any motion, no presets. */
 fun avatarAnimateCapability(avatar: AvatarController) = Capability(
-    "avatar_animate", "Play your own animation on the 3D avatar: keyframes = [{t_ms, bones:{name:[x,y,z]}, expressions:{}, offsets:{}, hips_offset:[x,y,z]}] (up to 60 keyframes, 60 s), loop=true repeats. " +
-        "Values ease between keyframes; a bone not set in a keyframe keeps interpolating between the ones that set it, and starts from rest. Stop with avatar_pose reset=true. $AXES",
+    "avatar_animate", "Play your own animation on the 3D avatar: keyframes=[{t_ms, bones:{name:[x,y,z]}, expressions:{}, hips_offset:[x,y,z]}] (up to 60 keyframes, 60 s), loop=true repeats; values ease between keyframes. Same bone conventions as avatar_pose (rest has arms down, z=+-1.25); stop with avatar_pose reset=true. Use rarely, for a big moment.",
     """{"type":"object","properties":{"keyframes":{"type":"array","items":{"type":"object"}},"loop":{"type":"boolean"}},"required":["keyframes"]}""",
 ) { a ->
     val (anim, err) = PoseParser.animation(a)

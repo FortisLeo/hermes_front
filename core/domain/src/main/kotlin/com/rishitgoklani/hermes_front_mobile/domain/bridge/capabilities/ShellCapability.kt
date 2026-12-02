@@ -31,7 +31,7 @@ fun shellCapability(runner: CommandRunner, denyList: DenyList, audit: AuditLog):
     }
     return Capability(
         name = "shell",
-        description = "Run a shell command on the phone (root by default). Destructive commands are blocked. Prefer specific tools when one exists.",
+        description = "Run the shell command `cmd` on the phone (root by default; destructive commands are blocked). Last resort: use a dedicated tool when one exists. Tell the user what you will run and ask the user first for anything that changes the phone; summarise output in a sentence.",
         inputSchemaJson = """{"type":"object","properties":{"cmd":{"type":"string"},"root":{"type":"boolean","description":"Run as root (default true)"}},"required":["cmd"]}""",
         executor = AuditingExecutor("shell", DenyListExecutor(raw, denyList), audit),
     )

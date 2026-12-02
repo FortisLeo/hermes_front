@@ -86,7 +86,7 @@ class AvatarInstaller(private val store: suspend (ByteArray) -> Unit) : ModelIns
 
 /** avatar_catalog: browse the OpenSourceAvatars registry (collections, or avatars of one collection, optionally filtered). */
 fun avatarCatalogCapability(source: AvatarCatalogSource) = Capability(
-    "avatar_catalog", "Browse the OpenSourceAvatars catalog of free VRM avatars. action=collections lists collections; action=list (collection, optional query, limit) lists avatars. Use avatar_download to install one.",
+    "avatar_catalog", "Browse the free OpenSourceAvatars catalog: action collections | list (collection, optional query, limit). Install one with avatar_download.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["collections","list"]},"collection":{"type":"string"},"query":{"type":"string"},"limit":{"type":"integer"}}}""",
 ) { a ->
     runCatching {
@@ -103,7 +103,7 @@ fun avatarCatalogCapability(source: AvatarCatalogSource) = Capability(
 
 /** avatar_download: fetch one catalog avatar, license-check it and make it the avatar. */
 fun avatarDownloadCapability(source: AvatarCatalogSource, installer: ModelInstaller) = Capability(
-    "avatar_download", "Download an avatar from the OpenSourceAvatars catalog (collection + id or exact name) and use it. Models with non-permissive licenses are rejected.",
+    "avatar_download", "Download an avatar from the catalog (collection plus id or exact name) and switch to it; models with non-permissive licenses are rejected. Say its name when done.",
     """{"type":"object","properties":{"collection":{"type":"string"},"id":{"type":"string"}},"required":["collection","id"]}""",
 ) { a ->
     runCatching {

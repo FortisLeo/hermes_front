@@ -41,7 +41,7 @@ class AppStateRegistry(private val providers: List<AppStateProvider>) {
 /** The `app_state` tool: the model (live or Hermes) reads the whole state of the app, or one section, whenever it is unsure. */
 fun appStateCapability(registry: AppStateRegistry): Capability = Capability(
     "app_state",
-    "Read the live state of the whole app: face (eyes or 3D avatar, mood, installed avatars), voice, safety, screen, persona, live settings, overlays. Call it when unsure what is on screen or what mode you are in; pass section to read just one.",
+    "Read the live state of the whole app: face (eyes or 3D avatar, mood, installed avatars), voice, safety, screen, persona, live settings. Call it whenever you are unsure what is on screen or what mode you are in instead of guessing; pass section to read just one.",
     """{"type":"object","properties":{"section":{"type":"string","description":"optional: one of ${registry.sections.joinToString(", ")}"}}}""",
 ) { args ->
     val section = args["section"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }

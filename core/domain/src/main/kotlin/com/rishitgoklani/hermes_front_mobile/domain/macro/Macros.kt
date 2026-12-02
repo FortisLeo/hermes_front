@@ -34,20 +34,20 @@ fun Capability.recorded(recorder: MacroRecorder): Capability = copy(executor = A
 })
 
 fun macroCapabilities(recorder: MacroRecorder, run: () -> RunCapability): List<Capability> = listOf(
-    Capability("macro_record", "Record the tool calls you make into a named macro: action=start name=… | stop.", """{"type":"object","properties":{"action":{"type":"string","enum":["start","stop"]},"name":{"type":"string"}},"required":["action"]}""") { a ->
+    Capability("macro_record", "Record the tool calls you make into a named macro: action start (name) | stop. Tell the user recording has started and stop it when the steps are done.", """{"type":"object","properties":{"action":{"type":"string","enum":["start","stop"]},"name":{"type":"string"}},"required":["action"]}""") { a ->
         when ((a["action"] as? kotlinx.serialization.json.JsonPrimitive)?.content) {
             "start" -> { val n = (a["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim().orEmpty(); if (n.isEmpty()) ActionResult.failed("name required") else { recorder.start(n); ActionResult.completed("Recording '$n'") } }
             "stop" -> recorder.stop()?.let { ActionResult.completed("Saved '${it.first}' with ${it.second.size} steps") } ?: ActionResult.failed("not recording")
             else -> ActionResult.failed("action must be start or stop")
         }
     },
-    Capability("macro_play", "Replay a saved macro by name (stops at the first failing step).", """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}""") { a ->
+    Capability("macro_play", "Replay a saved macro by name; it stops at the first failing step and runs real actions on the phone, so ask the user first unless they clearly asked to run it.", """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}""") { a ->
         val n = (a["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty(); val steps = recorder.get(n) ?: return@Capability ActionResult.failed("no macro '$n'")
         var done = 0; for (s in steps) { val r = run()(s.tool, s.args); if (r.status != ActionResult.COMPLETED) return@Capability ActionResult.failed("step ${done + 1} (${s.tool}) failed: ${r.message.take(80)}"); done++ }
         ActionResult.completed("Played $done steps")
     },
-    Capability("macro_list", "List saved macros.") { ActionResult.completed(if (recorder.names().isEmpty()) "No macros" else recorder.names().joinToString("\n") { "$it (${recorder.get(it)!!.size} steps)" }) },
-    Capability("macro_delete", "Delete a macro by name.", """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}""") { a ->
+    Capability("macro_list", "List saved macros (see macro_play to run one).") { ActionResult.completed(if (recorder.names().isEmpty()) "No macros" else recorder.names().joinToString("\n") { "$it (${recorder.get(it)!!.size} steps)" }) },
+    Capability("macro_delete", "Delete a saved macro by name. Name it and ask the user first.", """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}""") { a ->
         if (recorder.delete((a["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty())) ActionResult.completed("Deleted") else ActionResult.failed("no such macro")
     },
 )

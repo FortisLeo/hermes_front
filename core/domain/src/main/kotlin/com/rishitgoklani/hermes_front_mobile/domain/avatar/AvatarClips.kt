@@ -26,7 +26,7 @@ object VrmaFile {
 }
 
 fun avatarImportClipCapability(stage: suspend (String) -> ByteArray?, install: suspend (String, ByteArray) -> Unit) = Capability(
-    "avatar_import_clip", "Import a VRM Animation clip (.vrma, e.g. a dance) from a file path on the phone so avatar_clip can play it.",
+    "avatar_import_clip", "Import a VRM Animation clip (.vrma, e.g. a dance) from a file path so avatar_clip can play it.",
     """{"type":"object","properties":{"path":{"type":"string"},"name":{"type":"string"}},"required":["path"]}""",
 ) { a ->
     val path = a["path"]?.jsonPrimitive?.contentOrNull ?: return@Capability ActionResult.failed("path required")
@@ -37,7 +37,7 @@ fun avatarImportClipCapability(stage: suspend (String) -> ByteArray?, install: s
 }
 
 fun avatarClipCapability(avatar: AvatarController, clips: () -> List<String>) = Capability(
-    "avatar_clip", "Play an imported VRM Animation clip on the avatar (action=play with name, stop, or list).",
+    "avatar_clip", "Play an imported VRM Animation clip on the avatar: action play (name) | stop | list. Use list first if you do not know the clip names.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["play","stop","list"]},"name":{"type":"string"}},"required":["action"]}""",
 ) { a ->
     when (a["action"]?.jsonPrimitive?.contentOrNull) {

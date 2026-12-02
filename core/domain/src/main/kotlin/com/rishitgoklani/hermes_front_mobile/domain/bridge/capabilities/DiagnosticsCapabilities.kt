@@ -95,7 +95,7 @@ object Diagnostics {
 private fun JsonObject.text(k: String) = this[k]?.let { runCatching { it.jsonPrimitive.content }.getOrNull() }
 
 fun diagnosticsCapabilities(runner: CommandRunner): List<Capability> = listOf(
-    Capability("system_report", "One-call device health: memory, storage, uptime, thermal, cpu, kernel. `sections` is a list (default memory, storage, uptime, thermal).",
+    Capability("system_report", "One-call device health: memory, storage, uptime, thermal, cpu, kernel; `sections` is a list (default memory, storage, uptime, thermal). Say the one or two things that matter, not every number.",
         """{"type":"object","properties":{"sections":{"type":"array","items":{"type":"string","enum":["memory","storage","uptime","thermal","cpu","kernel"]}}}}""") { a ->
         val want = (a["sections"] as? JsonArray)?.map { it.jsonPrimitive.content }?.filter { it in Diagnostics.SECTIONS }?.ifEmpty { null } ?: Diagnostics.DEFAULT_SECTIONS
         val r = runner.run(Diagnostics.script(want), root = true)
@@ -103,20 +103,20 @@ fun diagnosticsCapabilities(runner: CommandRunner): List<Capability> = listOf(
         val parts = Diagnostics.split(r.stdout)
         ActionResult.completed(want.joinToString("\n") { Diagnostics.summarize(it, parts[it].orEmpty()) })
     },
-    Capability("package_info", "App status in one call: installed, version, enabled, granted permission count, standby bucket.",
+    Capability("package_info", "App status in one call: installed, version, enabled, granted permission count, standby bucket. Pass `package`. Use for \"is X installed and enabled\"; for deeper details use app_info.",
         """{"type":"object","properties":{"package":{"type":"string"}},"required":["package"]}""") { a ->
         val pkg = a.text("package")
         if (!Diagnostics.validPackage(pkg)) return@Capability ActionResult.failed("A valid package name is required")
         val r = runner.run(Diagnostics.packageScript(pkg!!), root = true)
         Diagnostics.summarizePackage(pkg, r.stdout)?.let { ActionResult.completed(it) } ?: ActionResult.failed("$pkg is not installed")
     },
-    Capability("device_logs", "Recent logs. kind: crash | errors | recent | kernel. `lines` up to 100 (default 20).",
+    Capability("device_logs", "Recent logs: kind crash|errors|recent|kernel, `lines` up to 100 (default 20). Summarise what matters; never read log lines aloud.",
         """{"type":"object","properties":{"kind":{"type":"string","enum":["crash","errors","recent","kernel"]},"lines":{"type":"integer"}},"required":["kind"]}""") { a ->
         val cmd = Diagnostics.logCommand(a.text("kind").orEmpty(), a.text("lines")?.toIntOrNull() ?: 20) ?: return@Capability ActionResult.failed("kind must be crash, errors, recent or kernel")
         val r = runner.run(cmd, root = true)
         ActionResult.completed(r.stdout.trim().ifBlank { "No log lines" }.take(6000))
     },
-    Capability("radio", "Read or switch a radio. name: wifi | bluetooth | mobile_data | airplane; state: get | on | off.",
+    Capability("radio", "Read or switch a radio: name wifi|bluetooth|mobile_data|airplane and state get|on|off. Use state=get to answer \"is wifi on\". Say the result plainly.",
         """{"type":"object","properties":{"name":{"type":"string","enum":["wifi","bluetooth","mobile_data","airplane"]},"state":{"type":"string","enum":["get","on","off"]}},"required":["name","state"]}""") { a ->
         val radio = Diagnostics.RADIOS[a.text("name")] ?: return@Capability ActionResult.failed("name must be wifi, bluetooth, mobile_data or airplane")
         val state = a.text("state")

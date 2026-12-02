@@ -23,7 +23,7 @@ object AppMatcher {
 }
 
 fun appOpenCapability(context: Context) = Capability(
-    "app_open", "Open an installed app by name or package.",
+    "app_open", "Open an installed app by its name (\"Spotify\") or package. If it fails with no match, call app_list with a query and try the closest app. Confirm in a few words.",
     """{"type":"object","properties":{"name":{"type":"string","description":"App label or package name"}},"required":["name"]}""",
 ) { args ->
     val query = args["name"]?.jsonPrimitive?.contentOrNull.orEmpty()

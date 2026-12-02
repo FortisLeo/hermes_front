@@ -53,7 +53,7 @@ object VrmLicense {
 
 /** avatar_import: stage a .vrm from a phone path and install it as the avatar. It is the user's own file, so only the VRM structure is checked, not the license. */
 fun avatarImportCapability(stage: suspend (String) -> ByteArray?, install: suspend (ByteArray) -> Unit) = Capability(
-    "avatar_import", "Import a VRM avatar model from a file path on the phone (any license; the file must be a valid VRM).",
+    "avatar_import", "Import a VRM avatar model from a file path on the phone (any license; it must be a valid VRM). Say its name when done.",
     """{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}""",
 ) { a ->
     val path = a["path"]?.jsonPrimitive?.contentOrNull ?: return@Capability ActionResult.failed("path required")

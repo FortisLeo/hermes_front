@@ -118,10 +118,10 @@ class TemplateRunner(private val registry: RoutineTemplateRegistry, private val 
 }
 
 fun routineTemplateCapabilities(registry: RoutineTemplateRegistry, runner: TemplateRunner): List<Capability> = listOf(
-    Capability("routine_template_list", "List built-in routine templates (wakeup, bedtime, focus) and which are running.") {
+    Capability("routine_template_list", "List the built-in routine templates (wakeup, bedtime, focus) and which are running.") {
         ActionResult.completed(registry.list().joinToString("\n") { "${it.id}${if (it.id in runner.running()) " (running)" else ""}: ${it.description}" })
     },
-    Capability("routine_template_run", "Start a built-in routine template by id with optional params (wakeup: ramp_min, briefing; bedtime: dnd, dim_percent, summary; focus: minutes, allow). Runs in the background.",
+    Capability("routine_template_run", "Start a built-in routine template by id wakeup|bedtime|focus with optional params (wakeup: ramp_min, briefing; bedtime: dnd, dim_percent, summary; focus: minutes, allow). Runs in the background; say what it will do.",
         """{"type":"object","properties":{"id":{"type":"string","enum":["wakeup","bedtime","focus"]},"params":{"type":"object"}},"required":["id"]}""") { a ->
         val id = a["id"]?.jsonPrimitive?.contentOrNull.orEmpty()
         try { val n = runner.start(id, a["params"] as? JsonObject ?: JsonObject(emptyMap())); ActionResult(ActionResult.ACCEPTED, "Started $id ($n steps)") }

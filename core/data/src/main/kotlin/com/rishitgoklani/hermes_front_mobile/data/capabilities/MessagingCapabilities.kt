@@ -25,7 +25,7 @@ private val stamp get() = SimpleDateFormat("d MMM HH:mm", Locale.getDefault())
 
 /** SMS and call history. Sending needs `confirm=true` (see [SmsRules]). */
 fun messagingCapabilities(context: Context): List<Capability> = listOf(
-    Capability("sms_read", "Read recent text messages (inbox by default, box=sent for sent). Optional `from` filter and `limit` (default 10).",
+    Capability("sms_read", "Read recent text messages (inbox by default, box=sent), optional `from` filter and `limit` (default 10). Say who each is from and the gist; read a message in full only if asked.",
         """{"type":"object","properties":{"box":{"type":"string","enum":["inbox","sent"]},"from":{"type":"string"},"limit":{"type":"integer"}}}""") { a ->
         val uri = if (a.str("box") == "sent") Telephony.Sms.Sent.CONTENT_URI else Telephony.Sms.Inbox.CONTENT_URI
         val from = a.str("from"); val limit = (a.int("limit") ?: 10).coerceIn(1, 50); val rows = mutableListOf<String>()
@@ -37,7 +37,7 @@ fun messagingCapabilities(context: Context): List<Capability> = listOf(
         }.onFailure { return@Capability ActionResult.failed("SMS read failed: ${it.message}") }
         ActionResult.completed(if (rows.isEmpty()) "No messages" else rows.joinToString("\n"))
     },
-    Capability("sms_send", "Send a text message. Costs money and cannot be undone: ask the user first, then pass confirm=true.",
+    Capability("sms_send", "Send a text message to `to` (a number; use contacts_search for a name). It costs money and cannot be undone: read the recipient and the text back, ask the user first, and only then call with confirm=true.",
         """{"type":"object","properties":{"to":{"type":"string"},"text":{"type":"string"},"confirm":{"type":"boolean"}},"required":["to","text","confirm"]}""") { a ->
         when (val c = SmsRules.check(a.str("to"), a.str("text"), a.flag("confirm"))) {
             is SmsCheck.Refused -> ActionResult.failed(c.reason)
@@ -48,7 +48,7 @@ fun messagingCapabilities(context: Context): List<Capability> = listOf(
             }.getOrElse { ActionResult.failed("SMS send failed: ${it.message}") }
         }
     },
-    Capability("call_log", "Recent calls (incoming, outgoing, missed) with `limit` (default 10) and optional `type` filter.",
+    Capability("call_log", "Recent calls (incoming, outgoing, missed) with `limit` (default 10) and optional `type` filter. Use for \"did I miss a call\". Say who and roughly when.",
         """{"type":"object","properties":{"limit":{"type":"integer"},"type":{"type":"string","enum":["incoming","outgoing","missed"]}}}""") { a ->
         val want = when (a.str("type")) { "incoming" -> CallLog.Calls.INCOMING_TYPE; "outgoing" -> CallLog.Calls.OUTGOING_TYPE; "missed" -> CallLog.Calls.MISSED_TYPE; else -> null }
         val limit = (a.int("limit") ?: 10).coerceIn(1, 50); val rows = mutableListOf<String>()
@@ -63,7 +63,7 @@ fun messagingCapabilities(context: Context): List<Capability> = listOf(
         }.onFailure { return@Capability ActionResult.failed("Call log read failed: ${it.message}") }
         ActionResult.completed(if (rows.isEmpty()) "No calls" else rows.joinToString("\n"))
     },
-    Capability("contacts_delete", "Delete contacts whose display name equals `name` exactly. Needs confirm=true.",
+    Capability("contacts_delete", "Delete every contact whose display name equals `name` exactly. Cannot be undone: name the contact, ask the user first, then pass confirm=true.",
         """{"type":"object","properties":{"name":{"type":"string"},"confirm":{"type":"boolean"}},"required":["name","confirm"]}""") { a ->
         if (!a.flag("confirm")) return@Capability ActionResult.failed("Ask the user first, then call again with confirm=true")
         val name = a.str("name").orEmpty().ifBlank { return@Capability ActionResult.failed("name required") }
@@ -73,7 +73,7 @@ fun messagingCapabilities(context: Context): List<Capability> = listOf(
             if (n > 0) ActionResult.completed("Deleted $n contact(s)") else ActionResult.failed("No contact named $name")
         }.getOrElse { ActionResult.failed(it.message ?: "failed") }
     },
-    Capability("calendar_delete_event", "Delete the calendar event with id `event_id` (ids come from calendar_events). Needs confirm=true.",
+    Capability("calendar_delete_event", "Delete the calendar event with id event_id (get ids from calendar_events). Cannot be undone: name the event, ask the user first, then pass confirm=true.",
         """{"type":"object","properties":{"event_id":{"type":"integer"},"confirm":{"type":"boolean"}},"required":["event_id","confirm"]}""") { a ->
         if (!a.flag("confirm")) return@Capability ActionResult.failed("Ask the user first, then call again with confirm=true")
         val id = a.long("event_id") ?: return@Capability ActionResult.failed("event_id required")
@@ -82,7 +82,7 @@ fun messagingCapabilities(context: Context): List<Capability> = listOf(
             if (n > 0) ActionResult.completed("Event deleted") else ActionResult.failed("No event with id $id")
         }.getOrElse { ActionResult.failed(it.message ?: "failed") }
     },
-    Capability("dnd", "Get or set Do Not Disturb. mode: get | off | priority | alarms | silence.",
+    Capability("dnd", "Get or set Do Not Disturb: mode get | off | priority | alarms | silence. Use \"priority\" for calls from favourites only, \"alarms\" for alarms only and \"silence\" for nothing at all. Say the mode in plain words.",
         """{"type":"object","properties":{"mode":{"type":"string","enum":["get","off","priority","alarms","silence"]}},"required":["mode"]}""") { a ->
         val nm = context.getSystemService(NotificationManager::class.java)
         fun name(f: Int) = when (f) { NotificationManager.INTERRUPTION_FILTER_ALL -> "off"; NotificationManager.INTERRUPTION_FILTER_PRIORITY -> "priority"; NotificationManager.INTERRUPTION_FILTER_ALARMS -> "alarms"; NotificationManager.INTERRUPTION_FILTER_NONE -> "silence"; else -> "unknown" }
@@ -91,7 +91,7 @@ fun messagingCapabilities(context: Context): List<Capability> = listOf(
         if (!nm.isNotificationPolicyAccessGranted) return@Capability ActionResult.failed("Do Not Disturb access not granted (run grant_all.sh)")
         nm.setInterruptionFilter(target); ActionResult.completed("Do Not Disturb: ${name(nm.currentInterruptionFilter)}")
     },
-    Capability("app_usage", "Screen time per app for the last `hours` (default 24), top `limit` (default 10).",
+    Capability("app_usage", "Screen time per app for the last `hours` (default 24), top `limit` (default 10). Use for \"how much screen time\" or \"what do I use most\". Say the top three with times in plain words.",
         """{"type":"object","properties":{"hours":{"type":"integer"},"limit":{"type":"integer"}}}""") { a ->
         val end = System.currentTimeMillis(); val start = end - (a.int("hours") ?: 24).coerceIn(1, 168) * 3_600_000L
         val stats = runCatching { context.getSystemService(UsageStatsManager::class.java).queryUsageStats(UsageStatsManager.INTERVAL_BEST, start, end) }.getOrNull().orEmpty()

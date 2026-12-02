@@ -88,7 +88,8 @@ class ToolDescriptionLintTest {
     @Test fun theSnapshotMatchesTheDescriptionsInTheKotlinSources() {
         val sources = root.listFiles { f -> f.isDirectory && f.name in setOf("core", "app", "feature") }!!.flatMap { d -> d.walkTopDown().filter { it.extension == "kt" && "/main/" in it.path && "/build/" !in it.path }.toList() }.joinToString("\n") { it.readText() }
         fun literal(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\${'$'}").let { it }
-        val stale = byName.keys.filter { n -> n != "app_state" && !sources.contains(literal(desc(n))) && !sources.contains(desc(n).replace("\\", "\\\\").replace("\"", "\\\"")) }
+        val templated = setOf("app_state", "routine_add", "ui_show")      // their descriptions are filled in at runtime (event list, component names)
+        val stale = byName.keys.filter { n -> n !in templated && !sources.contains(literal(desc(n))) && !sources.contains(desc(n).replace("\\", "\\\\").replace("\"", "\\\"")) }
         assertEquals("descriptions in bridge-tools.json that no Kotlin source contains (refresh the snapshot)", emptyList<String>(), stale)
     }
 }

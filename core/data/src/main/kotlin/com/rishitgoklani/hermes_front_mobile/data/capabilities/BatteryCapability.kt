@@ -17,7 +17,7 @@ object BatteryMath {
     fun isCharging(status: Int) = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
 }
 
-fun batteryCapability(context: Context) = Capability("battery", "Report battery percent, charging state and temperature.") {
+fun batteryCapability(context: Context) = Capability("battery", "Battery percent, charging state and temperature. Use for any battery question; never guess. Say the percent and whether it is charging in plain words.") {
     val i = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         ?: return@Capability ActionResult.failed("Battery info unavailable")
     val r = BatteryReading(

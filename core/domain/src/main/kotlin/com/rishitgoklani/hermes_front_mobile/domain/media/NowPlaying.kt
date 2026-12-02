@@ -28,7 +28,7 @@ class IdentifyNowPlaying(private val port: MediaSessionPort) {
 }
 
 fun nowPlayingCapability(identify: IdentifyNowPlaying) = Capability("now_playing",
-    "What music/audio is playing: title, artist, album and the app, from active media sessions (needs notification access). Look the song up with web_search using search_query.") {
+    "What is playing now: title, artist, album and app from the active media session. Use for \"what song is this\"; say the title and artist, not the app or ids. If nothing is playing, say so.") {
     val r = try { identify() } catch (e: IllegalStateException) { return@Capability ActionResult.failed(e.message ?: "Notification access not enabled") }
     val t = r.track ?: return@Capability ActionResult.completed("Nothing is playing", buildJsonObject { put("playing", false) })
     ActionResult.completed(r.speakable(), buildJsonObject {
