@@ -263,6 +263,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                com.rishitgoklani.hermes_front_mobile.ui.face.CaptionOverlay(container.captions, container.captionsEnabled, Modifier.align(Alignment.BottomCenter).padding(bottom = 150.dp))
                 // Voice indicator (bottom right): a wave of the USER's microphone while a live conversation runs (never the speaker). Debug builds can preview it with --ez wave_demo true.
                 val waveDemo = androidx.compose.runtime.remember { if (BuildConfig.DEBUG && intent?.getBooleanExtra("wave_demo", false) == true) com.rishitgoklani.hermes_front_mobile.ui.voice.WaveDemo(scope) else null }
                 com.rishitgoklani.hermes_front_mobile.ui.voice.LiveWave(

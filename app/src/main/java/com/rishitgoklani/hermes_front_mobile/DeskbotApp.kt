@@ -181,6 +181,11 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         speechFocus.bind(scope, kotlinx.coroutines.flow.combine(liveOut.playing, tts.speaking) { a, b -> a || b })
         scope.launch { com.rishitgoklani.hermes_front_mobile.domain.voice.PauseVoiceDuringCalls(callState.inCall, wake, canResume = { !kill.isActive() && !safeMode.value }).run() }
     }
+    // Subtitles: both backends publish Partial / Heard / ReplyDelta on the wake loop's events.
+    private val _captions = MutableStateFlow(com.rishitgoklani.hermes_front_mobile.domain.voice.CaptionState())
+    val captions: StateFlow<com.rishitgoklani.hermes_front_mobile.domain.voice.CaptionState> = _captions
+    val captionsEnabled: StateFlow<Boolean> = liveSettings.settings.map { it.captions }.stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, true)
+    init { scope.launch { wake.events.collect { e -> _captions.value = com.rishitgoklani.hermes_front_mobile.domain.voice.Captions.reduce(_captions.value, e) } } }
     // The backend is chosen when the loop starts, so switching it in Settings restarts a running loop.
     init { scope.launch { liveSettings.settings.map { it.ready }.distinctUntilChanged().drop(1).collect { if (wake.enabled.value) { wake.stop(); wake.start() } } } }
     init { scope.launch { wake.events.collect { e -> if (e is com.rishitgoklani.hermes_front_mobile.domain.VoiceEvent.Expression) face.apply(e.expr) } } }
