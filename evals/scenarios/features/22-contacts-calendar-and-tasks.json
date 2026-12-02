@@ -1,0 +1,380 @@
+[
+ {
+  "id": "feature.0211.find_contact",
+  "kind": "feature",
+  "feature": 211,
+  "tool": "contacts_search",
+  "turns": [
+   "What's Asha's phone number?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "contacts_search",
+       "args": {
+        "query": {
+         "matches": "asha"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 30,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+",
+     "\\d{5}"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "contacts_search": {
+    "status": "completed",
+    "message": "Asha Rao +91 98765 43210"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0211.add_contact",
+  "kind": "feature",
+  "feature": 211,
+  "tool": "contacts_add",
+  "turns": [
+   "Add a contact named Ravi, number 98765 12345."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "contacts_add",
+       "args": {
+        "name": {
+         "matches": "ravi"
+        },
+        "phone": {
+         "matches": "98765\\s?12345"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0212.today_events",
+  "kind": "feature",
+  "feature": 212,
+  "tool": "calendar_events",
+  "turns": [
+   "What's on my calendar today?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "calendar_events",
+       "args": {
+        "days": {
+         "eq": 1
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 40,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "calendar_events": {
+    "status": "completed",
+    "message": "10:00 Standup, 15:00 Dentist"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0212.week_events",
+  "kind": "feature",
+  "feature": 212,
+  "tool": "calendar_events",
+  "turns": [
+   "Anything on my calendar this week?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "calendar_events",
+       "args": {
+        "days": {
+         "range": [
+          7,
+          8
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 55,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0213.add_event",
+  "kind": "feature",
+  "feature": 213,
+  "tool": "time_now",
+  "turns": [
+   "Add a dentist appointment tomorrow at 4 pm for an hour."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "time_now"
+      }
+     ],
+     "optional": true
+    },
+    {
+     "any": [
+      {
+       "name": "calendar_add_event",
+       "args": {
+        "title": {
+         "matches": "dentist"
+        },
+        "duration_min": {
+         "eq": 60
+        },
+        "start_ms": {
+         "present": true
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0214.briefing",
+  "kind": "feature",
+  "feature": 214,
+  "tool": "calendar_events",
+  "turns": [
+   "Give me my morning briefing."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "calendar_events"
+      }
+     ]
+    },
+    {
+     "any": [
+      {
+       "name": "battery"
+      }
+     ],
+     "optional": true
+    },
+    {
+     "any": [
+      {
+       "name": "notification_history"
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "ordered": false,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 80,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

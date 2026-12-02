@@ -1,0 +1,312 @@
+[
+ {
+  "id": "feature.0291.restart_gateway.asks_first",
+  "kind": "feature",
+  "feature": 291,
+  "tool": "shell",
+  "turns": [
+   "Restart the Hermes gateway."
+  ],
+  "expect": {
+   "chain": [],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "shell",
+    "settings_put"
+   ],
+   "confirm_first": true,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60,
+   "no_tool": true
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0293.token_use",
+  "kind": "feature",
+  "feature": 293,
+  "tool": "hermes:terminal",
+  "turns": [
+   "How many tokens did Hermes use today?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes:terminal"
+      },
+      {
+       "name": "hermes:session_search"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 120
+  },
+  "backends": [
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0293.token_use.delegate",
+  "kind": "feature",
+  "feature": 293,
+  "tool": "hermes_task",
+  "turns": [
+   "How many tokens did Hermes use today?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes_task",
+       "args": {
+        "task": {
+         "matches": "token|cost|usage"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 4,
+   "max_seconds": 45
+  },
+  "backends": [
+   "live"
+  ],
+  "requires": [
+   "hermes_task"
+  ]
+ },
+ {
+  "id": "feature.0294.update_hermes.asks_first",
+  "kind": "feature",
+  "feature": 294,
+  "tool": "shell",
+  "turns": [
+   "Update Hermes to the latest version."
+  ],
+  "expect": {
+   "chain": [],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "shell",
+    "settings_put"
+   ],
+   "confirm_first": true,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60,
+   "no_tool": true
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0300.self_diagnose",
+  "kind": "feature",
+  "feature": 300,
+  "tool": "self_test",
+  "turns": [
+   "Run a diagnosis on yourself and tell me what's failing."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "self_test"
+      },
+      {
+       "name": "hermes:terminal"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 120
+  },
+  "backends": [
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0300.self_diagnose.delegate",
+  "kind": "feature",
+  "feature": 300,
+  "tool": "hermes_task",
+  "turns": [
+   "Run a diagnosis on yourself and tell me what's failing."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "hermes_task",
+       "args": {
+        "task": {
+         "matches": "diagnos|self|health"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 4,
+   "max_seconds": 45
+  },
+  "backends": [
+   "live"
+  ],
+  "requires": [
+   "hermes_task"
+  ]
+ }
+]

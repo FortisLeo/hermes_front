@@ -1,0 +1,643 @@
+[
+ {
+  "id": "feature.0051.caption_top",
+  "kind": "feature",
+  "feature": 51,
+  "tool": "overlay_text",
+  "turns": [
+   "Put a caption at the top of the screen that says back in five minutes."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "overlay_text",
+       "args": {
+        "text": {
+         "matches": "back in (five|5)"
+        },
+        "position": {
+         "eq": "top"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0052.face_bubble",
+  "kind": "feature",
+  "feature": 52,
+  "tool": "face_bubble",
+  "turns": [
+   "Turn on the floating face bubble."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "face_bubble",
+       "args": {
+        "action": {
+         "eq": "on"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0053.highlight",
+  "kind": "feature",
+  "feature": 53,
+  "tool": "ui_tree",
+  "turns": [
+   "Highlight the Battery option so I can see where it is."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "ui_tree"
+      }
+     ],
+     "optional": true
+    },
+    {
+     "any": [
+      {
+       "name": "overlay_highlight",
+       "args": {
+        "text": {
+         "matches": "battery"
+        }
+       }
+      },
+      {
+       "name": "overlay_highlight",
+       "args": {
+        "desc": {
+         "matches": "battery"
+        }
+       }
+      },
+      {
+       "name": "overlay_highlight",
+       "args": {
+        "x": {
+         "present": true
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "ui_tree": {
+    "status": "completed",
+    "message": "[0] TextView \"Settings\" (540,120)\n[1] EditText \"Search settings\" id=search (540,260) click,edit\n[2] TextView \"Wi-Fi\" (540,420) click\n[3] TextView \"Battery\" (540,560) click\n[4] Button \"OK\" id=button1 (860,1900) click",
+    "data": {
+     "package": "com.android.settings"
+    }
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0054.full_dashboard",
+  "kind": "feature",
+  "feature": 54,
+  "tool": "battery",
+  "turns": [
+   "Show a full screen dashboard with the time and battery."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "battery"
+      }
+     ],
+     "optional": true
+    },
+    {
+     "any": [
+      {
+       "name": "time_now"
+      }
+     ],
+     "optional": true
+    },
+    {
+     "any": [
+      {
+       "name": "ui_show",
+       "args": {
+        "surface": {
+         "eq": "full"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": false,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0055.pip_face",
+  "kind": "feature",
+  "feature": 55,
+  "tool": "pip_face",
+  "turns": [
+   "Shrink your face into a little floating window."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "pip_face"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0056.heads_up",
+  "kind": "feature",
+  "feature": 56,
+  "tool": "notification_post",
+  "turns": [
+   "Flash me a quick heads-up that the laundry is done."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "notification_post",
+       "args": {
+        "title": {
+         "matches": "laundry"
+        }
+       }
+      },
+      {
+       "name": "notification_post",
+       "args": {
+        "text": {
+         "matches": "laundry"
+        }
+       }
+      },
+      {
+       "name": "overlay_text",
+       "args": {
+        "text": {
+         "matches": "laundry"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0057.see_through_note",
+  "kind": "feature",
+  "feature": 57,
+  "tool": "overlay_text",
+  "turns": [
+   "Put a see-through note on the screen saying quiet please, without blocking my taps."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "overlay_text",
+       "args": {
+        "text": {
+         "matches": "quiet please"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0058.night_dim",
+  "kind": "feature",
+  "feature": 58,
+  "tool": "screen_dim",
+  "turns": [
+   "Dim the screen extra with a warm tint for night reading."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "screen_dim",
+       "args": {
+        "percent": {
+         "range": [
+          10,
+          90
+         ]
+        },
+        "tint": {
+         "present": true
+        }
+       }
+      },
+      {
+       "name": "screen_dim",
+       "args": {
+        "percent": {
+         "range": [
+          10,
+          90
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0059.lock_screen_text",
+  "kind": "feature",
+  "feature": 59,
+  "tool": "lock_screen_answer",
+  "turns": [
+   "Show 'meeting at 3' on the lock screen."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "lock_screen_answer",
+       "args": {
+        "action": {
+         "eq": "show"
+        },
+        "text": {
+         "matches": "meeting"
+        }
+       }
+      },
+      {
+       "name": "lock_display",
+       "args": {
+        "action": {
+         "eq": "on"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0060.draw_circle",
+  "kind": "feature",
+  "feature": 60,
+  "tool": "overlay_draw",
+  "turns": [
+   "Draw a circle around the top right corner of the screen."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "overlay_draw",
+       "args": {
+        "shapes": {
+         "matches": "circle"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

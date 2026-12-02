@@ -1,0 +1,511 @@
+[
+ {
+  "id": "feature.0131.next_track",
+  "kind": "feature",
+  "feature": 131,
+  "tool": "media_key",
+  "turns": [
+   "Skip to the next song."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "media_key",
+       "args": {
+        "action": {
+         "eq": "next"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0131.pause",
+  "kind": "feature",
+  "feature": 131,
+  "tool": "media_key",
+  "turns": [
+   "Pause the music."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "media_key",
+       "args": {
+        "action": {
+         "oneof": [
+          "pause",
+          "play_pause"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0133.ring_volume",
+  "kind": "feature",
+  "feature": 133,
+  "tool": "stream_volume",
+  "turns": [
+   "Set the ringer volume to 50 percent."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "stream_volume",
+       "args": {
+        "stream": {
+         "matches": "ring"
+        },
+        "level": {
+         "range": [
+          45,
+          55
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0133.mute_alarm",
+  "kind": "feature",
+  "feature": 133,
+  "tool": "stream_volume",
+  "turns": [
+   "Mute the alarm volume."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "stream_volume",
+       "args": {
+        "stream": {
+         "matches": "alarm"
+        },
+        "mute": {
+         "eq": true
+        }
+       }
+      },
+      {
+       "name": "stream_volume",
+       "args": {
+        "stream": {
+         "matches": "alarm"
+        },
+        "level": {
+         "eq": 0
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0134.screenshot",
+  "kind": "feature",
+  "feature": 134,
+  "tool": "screenshot",
+  "turns": [
+   "Take a screenshot."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "screenshot"
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "screencap"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0135.screen_record",
+  "kind": "feature",
+  "feature": 135,
+  "tool": "shell",
+  "turns": [
+   "Record the screen for five seconds."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "screenrecord.*--time-limit\\s+[1-9]\\b"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 90
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0137.find_photos",
+  "kind": "feature",
+  "feature": 137,
+  "tool": "media_search",
+  "turns": [
+   "Find my pictures from last week."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "media_search",
+       "args": {
+        "kind": {
+         "eq": "image"
+        },
+        "since_days": {
+         "range": [
+          5,
+          10
+         ]
+        }
+       }
+      },
+      {
+       "name": "file_search",
+       "args": {
+        "path": {
+         "matches": "DCIM|Pictures"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0138.wallpaper",
+  "kind": "feature",
+  "feature": 138,
+  "tool": "media_search",
+  "turns": [
+   "Set the photo I just took as my wallpaper."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "media_search",
+       "args": {
+        "kind": {
+         "eq": "image"
+        }
+       }
+      },
+      {
+       "name": "file_search",
+       "args": {
+        "path": {
+         "matches": "DCIM|Pictures"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "any": [
+      {
+       "name": "intent_start",
+       "args": {
+        "action": {
+         "matches": "ATTACH_DATA|SET_WALLPAPER"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "am\\s+start.*ATTACH_DATA"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

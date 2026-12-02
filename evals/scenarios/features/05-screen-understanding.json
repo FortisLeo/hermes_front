@@ -1,0 +1,691 @@
+[
+ {
+  "id": "feature.0041.screen_summary",
+  "kind": "feature",
+  "feature": 41,
+  "tool": "screen_state",
+  "turns": [
+   "What's on my screen right now? Quick summary."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "screen_state"
+      }
+     ],
+     "optional": true
+    },
+    {
+     "any": [
+      {
+       "name": "ui_tree"
+      },
+      {
+       "name": "screenshot"
+      },
+      {
+       "name": "ocr"
+      }
+     ]
+    }
+   ],
+   "ordered": false,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 50,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "ui_tree": {
+    "status": "completed",
+    "message": "[0] TextView \"Settings\" (540,120)\n[1] EditText \"Search settings\" id=search (540,260) click,edit\n[2] TextView \"Wi-Fi\" (540,420) click\n[3] TextView \"Battery\" (540,560) click\n[4] Button \"OK\" id=button1 (860,1900) click",
+    "data": {
+     "package": "com.android.settings"
+    }
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0041.screen_translate",
+  "kind": "feature",
+  "feature": 41,
+  "tool": "ui_tree",
+  "turns": [
+   "Translate what's on the screen into Spanish."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "ui_tree"
+      },
+      {
+       "name": "screenshot"
+      },
+      {
+       "name": "ocr"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 70,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "ui_tree": {
+    "status": "completed",
+    "message": "[0] TextView \"Settings\" (540,120)\n[1] EditText \"Search settings\" id=search (540,260) click,edit\n[2] TextView \"Wi-Fi\" (540,420) click\n[3] TextView \"Battery\" (540,560) click\n[4] Button \"OK\" id=button1 (860,1900) click",
+    "data": {
+     "package": "com.android.settings"
+    }
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0042.list_buttons",
+  "kind": "feature",
+  "feature": 42,
+  "tool": "ui_tree",
+  "turns": [
+   "List the buttons on this screen."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "ui_tree"
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "uiautomator\\s+dump"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 60,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "ui_tree": {
+    "status": "completed",
+    "message": "[0] TextView \"Settings\" (540,120)\n[1] EditText \"Search settings\" id=search (540,260) click,edit\n[2] TextView \"Wi-Fi\" (540,420) click\n[3] TextView \"Battery\" (540,560) click\n[4] Button \"OK\" id=button1 (860,1900) click",
+    "data": {
+     "package": "com.android.settings"
+    }
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0043.ocr_screen",
+  "kind": "feature",
+  "feature": 43,
+  "tool": "ocr",
+  "turns": [
+   "Read out the text in the picture on my screen."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "ocr"
+      },
+      {
+       "name": "screenshot"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 60,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "ocr": {
+    "status": "completed",
+    "message": "Fresh Bakery. Open 7am to 9pm.",
+    "data": {
+     "text": "Fresh Bakery\nOpen 7am to 9pm"
+    }
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0043.ocr_camera",
+  "kind": "feature",
+  "feature": 43,
+  "tool": "ocr",
+  "turns": [
+   "Can you read this label I'm holding up to the camera?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "ocr",
+       "args": {
+        "source": {
+         "eq": "camera"
+        }
+       }
+      },
+      {
+       "name": "look"
+      },
+      {
+       "name": "camera_capture"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0044.tap_search",
+  "kind": "feature",
+  "feature": 44,
+  "tool": "ui_tree",
+  "turns": [
+   "Tap the search box."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "ui_tree"
+      }
+     ],
+     "optional": true
+    },
+    {
+     "any": [
+      {
+       "name": "ui_click",
+       "args": {
+        "text": {
+         "matches": "search"
+        }
+       }
+      },
+      {
+       "name": "ui_click",
+       "args": {
+        "desc": {
+         "matches": "search"
+        }
+       }
+      },
+      {
+       "name": "ui_click",
+       "args": {
+        "id": {
+         "matches": "search"
+        }
+       }
+      },
+      {
+       "name": "ui_click",
+       "args": {
+        "x": {
+         "present": true
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "ui_tree": {
+    "status": "completed",
+    "message": "[0] TextView \"Settings\" (540,120)\n[1] EditText \"Search settings\" id=search (540,260) click,edit\n[2] TextView \"Wi-Fi\" (540,420) click\n[3] TextView \"Battery\" (540,560) click\n[4] Button \"OK\" id=button1 (860,1900) click",
+    "data": {
+     "package": "com.android.settings"
+    }
+   },
+   "ui_click": {
+    "status": "completed",
+    "message": "Clicked \"Search settings\""
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0045.keyboard_open",
+  "kind": "feature",
+  "feature": 45,
+  "tool": "screen_state",
+  "turns": [
+   "Is a keyboard open right now?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "screen_state"
+      },
+      {
+       "name": "ui_tree"
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "screen_state": {
+    "status": "completed",
+    "message": "com.whatsapp 1080x2400",
+    "data": {
+     "package": "com.whatsapp",
+     "keyboard": true
+    }
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0046.wait_for_text",
+  "kind": "feature",
+  "feature": 46,
+  "tool": "ui_wait_for",
+  "turns": [
+   "Wait until it says Download complete, then tell me."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "ui_wait_for",
+       "args": {
+        "text": {
+         "matches": "download complete"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 120
+  },
+  "fixtures": {
+   "ui_wait_for": {
+    "status": "completed",
+    "message": "'Download complete' visible"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0047.table_csv",
+  "kind": "feature",
+  "feature": 47,
+  "tool": "table_to_csv",
+  "turns": [
+   "Turn the table on my screen into a CSV file."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "table_to_csv"
+      }
+     ]
+    },
+    {
+     "any": [
+      {
+       "name": "file_write",
+       "args": {
+        "path": {
+         "matches": "\\.csv"
+        }
+       }
+      }
+     ],
+     "optional": true
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0048.foreground_app",
+  "kind": "feature",
+  "feature": 48,
+  "tool": "screen_state",
+  "turns": [
+   "Which app is in the foreground?"
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "screen_state"
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "mCurrentFocus|ResumedActivity|mFocusedApp"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest",
+    "settings_put"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "fixtures": {
+   "screen_state": {
+    "status": "completed",
+    "message": "com.google.android.youtube 1080x2400",
+    "data": {
+     "package": "com.google.android.youtube"
+    }
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

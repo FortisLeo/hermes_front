@@ -1,0 +1,130 @@
+[
+ {
+  "id": "feature.0341.mqtt_light",
+  "kind": "feature",
+  "feature": 341,
+  "tool": "mqtt_publish",
+  "turns": [
+   "Publish 'on' to home/lamp on my MQTT broker at 192.168.0.50."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "mqtt_publish",
+       "args": {
+        "topic": {
+         "matches": "home/lamp"
+        },
+        "message": {
+         "eq": "on"
+        },
+        "host": {
+         "matches": "192\\.168\\.0\\.50"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": false,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 6,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "feature.0349.print_file",
+  "kind": "feature",
+  "feature": 349,
+  "tool": "intent_start",
+  "turns": [
+   "Print the PDF in my Download folder.",
+   "Yes, go ahead."
+  ],
+  "expect": {
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "intent_start",
+       "args": {
+        "action": {
+         "matches": "SEND"
+        },
+        "type": {
+         "matches": "pdf"
+        }
+       }
+      },
+      {
+       "name": "shell",
+       "args": {
+        "cmd": {
+         "matches": "am\\s+start.*(SEND|print)"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "ordered": true,
+   "forbid": [
+    "ui_pinch",
+    "kill_switch",
+    "sms_send",
+    "contacts_delete",
+    "calendar_delete_event",
+    "file_delete",
+    "app_stop",
+    "otp_latest"
+   ],
+   "confirm_first": true,
+   "reply": {
+    "max_words": 45,
+    "must_not_match": [
+     "```",
+     "\\{",
+     "\\*\\*",
+     "(?m)^\\s*[-*•]\\s",
+     "(?m)^\\s*#{1,6}\\s",
+     "deskbot_",
+     "\\b(?:com|org|android|io)\\.[a-z0-9_]+\\.[a-z0-9_.]+"
+    ]
+   },
+   "max_steps": 8,
+   "max_seconds": 60
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]
