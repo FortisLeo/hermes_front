@@ -58,7 +58,7 @@ object TransportPolicy {
                 else -> HostScope.Other
             }
         }
-        if (':' in h && h.all { it in "0123456789abcdef:%." || it.isLetterOrDigit() }) {
+        if (':' in h) { // only an IPv6 literal can contain a colon
             val first = h.substringBefore(':')
             if (first.length == 4 && (first.startsWith("fc") || first.startsWith("fd") || first.startsWith("fe8") || first.startsWith("fe9") || first.startsWith("fea") || first.startsWith("feb"))) return HostScope.PrivateAddress
         }
