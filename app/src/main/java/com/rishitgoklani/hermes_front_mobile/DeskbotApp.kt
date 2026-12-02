@@ -85,7 +85,10 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     // Every API exchange (Hermes chat, Gemini Live, bridge calls) for the Debug screen; memory only, secrets masked.
     @Volatile private var liveKey = ""
     val apiLog: com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiLog = com.rishitgoklani.hermes_front_mobile.domain.diagnostics.InMemoryApiLog(secrets = { listOf(current.apiKey, liveKey, bridgeToken) })
-    val hermes: HermesGateway = HermesClient({ current }, { "Current local date and time on the user's phone: " + com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.LocalTime.describe(java.time.ZonedDateTime.now()) }, log = apiLog)
+    private val hermesClient = HermesClient({ current }, { "Current local date and time on the user's phone: " + com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.LocalTime.describe(java.time.ZonedDateTime.now()) }, log = apiLog)
+    val hermes: HermesGateway = hermesClient
+    /** Long jobs the live conversation hands to Hermes (`hermes_task`); progress comes from the calls Hermes makes through the bridge. */
+    val hermesTasks = com.rishitgoklani.hermes_front_mobile.domain.hermes.DelegateToHermes(hermesClient, scope)
     private val tts = AndroidSpeechSynthesizer(app)
     val speaker: SpeechSynthesizer get() = tts
     // Gemini Live backend (optional): one streaming session instead of STT -> Hermes -> TTS. Settings (incl. the API key) live in DataStore only.
@@ -152,7 +155,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
 
     // Safety: kill switch halts voice, speech and refuses bridge calls until reset locally.
     val kill: KillSwitch = KillSwitch(onTrigger = {
-        wake.stop(); tts.stop(); face.setMood(com.rishitgoklani.hermes_front_mobile.domain.face.Mood.Scared)
+        hermesTasks.cancelAll(); wake.stop(); tts.stop(); face.setMood(com.rishitgoklani.hermes_front_mobile.domain.face.Mood.Scared)
         audit.record("kill_switch", "triggered", "active")
     })
     fun resetKill() { kill.reset(); scope.launch { applyPersona(personas.active()) } }
@@ -171,14 +174,15 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     private val liveRun: com.rishitgoklani.hermes_front_mobile.domain.live.RunLiveSession by lazy {
         val guard = { if (kill.isActive()) "Kill switch active: reset it on the phone" else null }
         val tools = com.rishitgoklani.hermes_front_mobile.domain.live.LiveToolBridge(capabilities, runCapability, com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.HOT_TOOLS,
-            local = listOf(com.rishitgoklani.hermes_front_mobile.domain.live.LiveSkillTool.create(skillSource)), denied = guard)
+            local = listOf(com.rishitgoklani.hermes_front_mobile.domain.live.LiveSkillTool.create(skillSource), com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskTool.create(hermesTasks)), denied = guard)
         com.rishitgoklani.hermes_front_mobile.domain.live.RunLiveSession(
             session = com.rishitgoklani.hermes_front_mobile.data.live.GeminiLiveClient(apiKey = { liveSettings.settings.first().apiKey }, log = apiLog),
             mic = com.rishitgoklani.hermes_front_mobile.data.live.AudioRecordLiveInput(), speaker = liveOut, tools = tools,
             settings = { liveSettings.settings.first() },
             prompt = { all -> val p = activePersona; com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.build(com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.DEFAULT_NAME, p?.tone.orEmpty(), p?.description.orEmpty(), if (all) skillSource.list() else emptyList()) },
             frame = { facing -> camera.capture(facing, 140_000) }, audit = audit, log = apiLog,
-            appState = appState.updates(), voice = { currentVoice() }, voiceChanges = voiceFlow.drop(1))
+            appState = appState.updates(), voice = { currentVoice() }, voiceChanges = voiceFlow.drop(1),
+            taskEvents = hermesTasks.events, delegatedWork = { hermesTasks.busy })
     }
     /** What the bottom-right wave shows: whether a live conversation runs and how loud the user is (the microphone only). */
     val liveActivity: com.rishitgoklani.hermes_front_mobile.domain.live.LiveActivity get() = liveRun
@@ -263,6 +267,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         com.rishitgoklani.hermes_front_mobile.domain.appstate.PersonaStateProvider({ activePersona?.name }, { activePersona?.tone }),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.LiveSettingsStateProvider(liveSettings),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.VoiceStyleStateProvider { currentVoice() },
+        com.rishitgoklani.hermes_front_mobile.domain.hermes.TasksStateProvider(hermesTasks),
     ))
     /** Eval mode (debug builds only; the receiver that switches it on is declared in the debug manifest). Records and fakes tool calls while an eval run is on. */
     val evalMode = com.rishitgoklani.hermes_front_mobile.domain.eval.EvalMode()
@@ -331,6 +336,8 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         com.rishitgoklani.hermes_front_mobile.domain.presence.RoutineLearning(com.rishitgoklani.hermes_front_mobile.data.presence.FileAuditSource(File(app.filesDir, "audit.log")), hour = ::hourNow, utcOffsetMs = { java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()).toLong() }),
     ))
     private val hub = com.rishitgoklani.hermes_front_mobile.domain.presence.BehaviorHub(behaviors, quietContext, com.rishitgoklani.hermes_front_mobile.domain.presence.BodyCueSink(tts, face, runCapability))
+    // A delegated task that ends while no conversation is open is still announced: notification, face reaction and, in front, a spoken line.
+    init { com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskAnnouncer(scope, hermesTasks.events, { liveActivity.active.value }, { uiContext.visible.value }, quietContext, notificationPoster, tts, face::react).start() }
     init {
         capabilities.register(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.quietStatusCapability(quietContext, hub))
         capabilities.register(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.alertCapability(escalation, hub))
@@ -418,7 +425,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         }.start()
     }
 
-    private val bridge = BridgeServer(BridgeProtocol(capabilities, kill::isActive, apiLog) { bridgeToken })
+    private val bridge = BridgeServer(BridgeProtocol(capabilities, kill::isActive, apiLog, hermesTasks::noteCall) { bridgeToken })
     fun startBridge() = runCatching { bridge.start() }.onFailure { android.util.Log.w("DeskbotBridge", "start failed: ${it.message}") }
     init { scope.launch { voiceFlow.collect { activePersona?.let { p -> applyTtsVoice(p) } } } }
     /** "Hear it" on the Avatars screen: a sample through Android TTS in [profile]'s voice, then the normal voice again. */

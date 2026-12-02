@@ -21,7 +21,11 @@ data class LiveConfig(
 )
 
 data class LiveCall(val id: String, val name: String, val args: JsonObject)
-data class LiveResult(val id: String, val name: String, val response: JsonObject)
+/**
+ * [scheduling] (SILENT, WHEN_IDLE or INTERRUPT) tells the server how to treat a response to a non-blocking call; null leaves it to the server's default.
+ * [frame] is an image the model should see along with the result (e.g. the screen after `screenshot`); it is sent as a video frame, never in the JSON.
+ */
+data class LiveResult(val id: String, val name: String, val response: JsonObject, val scheduling: String? = null, val frame: ByteArray? = null)
 
 /** What a session reports back. Audio is raw 16-bit little-endian mono PCM at 24 kHz. */
 sealed interface LiveEvent {

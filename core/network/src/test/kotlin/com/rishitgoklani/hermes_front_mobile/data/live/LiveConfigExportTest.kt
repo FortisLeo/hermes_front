@@ -47,7 +47,8 @@ class LiveConfigExportTest {
         val tools = Json.parseToJsonElement(File(root, "core/domain/src/test/resources/bridge-tools.json").readText()).jsonObject["tools"]!!.jsonArray.map { it.jsonObject }
         val registry = CapabilityRegistry(tools.map { t -> Capability(t["name"]!!.jsonPrimitive.content, t["description"]!!.jsonPrimitive.content, t["inputSchema"].toString()) { ActionResult.completed("ok") } })
         val skills = DirSkills(File(root, "hermes-skills/deskbot"))
-        val bridge = LiveToolBridge(registry, RunCapability(registry), LivePrompt.HOT_TOOLS, local = listOf(LiveSkillTool.create(skills)))
+        val bridge = LiveToolBridge(registry, RunCapability(registry), LivePrompt.HOT_TOOLS, local = listOf(LiveSkillTool.create(skills),
+            com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskTool.create(com.rishitgoklani.hermes_front_mobile.domain.hermes.DelegateToHermes({ _, _ -> kotlinx.coroutines.flow.emptyFlow() }, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)))))
         val settings = LiveSettings(enabled = true, apiKey = "x")
         val decls = bridge.declarations(settings.allTools) + RunLiveSession.localDecls(hasCamera = true)
         val prompt = LivePrompt.build(skills = skills.list())
@@ -76,7 +77,7 @@ class LiveConfigExportTest {
 
     @Test fun theExportCarriesEveryPhoneToolAndTheLocalOnes() {
         val names = build()["tool_names"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
-        listOf("app_state", "read_skill", "end_conversation", "look", "timer_start", "sms_send").forEach { assertTrue(it, it in names) }
+        listOf("app_state", "hermes_task", "read_skill", "end_conversation", "look", "timer_start", "sms_send").forEach { assertTrue(it, it in names) }
         assertTrue("tts_say" !in names)
     }
 }

@@ -2,6 +2,7 @@ package com.rishitgoklani.hermes_front_mobile.data.hermes
 
 import com.rishitgoklani.hermes_front_mobile.domain.HermesConfig
 import com.rishitgoklani.hermes_front_mobile.domain.HermesGateway
+import com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskGateway
 import com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiLog
 import com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiSource
 import com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiStatus
@@ -29,10 +30,14 @@ class HermesClient(
         .build(),
     /** Where requests and streamed replies are recorded for the Debug screen. */
     private val log: ApiLog? = null,
-) : HermesGateway {
+) : HermesGateway, HermesTaskGateway {
 
-    override fun send(text: String, imageJpegBase64: String?): Flow<String> = flow {
-        val cfg = config()
+    override fun send(text: String, imageJpegBase64: String?): Flow<String> = stream(text, imageJpegBase64) { config() }
+    /** A delegated task: its own Hermes session so follow-ups (the user's answers) keep the context. */
+    override fun run(sessionId: String, prompt: String): Flow<String> = stream(prompt, null) { config().copy(sessionId = sessionId) }
+
+    private fun stream(text: String, imageJpegBase64: String?, configFor: () -> HermesConfig): Flow<String> = flow {
+        val cfg = configFor()
         val body = buildBody(text, imageJpegBase64, cfg)
         val entry = log?.begin(ApiSource.Hermes, "POST /v1/chat/completions", body.toString())
         var closed = false

@@ -78,6 +78,16 @@ class GeminiLiveProtocolTest {
         assertEquals("c1", r["id"]!!.jsonPrimitive.content); assertEquals("torch", r["name"]!!.jsonPrimitive.content)
     }
 
+    @Test fun schedulingIsSentOnlyWhenSet() {
+        fun fr(sched: String?) = obj(GeminiLiveProtocol.toolResponses(listOf(LiveResult("c1", "hermes_task", buildJsonObject { put("status", JsonPrimitive("completed")) }, scheduling = sched))))["toolResponse"]!!.jsonObject["functionResponses"]!!.jsonArray[0].jsonObject
+        assertEquals("INTERRUPT", fr("INTERRUPT")["scheduling"]!!.jsonPrimitive.content); assertTrue("scheduling" !in fr(null))
+    }
+
+    @Test fun nonBlockingToolsAreDeclaredWithTheirBehavior() {
+        val setup = obj(GeminiLiveProtocol.setup(com.rishitgoklani.hermes_front_mobile.domain.live.LiveConfig("m", "Kore", "sys", listOf(com.rishitgoklani.hermes_front_mobile.domain.live.LiveToolDecl("hermes_task", "d", nonBlocking = true)))))
+        assertEquals("NON_BLOCKING", setup["setup"]!!.jsonObject["tools"]!!.jsonArray[0].jsonObject["functionDeclarations"]!!.jsonArray[0].jsonObject["behavior"]!!.jsonPrimitive.content)
+    }
+
     @Test fun setupCompleteIsRecognised() {
         assertTrue(GeminiLiveProtocol.parse("""{"setupComplete":{}}""").setupComplete)
     }

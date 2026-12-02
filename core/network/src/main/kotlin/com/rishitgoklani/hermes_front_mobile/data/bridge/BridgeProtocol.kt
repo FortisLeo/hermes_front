@@ -27,6 +27,8 @@ class BridgeProtocol(
     private val isKilled: () -> Boolean = { false },
     /** Records every request Hermes makes to the phone, with its result, for the Debug screen. */
     private val log: ApiLog? = null,
+    /** Told about every call Hermes makes (tool name, arguments) before it runs, so a delegated task can show progress. */
+    private val onCall: (String, JsonObject) -> Unit = { _, _ -> },
     private val token: () -> String,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -61,6 +63,7 @@ class BridgeProtocol(
         val name = request["name"]?.jsonPrimitive?.contentOrNull ?: return error("bad_request", "Missing name")
         val capability = registry.get(name) ?: return error(ActionResult.UNKNOWN_TOOL, "No tool $name").also { log?.record(ApiSource.Bridge, "call $name", request["arguments"]?.toString().orEmpty(), "No tool $name", ApiStatus.Error) }
         val args = (request["arguments"] as? JsonObject) ?: JsonObject(emptyMap())
+        runCatching { onCall(name, args) }
         val entry = log?.begin(ApiSource.Bridge, "call $name", args.toString())
         val result = try {
             kotlinx.coroutines.withContext(com.rishitgoklani.hermes_front_mobile.domain.eval.CallSource(com.rishitgoklani.hermes_front_mobile.domain.eval.CallSource.BRIDGE)) { capability.executor.execute(args) }

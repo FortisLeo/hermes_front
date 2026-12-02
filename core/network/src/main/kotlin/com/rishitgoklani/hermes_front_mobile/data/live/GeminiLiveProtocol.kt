@@ -82,7 +82,7 @@ object GeminiLiveProtocol {
 
     fun toolResponses(results: List<LiveResult>): String = buildJsonObject {
         putJsonObject("toolResponse") {
-            putJsonArray("functionResponses") { results.forEach { r -> add(buildJsonObject { put("id", r.id); put("name", r.name); put("response", r.response) }) } }
+            putJsonArray("functionResponses") { results.forEach { r -> add(buildJsonObject { put("id", r.id); put("name", r.name); put("response", r.response); r.scheduling?.let { put("scheduling", it) } }) } }
         }
     }.toString()
 

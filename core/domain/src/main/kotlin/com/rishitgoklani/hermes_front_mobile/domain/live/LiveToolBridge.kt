@@ -31,6 +31,8 @@ class LiveToolBridge(
     private val denied: () -> String? = { null },
     private val maxResultChars: Int = 1500,
     private val exclude: Set<String> = DEFAULT_EXCLUDED,
+    /** Bigger result caps for tools whose answer is the point (a screen tree), keyed by tool name; everything else uses [maxResultChars]. */
+    private val resultCaps: Map<String, Int> = UI_RESULT_CAPS,
 ) {
     private val localByName = local.associateBy { it.decl.name }
     @Volatile private var allowed: Set<String> = essential
@@ -47,16 +49,25 @@ class LiveToolBridge(
 
     suspend fun execute(call: LiveCall): LiveResult {
         denied()?.let { return reply(call, ActionResult(ActionResult.DENIED, it), maxResultChars) }
+        if (call.name in FRAME_TOOLS && call.name in allowed) return screenFrame(call)
         val tool = localByName[call.name]
         val result = tool?.let {
             try { it.handler(call.args) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { ActionResult.failed(e.message ?: "failed") }
         } ?: if (call.name in allowed) kotlinx.coroutines.withContext(com.rishitgoklani.hermes_front_mobile.domain.eval.CallSource(com.rishitgoklani.hermes_front_mobile.domain.eval.CallSource.LIVE)) { run(call.name, coerce(call.args, jsonStrings[call.name].orEmpty())) } else ActionResult(ActionResult.UNKNOWN_TOOL, "No tool ${call.name}")
-        return reply(call, result, tool?.maxResultChars ?: maxResultChars)
+        return reply(call, result, tool?.maxResultChars ?: resultCaps[call.name] ?: maxResultChars)
+    }
+
+    /** `screenshot`: the image goes to the model as a frame (like `look`) and the answer says so; the base64 never enters the JSON. */
+    private suspend fun screenFrame(call: LiveCall): LiveResult {
+        val r = kotlinx.coroutines.withContext(com.rishitgoklani.hermes_front_mobile.domain.eval.CallSource(com.rishitgoklani.hermes_front_mobile.domain.eval.CallSource.LIVE)) { run(call.name, call.args) }
+        val bytes = r.data?.get("image_base64")?.let { (it as? JsonPrimitive)?.contentOrNull }?.let { runCatching { java.util.Base64.getDecoder().decode(it) }.getOrNull() }
+        if (r.status != ActionResult.COMPLETED || bytes == null) return reply(call, if (r.status == ActionResult.COMPLETED) ActionResult.failed("Screenshot unavailable") else r, maxResultChars)
+        return reply(call, ActionResult.completed("The screen is now shown to you as an image. Describe or read it."), maxResultChars).copy(frame = bytes)
     }
 
     private fun reply(call: LiveCall, r: ActionResult, cap: Int) = LiveResult(call.id, call.name, buildJsonObject {
         put("status", r.status)
-        if (r.message.isNotBlank()) put("message", r.message.take(cap))
+        if (r.message.isNotBlank()) put("message", (if (cap > maxResultChars) compact(r.message) else r.message).take(cap))
         r.data?.let { d -> if (d.toString().length <= cap) put("data", d) }
     })
 
@@ -73,6 +84,12 @@ class LiveToolBridge(
         val DEFAULT_EXCLUDED = setOf("tts_say")
         /** Longest tool description sent to the model; a lint test keeps every real description under it so nothing is cut mid-sentence. */
         const val DESCRIPTION_CAP = 700
+        /** Tools whose result is a screen: much bigger than the 1,500-character default, or a web page's tree is cut off. */
+        val UI_RESULT_CAPS = mapOf("ui_tree" to 6_000, "screen_state" to 6_000)
+        /** Tools whose image result is shown to the model as a frame. */
+        val FRAME_TOOLS = setOf("screenshot")
+        /** Trims each line and drops blank ones, so more of a long screen tree fits in the cap. */
+        fun compact(text: String): String = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
         private val KEEP = setOf("type", "description", "properties", "items", "enum", "required", "format", "nullable")
         private val json = Json { ignoreUnknownKeys = true }
 

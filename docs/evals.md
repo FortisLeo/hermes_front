@@ -44,9 +44,9 @@ Scoring extras: milestone progress is reported as a fraction; **recovery** passe
 ## Known Live limits for long tasks
 
 - Tool results are capped at 1,500 characters (a web page's `ui_tree` is cut off). `read_skill` has its own 9,000-character cap.
-- Live cannot see screenshots: only `look` sends an image, and only from the camera. Screen understanding must go through `ui_tree` and `ocr`.
+- `screenshot` is sent to the model as an image frame, and `ui_tree`/`screen_state` results may be up to 6,000 characters.
 - Half-duplex echo guard, 25 s silence timeout and context compression apply to long tasks as to any conversation.
-- Long multi-step tasks belong with Hermes: the `hermes_task` tool (local Live tool, `{task, mode: start|reply|status|cancel, task_id, message}`, non-blocking, returns `accepted` at once and delivers the outcome later) is being added. Routing cases that expect it carry `"requires": ["hermes_task"]` and skip until it exists.
+- Long multi-step tasks belong with Hermes: the `hermes_task` tool (local Live tool, `{task, mode: start|reply|status|cancel, task_id, message}`, non-blocking, returns `accepted` at once and delivers the outcome later) exists in the app. Routing cases that expect it carry `"requires": ["hermes_task"]`; run them with `--available hermes_task`.
 
 ## Results
 
