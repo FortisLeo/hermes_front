@@ -119,4 +119,16 @@ class GeminiLiveProtocolTest {
         assertTrue(GeminiLiveProtocol.parse("not json").events.isEmpty())
         assertTrue(GeminiLiveProtocol.parse("""{"usageMetadata":{"totalTokenCount":5}}""").events.isEmpty())
     }
+
+    @Test fun streamedAudioAndFrameMessagesMatchTheJsonTreeByteForByte() {
+        val samples = listOf(ByteArray(0), byteArrayOf(1), byteArrayOf(1, 2), ByteArray(1280) { (it * 7).toByte() }, ByteArray(5000) { (it % 251).toByte() })
+        for (s in samples) {
+            assertEquals(GeminiLiveProtocol.realtimeViaTree("audio", s, GeminiLiveProtocol.INPUT_AUDIO_MIME), GeminiLiveProtocol.audio(s))
+            assertEquals(GeminiLiveProtocol.realtimeViaTree("video", s, "image/jpeg"), GeminiLiveProtocol.frame(s))
+        }
+    }
+
+    @Test fun audioGoldenMessage() {
+        assertEquals("""{"realtimeInput":{"audio":{"data":"AQID","mimeType":"audio/pcm;rate=16000"}}}""", GeminiLiveProtocol.audio(byteArrayOf(1, 2, 3)))
+    }
 }
