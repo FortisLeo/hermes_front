@@ -51,6 +51,14 @@ class PrepareAvatarStartupTest {
         assertTrue(prep.gate.isOpen); assertEquals(1, errors.size); assertEquals(Eyes, slot.current())
     }
 
+    @Test fun theCarouselSwitchAnswersOnlyAfterTheGateOpens() = runTest {
+        val gate = StartupGate(); val sw = GatedNativeGlSwitch(FakeNativeGlSwitch(true), gate)
+        val answer = async { sw.disabled() }
+        runCurrent(); assertFalse(answer.isCompleted)
+        gate.open(); assertTrue(answer.await())
+        sw.setDisabled(false); assertFalse(sw.disabled())
+    }
+
     @Test fun theStartupAvatarWaitsForTheGateSoACrashedModelIsNeverPreloaded() = runTest {
         val lib = FakeAvatarLibrary(listOf(entry("a", AvatarStatus.PENDING))); val slot = FakeActiveSlotStore(AvatarSlot.Model("a"))
         val files = FakeAvatarFiles().also { it.models["a"] = ByteArray(1) }

@@ -93,12 +93,14 @@ class CatalogDeps(
     val notificationSource: com.rishitgoklani.hermes_front_mobile.domain.notifications.NotificationSource? = null,
     val poster: com.rishitgoklani.hermes_front_mobile.domain.notifications.NotificationPoster? = null,
     val extra: List<com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability> = emptyList(),
+    /** Things that hold memory they can rebuild register here so the system's trim requests reach them. */
+    val trimmer: com.rishitgoklani.hermes_front_mobile.domain.memory.MemoryTrimmer? = null,
 )
 
 /** Vision and recording tools (OCR, tables, codes, documents, objects, time-lapse, video). Every camera path takes facing=front|back. */
 private fun visionCapabilities(d: CatalogDeps, ui: com.rishitgoklani.hermes_front_mobile.domain.ui.UiAutomation, deskbotDir: File): List<com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability> {
     val frames = com.rishitgoklani.hermes_front_mobile.domain.vision.VisionFrames(d.camera) { ui.screenshot() }
-    val reader = com.rishitgoklani.hermes_front_mobile.data.vision.MlKitTextReader()
+    val reader = com.rishitgoklani.hermes_front_mobile.data.vision.MlKitTextReader(d.scope).also { d.trimmer?.register("ocr", it) }
     val b64 = { b: ByteArray -> android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP) }
     val scans = com.rishitgoklani.hermes_front_mobile.data.vision.FileFrameSink(deskbotDir, File(d.app.filesDir, "Deskbot"))
     val lapse = com.rishitgoklani.hermes_front_mobile.data.vision.FileFrameSink(File(deskbotDir, "timelapse"), File(d.app.filesDir, "timelapse"))
@@ -107,7 +109,7 @@ private fun visionCapabilities(d: CatalogDeps, ui: com.rishitgoklani.hermes_fron
         add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.tableToCsvCapability(frames, reader, b64))
         add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.scanCodeCapability(frames, com.rishitgoklani.hermes_front_mobile.data.vision.ZxingCodeScanner()))
         add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.scanDocumentCapability(frames, reader, scans))
-        add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.countObjectsCapability(frames, com.rishitgoklani.hermes_front_mobile.data.vision.MlKitObjectRecognizer()))
+        add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.countObjectsCapability(frames, com.rishitgoklani.hermes_front_mobile.data.vision.MlKitObjectRecognizer(d.scope).also { d.trimmer?.register("objects", it) }))
         add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.timeLapseCapability(com.rishitgoklani.hermes_front_mobile.domain.vision.TimeLapseRecorder(d.camera, lapse, d.scope)))
         d.video?.let { add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.videoRecordCapability(it)) }
     }

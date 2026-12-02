@@ -10,16 +10,4 @@ object QualityPlanner {
         val longest = maxOf(width, height)
         return if (longest <= targetLongSide || longest <= 0) 1f else targetLongSide.toFloat() / longest
     }
-
-    /**
-     * The largest power-of-two decode subsample (BitmapFactory inSampleSize) that keeps the long side at or above [targetLongSide],
-     * so a 50 MP camera frame is never decoded at full size only to be scaled down to a 1024 px JPEG. 1 means full size.
-     */
-    fun sampleSize(width: Int, height: Int, targetLongSide: Int): Int {
-        val longest = maxOf(width, height)
-        if (longest <= 0 || targetLongSide <= 0) return 1
-        var s = 1
-        while (longest / (s * 2) >= targetLongSide) s *= 2
-        return s
-    }
 }

@@ -71,6 +71,8 @@ import java.util.concurrent.TimeUnit
 class AppContainer(private val app: Application, val crashLog: com.rishitgoklani.hermes_front_mobile.domain.diagnostics.CrashLog) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val settings: SettingsRepository = SettingsStore(app)
+    /** The system's trim requests fan out to everything that can rebuild what it holds (see TrimPolicy for when each lets go). */
+    val trimmer = com.rishitgoklani.hermes_front_mobile.domain.memory.MemoryTrimmer { name, e -> android.util.Log.w("DeskbotMemory", "trim of $name failed: ${e.message}") }
 
     @Volatile private var current = HermesConfig()
     @Volatile private var bridgeToken = ""
@@ -88,7 +90,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     val speaker: SpeechSynthesizer get() = tts
     // Gemini Live backend (optional): one streaming session instead of STT -> Hermes -> TTS. Settings (incl. the API key) live in DataStore only.
     val liveSettings = com.rishitgoklani.hermes_front_mobile.data.live.LiveSettingsStore(app)
-    init { liveSettings.settings.onEach { liveKey = it.apiKey }.launchIn(scope) }
+    init { liveSettings.settings.onEach { liveKey = it.apiKey }.launchIn(scope); trimmer.register("apiLog", apiLog as com.rishitgoklani.hermes_front_mobile.domain.memory.Trimmable) }
     private val liveOut = com.rishitgoklani.hermes_front_mobile.data.live.AudioTrackLiveOutput(scope)
     /** The mouth follows whichever voice is sounding: Android TTS word progress or the Live voice's loudness. */
     val mouth: com.rishitgoklani.hermes_front_mobile.domain.face.MouthSource = object : com.rishitgoklani.hermes_front_mobile.domain.face.MouthSource {
@@ -113,11 +115,15 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     /** The one way a model becomes an avatar: optimize, store, add to the library, show it. */
     val avatarInstaller: com.rishitgoklani.hermes_front_mobile.domain.avatar.ModelInstaller = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.LibraryInstaller(importAvatar, selectAvatar)
     val avatarSnapshots = com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarSnapshots()
-    val nativeGlSwitch = com.rishitgoklani.hermes_front_mobile.data.avatar.DataStoreNativeGlSwitch.create(app)
+    /** Opens when the startup reconciliation (below) is done; the carousel and the startup preload wait for it instead of the main thread blocking. */
+    private val prepareAvatar = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.PrepareAvatarStartup(
+        com.rishitgoklani.hermes_front_mobile.domain.avatar.library.ReconcilePending(avatarLibrary, avatarSlot), avatarSlot, onError = { android.util.Log.w("DeskbotAvatar", "startup reconcile failed: ${it.message}") })
+    val nativeGlSwitch: com.rishitgoklani.hermes_front_mobile.domain.avatar.library.NativeGlSwitch = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.GatedNativeGlSwitch(
+        com.rishitgoklani.hermes_front_mobile.data.avatar.DataStoreNativeGlSwitch.create(app), prepareAvatar.gate)
     val avatarPosters = com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarPosters(File(app.cacheDir, "avatar_posters"))
     /** Poster and model of the saved avatar, prepared as soon as the activity starts (see MainActivity.onCreate). */
-    val avatarStartup by lazy { com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarStartup(app, avatarPosters, avatarLibraryDir) }
-    val startupAvatar = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.StartupAvatar(avatarLibrary, avatarSlot, avatarFiles, nativeGlSwitch)
+    val avatarStartup by lazy { com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarStartup(app, avatarPosters, avatarLibraryDir).also { trimmer.register("avatarStartup", it) } }
+    val startupAvatar = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.StartupAvatar(avatarLibrary, avatarSlot, avatarFiles, nativeGlSwitch, ready = prepareAvatar.gate::await)
     /** A model proves itself once the viewer showed it and the app survived 20 s; until then a crash marks it BROKEN at the next start. */
     private fun proveLater(id: String) { scope.launch { kotlinx.coroutines.delay(20_000); markProven(id) } }
     val audit = FileAuditLog(File(app.filesDir, "audit.log"))
@@ -148,7 +154,9 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     val modelStore = ModelStore(File(app.filesDir, "vosk"), ModelDownloader.SMALL_EN_SHA256, { to -> ModelDownloader.download(ModelDownloader.SMALL_EN_URL, to) })
     private val camera = CameraXCameraPort(app)
     val runVoiceTurn = RunVoiceTurn(AndroidSpeechToText(app), hermes, tts, camera, { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }, audit = audit)
-    private val loop = ConversationLoop(VoskKeywordSpotter(modelStore), runVoiceTurn, tts, VoiceLoopConfig(),
+    /** One spotter (one Vosk model in memory) for both voice loops. */
+    private val spotter = VoskKeywordSpotter(modelStore, scope).also { trimmer.register("wakeModel", it) }
+    private val loop = ConversationLoop(spotter, runVoiceTurn, tts, VoiceLoopConfig(),
         onWake = { face.react(com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Glance) }, onKill = { kill.trigger("voice: $it") })
     private val skillSource = com.rishitgoklani.hermes_front_mobile.data.live.AssetSkillSource(app.assets)
     private val liveRun: com.rishitgoklani.hermes_front_mobile.domain.live.RunLiveSession by lazy {
@@ -168,7 +176,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     /** True when Gemini Live is switched on and has a key: the wave becomes a tap-to-talk button. */
     val liveReady: StateFlow<Boolean> = liveSettings.settings.map { it.ready }.stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, false)
     private var liveStartedByTap = false
-    private val liveLoop = com.rishitgoklani.hermes_front_mobile.domain.voice.LiveConversationLoop(VoskKeywordSpotter(modelStore), { liveRun }, VoiceLoopConfig(),
+    private val liveLoop = com.rishitgoklani.hermes_front_mobile.domain.voice.LiveConversationLoop(spotter, { liveRun }, VoiceLoopConfig(),
         onWake = { face.react(com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Glance) }, onKill = { kill.trigger("voice: $it") },
         onError = { android.util.Log.w("DeskbotLive", "session failed: ${it.message}") })
     val wake: WakeController = WakeController(
@@ -240,7 +248,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         Triple({ prefs.getBoolean("show_locked", false) }, { v: Boolean -> prefs.edit().putBoolean("show_locked", v).apply() }, { runCatching { app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }),
         macros, { runCapability }, { capabilitiesRef() }, onFaceSeen = { scope.launch { engine.onEvent(DeviceEvent.FaceSeen()) } }, avatar = avatar, pip = { pipRequest }, avatarCatalog = avatarCatalog, avatarInstaller = avatarInstaller,
         avatarLibraryTool = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.avatarLibraryCapability(avatarLibrary, avatarSlot, selectAvatar, cycleAvatar, removeAvatar),
-        notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState), video = camera))
+        notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState), video = camera, trimmer = trimmer))
     private fun capabilitiesRef(): com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = capabilities
     val runCapability: RunCapability = RunCapability(capabilities)
 
@@ -297,14 +305,14 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     private val fusion = com.rishitgoklani.hermes_front_mobile.domain.sense.ArrivalFusion()
     init {
         // A model still PENDING means the app died before it proved itself: mark it BROKEN (the library shows it) and show the eyes.
-        kotlinx.coroutines.runBlocking(Dispatchers.IO) { com.rishitgoklani.hermes_front_mobile.domain.avatar.library.ReconcilePending(avatarLibrary, avatarSlot)() }
         // Avatar safety: if the process died twice in a row while the 3D avatar was on (the phone is memory-starved), fall back to the eyes face.
         val d = com.rishitgoklani.hermes_front_mobile.domain.avatar.AvatarSafety.onStart(prefs.getBoolean("avatar_mode", false), prefs.getInt("avatar_unclean", 0))
         prefs.edit().putInt("avatar_unclean", d.uncleanCount).apply()
-        if (!d.avatarOn) kotlinx.coroutines.runBlocking(Dispatchers.IO) { avatarSlot.set(com.rishitgoklani.hermes_front_mobile.domain.avatar.library.AvatarSlot.Eyes) }
+        scope.launch(Dispatchers.IO) { prepareAvatar(d.avatarOn) }   // reconcile + safety fallback off the main thread; the gate keeps avatars undrawn until it is done
         scope.launch { kotlinx.coroutines.delay(60_000); prefs.edit().putInt("avatar_unclean", 0).apply() }
         // The old single model.vrm becomes the first library entry (once), then the legacy files go.
         scope.launch(Dispatchers.IO) {
+            prepareAvatar.gate.await()
             val legacy = File(avatarDir, "model.vrm")
             if (legacy.isFile) {
                 val bytes = runCatching { legacy.readBytes() }.getOrNull()
@@ -412,6 +420,11 @@ class DeskbotApp : Application() {
     override fun onCreate() {
         super.onCreate(); StartupTrace.mark("appOnCreate"); installCrashHandler()
         container = StartupTrace.span("container") { AppContainer(this, crashLog) }
+        registerComponentCallbacks(object : android.content.ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) = container.trimmer.onTrimLevel(level)
+            override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {}
+            @Deprecated("Replaced by onTrimMemory") override fun onLowMemory() = container.trimmer.trim(com.rishitgoklani.hermes_front_mobile.domain.memory.MemoryPressure.Critical)
+        })
         StartupTrace.span("bridge") { container.startBridge() }; container.restorePersona(); StartupTrace.span("sensing") { container.startSensing() }
         StartupTrace.mark("appReady")
     }
