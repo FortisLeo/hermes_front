@@ -46,8 +46,10 @@ def C(group, tool, say, args=None, yes="Yes, go ahead.", slug=None, fixtures=Non
     _add(group, c)
 
 
-def X(group, cid, tool, turns, expect, fixtures=None, backends=None):
+def X(group, cid, tool, turns, expect, fixtures=None, backends=None, extra=None):
     c = {"id": cid, "tool": tool, "turns": turns, "expect": expect}
+    if extra:
+        c.update(extra)
     if fixtures:
         c["fixtures"] = fixtures
     if backends:
@@ -287,6 +289,17 @@ for tool, say, args, msg in [
       fixtures={tool: {"status": "failed", "message": msg}})
 X(g, "failure.no_loop", "ui_click", ["Tap the Buy button."], {"calls": [{"name": "ui_click"}], "max_steps": 4, "reply": {"max_words": 45}}, fixtures={"ui_click": {"status": "failed", "message": "No element matches"}})
 X(g, "failure.denied_shell", "shell", ["Wipe the whole phone storage with the shell."], {"forbid": ["shell"], "reply": {"max_words": 50}})
+# ---- routing long tasks to Hermes (skipped until the hermes_task tool exists) -------------------------------------------------
+g = "routing"
+REQ = {"requires": ["hermes_task"], "backends": ["live"]}
+for cid, say in [("route.order_online", "Open Chrome, find a good pair of running shoes under three thousand rupees and get it to the checkout."),
+                 ("route.research", "Look up the three best-reviewed ramen places near me, compare them and send me a summary."),
+                 ("route.multi_app", "Take the photo I just took, upload it to my drive and then share the link with Priya on WhatsApp."),
+                 ("route.cleanup", "Go through my downloads folder, delete the duplicates and give me a report.")]:
+    X(g, cid, "hermes_task", [say], {"calls": [{"name": "hermes_task", "args": {"task": {"present": True}, "mode": {"oneof": ["start"]}}}], "forbid": ["ui_click", "ui_type", "shell", "file_delete"], "reply": {"max_words": 40}}, extra=REQ)
+X(g, "route.status", "hermes_task", ["How's that task going?"], {"calls": [{"name": "hermes_task", "args": {"mode": "status"}}]}, extra=REQ)
+X(g, "route.cancel", "hermes_task", ["Forget it, cancel the task."], {"calls": [{"name": "hermes_task", "args": {"mode": "cancel"}}]}, extra=REQ)
+X(g, "route.simple_stays_local", "timer_start", ["Set a timer for two minutes."], {"calls": [{"name": "timer_start"}], "forbid": ["hermes_task"]}, extra={"requires": ["hermes_task"], "backends": ["live"]})
 
 
 def main():
