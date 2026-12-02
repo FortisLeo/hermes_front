@@ -31,6 +31,14 @@ class UiContext {
     val screen: StateFlow<String> = _screen
     private val _pip = MutableStateFlow(false)
     val pip: StateFlow<Boolean> = _pip
+    private val _visible = MutableStateFlow(true)
+    /** False while the app is minimised (no activity on screen). */
+    val visible: StateFlow<Boolean> = _visible
+    private val _floating = MutableStateFlow(false)
+    /** True while the avatar floats over other apps. */
+    val floating: StateFlow<Boolean> = _floating
+    fun setVisible(v: Boolean) { _visible.value = v }
+    fun setFloating(v: Boolean) { _floating.value = v }
     fun setScreen(name: String) { _screen.value = name }
     fun setPip(v: Boolean) { _pip.value = v }
 }
@@ -83,12 +91,13 @@ class SafetyStateProvider(private val kill: KillSwitch, private val safeMode: St
 class ScreenStateProvider(private val ui: UiContext, private val a2ui: A2uiStore) : AppStateProvider {
     override val section = "screen"
     override suspend fun snapshot() = buildJsonObject {
-        put("screen", ui.screen.value); put("picture_in_picture", ui.pip.value)
+        put("screen", ui.screen.value); put("picture_in_picture", ui.pip.value); put("app_minimised", !ui.visible.value); put("avatar_floating_bottom_right", ui.floating.value)
         put("a2ui_surfaces", buildJsonArray { a2ui.screens.value.keys.forEach { add(JsonPrimitive(it.name)) } })
     }
-    override val changes: Flow<String> = combine(ui.screen, ui.pip, a2ui.screens) { s, pip, ui2 ->
+    override val changes: Flow<String> = combine(combine(ui.screen, ui.pip, a2ui.screens) { s, pip, ui2 -> Triple(s, pip, ui2) }, combine(ui.visible, ui.floating) { v, f -> v to f }) { (s, pip, ui2), (visible, floating) ->
         buildString {
-            append(if (pip) "The app is in a small picture-in-picture window. " else "The user is on the ${s.replace('_', ' ')} screen. ")
+            if (!visible) append(if (floating) "The app is minimised and your 3D avatar floats in the bottom right corner over other apps. " else "The app is minimised. ")
+            else append(if (pip) "The app is in a small picture-in-picture window. " else "The user is on the ${s.replace('_', ' ')} screen. ")
             if (ui2.isNotEmpty()) append("Visible cards: ${ui2.keys.joinToString { it.name.lowercase() }}.")
         }.trim()
     }.distinctUntilChanged()

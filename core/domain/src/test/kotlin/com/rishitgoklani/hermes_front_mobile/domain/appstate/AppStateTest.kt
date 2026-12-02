@@ -88,4 +88,12 @@ class AppStateTest {
         assertEquals("chat", s["screen"]!!.jsonPrimitive.content); assertTrue(s["picture_in_picture"]!!.jsonPrimitive.boolean)
         assertNotNull(s["a2ui_surfaces"])
     }
+
+    @Test fun minimisedAndFloatingAreReportedAndPushed() = runTest {
+        val ui = UiContext(); val p = ScreenStateProvider(ui, A2uiStore())
+        assertEquals(false, p.snapshot()["app_minimised"]!!.jsonPrimitive.boolean)
+        ui.setVisible(false); ui.setFloating(true)
+        val s = p.snapshot(); assertTrue(s["app_minimised"]!!.jsonPrimitive.boolean); assertTrue(s["avatar_floating_bottom_right"]!!.jsonPrimitive.boolean)
+        p.changes.test { assertTrue(awaitItem().contains("bottom right")); ui.setFloating(false); assertEquals("The app is minimised.", awaitItem()); cancelAndIgnoreRemainingEvents() }
+    }
 }
