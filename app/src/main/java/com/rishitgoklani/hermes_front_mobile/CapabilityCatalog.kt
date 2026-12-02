@@ -93,6 +93,8 @@ class CatalogDeps(
     val notificationSource: com.rishitgoklani.hermes_front_mobile.domain.notifications.NotificationSource? = null,
     val poster: com.rishitgoklani.hermes_front_mobile.domain.notifications.NotificationPoster? = null,
     val extra: List<com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability> = emptyList(),
+    /** Applied to every capability at registration (eval mode, payment confirmation), so the bridge and the Live tools both go through it. */
+    val wrap: (com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability) -> com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability = { it },
 )
 
 /** Vision and recording tools (OCR, tables, codes, documents, objects, time-lapse, video). Every camera path takes facing=front|back. */
@@ -173,7 +175,7 @@ object CapabilityCatalog {
             add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.visualWatchCapability(d.visualWatcher)); addAll(visionCapabilities(d, ui, deskbotDir)); add(com.rishitgoklani.hermes_front_mobile.data.capabilities.soundWatchCapability(d.soundWatcher))
             addAll(d.extra)
         }
-        return CapabilityRegistry(raw.map { it.recorded(d.macros) })
+        return CapabilityRegistry(raw.map { d.wrap(it.recorded(d.macros)) })
     }
 }
 

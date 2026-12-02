@@ -50,7 +50,7 @@ class LiveToolBridge(
         val tool = localByName[call.name]
         val result = tool?.let {
             try { it.handler(call.args) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { ActionResult.failed(e.message ?: "failed") }
-        } ?: if (call.name in allowed) run(call.name, coerce(call.args, jsonStrings[call.name].orEmpty())) else ActionResult(ActionResult.UNKNOWN_TOOL, "No tool ${call.name}")
+        } ?: if (call.name in allowed) kotlinx.coroutines.withContext(com.rishitgoklani.hermes_front_mobile.domain.eval.CallSource(com.rishitgoklani.hermes_front_mobile.domain.eval.CallSource.LIVE)) { run(call.name, coerce(call.args, jsonStrings[call.name].orEmpty())) } else ActionResult(ActionResult.UNKNOWN_TOOL, "No tool ${call.name}")
         return reply(call, result, tool?.maxResultChars ?: maxResultChars)
     }
 
