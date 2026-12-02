@@ -85,6 +85,7 @@ object DryRunFixtures {
         "quick_note" to { a -> "Saved note${a.s("tag")?.let { " tagged $it" }.orEmpty()}" },
         "intent_start" to { _ -> "Started" },
         "audio_record" to { a -> "Recorded ${a.s("seconds") ?: "a few"} seconds" },
+        "meeting_notes" to { a -> if (a.s("action") == "stop") "We agreed the plan. Actions: send the deck Friday" else "Recording starts in a few seconds" },
         "macro_record" to { a -> "Macro ${a.s("name") ?: ""} ${a.s("action") ?: "start"}".replace("  ", " ") },
         "macro_play" to { a -> "Played macro ${a.s("name") ?: ""}".trim() },
         "macro_delete" to { a -> "Deleted macro ${a.s("name") ?: ""}".trim() },

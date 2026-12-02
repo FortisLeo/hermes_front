@@ -48,6 +48,7 @@ object ToolEffects {
 
     /** Tool -> "this call only reads". */
     val MIXED: Map<String, (JsonObject) -> Boolean> = mapOf(
+        "meeting_notes" to actionIn("status", "list", "read", absentReads = false),
         "volume" to { a -> a.absent("level") },
         "brightness" to { a -> a.absent("level") },
         "stream_volume" to { a -> a.absent("level") && a.absent("mute") },

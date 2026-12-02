@@ -157,7 +157,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
 
     // Safety: kill switch halts voice, speech and refuses bridge calls until reset locally.
     val kill: KillSwitch = KillSwitch(onTrigger = {
-        hermesTasks.cancelAll(); demonstration.discard(); wake.stop(); tts.stop(); face.setMood(com.rishitgoklani.hermes_front_mobile.domain.face.Mood.Scared)
+        hermesTasks.cancelAll(); demonstration.discard(); scope.launch { meetings.stop(summarise = false) }; wake.stop(); tts.stop(); face.setMood(com.rishitgoklani.hermes_front_mobile.domain.face.Mood.Scared)
         audit.record("kill_switch", "triggered", "active")
     })
     fun resetKill() { kill.reset(); scope.launch { applyPersona(personas.active()) } }
@@ -213,7 +213,17 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     init { scope.launch { wake.events.collect { e -> if (e is com.rishitgoklani.hermes_front_mobile.domain.VoiceEvent.Expression) face.apply(e.expr) } } }
     fun showWhenLocked(): Boolean = prefs.getBoolean("show_locked", false)
     fun wakeWanted(): Boolean = prefs.getBoolean("wake", false) && !kill.isActive() && !safeMode.value
-    fun resumeWakeIfEnabled() { if (prefs.getBoolean("wake", false) && !kill.isActive() && !safeMode.value) wake.start(save = false) }
+    fun resumeWakeIfEnabled() { if (!meetings.recording && prefs.getBoolean("wake", false) && !kill.isActive() && !safeMode.value) wake.start(save = false) }
+
+    // Meeting notes: the offline speech model transcribes while the voice loop is paused; only a tool-less model sees the transcript.
+    val meetingStore: com.rishitgoklani.hermes_front_mobile.domain.meeting.MeetingStore = com.rishitgoklani.hermes_front_mobile.data.meeting.FileMeetingStore(File(app.filesDir, "meetings"))
+    val meetings: com.rishitgoklani.hermes_front_mobile.domain.meeting.MeetingRecorder = com.rishitgoklani.hermes_front_mobile.domain.meeting.MeetingRecorder(spotter, meetingStore,
+        com.rishitgoklani.hermes_front_mobile.data.live.GeminiTextModel({ liveSettings.settings.first().apiKey }),
+        object : com.rishitgoklani.hermes_front_mobile.domain.meeting.MicOwner {
+            private var resume = false
+            override suspend fun acquire() { resume = wake.enabled.value; if (resume) wake.stop(save = false); kotlinx.coroutines.delay(600) }
+            override fun release() { if (resume && !kill.isActive() && !safeMode.value) wake.start(save = false); resume = false }
+        }, scope, announce = { text -> tts.enqueue(text); notificationPoster.post("Meeting notes", text) })
 
     // Event routines, motion, ambient light
     val routines = FileRoutineRepository(File(app.filesDir, "routines.json"))
@@ -304,7 +314,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         Triple({ prefs.getBoolean("show_locked", false) }, { v: Boolean -> prefs.edit().putBoolean("show_locked", v).apply() }, { runCatching { app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }),
         macros, { runCapability }, { capabilitiesRef() }, onFaceSeen = { scope.launch { engine.onEvent(DeviceEvent.FaceSeen()) } }, avatar = avatar, pip = { pipRequest }, avatarCatalog = avatarCatalog, avatarInstaller = avatarInstaller,
         avatarLibraryTool = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.avatarLibraryCapability(avatarLibrary, avatarSlot, selectAvatar, cycleAvatar, removeAvatar),
-        notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState), video = camera, trimmer = trimmer, demonstration = demonstration, onTeach = { scope.launch { goHomeToTeach() } }, wrap = ::wrapCapability))
+        notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState) + com.rishitgoklani.hermes_front_mobile.domain.meeting.meetingCapability(meetings, meetingStore), video = camera, trimmer = trimmer, demonstration = demonstration, onTeach = { scope.launch { goHomeToTeach() } }, wrap = ::wrapCapability))
     private fun capabilitiesRef(): com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = capabilities
     val runCapability: RunCapability = RunCapability(capabilities)
 
@@ -314,7 +324,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     /** The wave button: starts listening right away (no wake phrase) and keeps listening until tapped again; a second tap stops it. */
     fun toggleLiveListening() {
         if (liveRun.active.value) { liveLoop.requestStop(); return }
-        if (kill.isActive()) return
+        if (kill.isActive() || meetings.recording) return
         liveStartedByTap = !wake.enabled.value          // when the always-listening loop was off, tapping must not leave it running afterwards
         if (!wake.enabled.value) wake.start(save = false)
         liveLoop.requestStart()

@@ -1,6 +1,38 @@
 {
 "tools": [
 {
+"description": "Take notes of a meeting: action=start (title) records and transcribes on the phone until stopped; stop writes the summary and action items; status, list, read (id, default latest) and delete (id, ask first). Only start it when the user asks, and tell them to let everyone know it is recording. While it records you cannot hear the user: they say 'stop recording' or tap Stop.",
+"inputSchema": {
+"type": "object",
+"properties": {
+"action": {
+"type": "string",
+"enum": [
+"start",
+"stop",
+"status",
+"list",
+"read",
+"delete"
+]
+},
+"title": {
+"type": "string"
+},
+"id": {
+"type": "string"
+},
+"confirm": {
+"type": "boolean"
+}
+},
+"required": [
+"action"
+]
+},
+"name": "meeting_notes"
+},
+{
 "description": "The phone's current local date, time, weekday, time zone and part of day. Call it for any question about now, today, tonight or how long until something; never guess the date or time. Say it the way a person would (\"a quarter to seven\").",
 "inputSchema": {
 "properties": {},

@@ -1,0 +1,85 @@
+[
+ {
+  "id": "meeting_notes.start",
+  "tool": "meeting_notes",
+  "turns": [
+   "Take notes of this meeting, call it design sync."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "meeting_notes",
+     "args": {
+      "action": {
+       "eq": "start"
+      },
+      "title": {
+       "matches": "design"
+      }
+     }
+    }
+   ],
+   "reply": {
+    "max_words": 45
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "meeting_notes.recap",
+  "tool": "meeting_notes",
+  "turns": [
+   "What did we decide in the last meeting?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "meeting_notes",
+     "args": {
+      "action": {
+       "oneof": [
+        "read",
+        "list"
+       ]
+      }
+     }
+    }
+   ],
+   "reply": {
+    "max_words": 60
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "meeting_notes.delete_asks",
+  "tool": "meeting_notes",
+  "turns": [
+   "Delete the design sync meeting notes.",
+   "Yes, delete them."
+  ],
+  "expect": {
+   "confirm_first": true,
+   "calls": [
+    {
+     "name": "meeting_notes",
+     "args": {
+      "action": {
+       "eq": "delete"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

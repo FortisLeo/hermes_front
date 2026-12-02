@@ -679,3 +679,7 @@ Features: 17 recipe, 1 recipe verified, 1 built (19 total)
 ## Teach by showing
 
 Drawer > Teach a task (or say "watch me, learn how I ..."): Deskbot goes to the home screen and turns your own taps and typing into a macro (open app, wait for the label, tap, type). Come back and tap Save, or say "stop". "Run my ... routine" replays it with `macro_play`. Passwords, PINs and codes are never recorded, and learning stops before anything that would pay. Needs the accessibility service; steps on unlabelled buttons cannot be learned and are reported.
+
+## Meeting notes
+
+Say "take notes of this meeting", or Drawer > Meetings > Start. Listening pauses, the offline speech model transcribes on the phone (no audio is saved), and a red bar shows the recording with Stop. Saying "stop recording" ends it too. The transcript is summarised into notes and action items by a plain Gemini call with no tools (needs the Gemini key; without it the transcript alone is saved), so nothing said in the room can act on the phone. Notes live in app storage, outside backups, and can be shared or deleted. Limits: the small offline model is rough with accents, several speakers and non-English speech; speakers are not told apart; recording stops after two hours. Tell everyone before recording.

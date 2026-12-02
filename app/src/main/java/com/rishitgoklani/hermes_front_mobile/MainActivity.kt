@@ -74,7 +74,7 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 /** Everything lives on the face. Chat, voice, debug and settings sit in a hidden drawer (swipe in from the left edge). */
-private enum class Section(val label: String) { Chat("Chat"), Voice("Voice"), Debug("Debug"), Settings("Settings"), Avatar("Avatars") }
+private enum class Section(val label: String) { Chat("Chat"), Voice("Voice"), Meetings("Meetings"), Debug("Debug"), Settings("Settings"), Avatar("Avatars") }
 
 class MainActivity : ComponentActivity() {
     private val container by lazy { (application as DeskbotApp).container }
@@ -248,6 +248,7 @@ class MainActivity : ComponentActivity() {
                             }
                             Box(Modifier.weight(1f)) {
                                 when (s) {
+                                    Section.Meetings -> com.rishitgoklani.hermes_front_mobile.ui.voice.MeetingsScreen(container.meetingStore.changes, container.meetings.status, { container.meetings.start(it) }, { text -> startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), "Share notes")) }, { id -> scope.launch { container.meetingStore.delete(id) } })
                                     Section.Chat -> { val st by chat.state.collectAsStateWithLifecycle(); ChatScreen(st, chat::send, onStop = chat::stop, onRetry = chat::retry) }
                                     Section.Voice -> VoiceScreen(voiceState, voice::talk, voice::cancel, Modifier, wakeOn,
                                         if (wakeOn && !container.modelStore.isReady()) "Downloading speech model (40 MB) on first use…" else if (wakeOn) "Listening: $wakeBot" else "", onWakeToggle = { container.wake.toggle() })
@@ -266,6 +267,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                com.rishitgoklani.hermes_front_mobile.ui.voice.MeetingChip(container.meetings.status, { scope.launch { container.meetings.stop() } }, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
                 com.rishitgoklani.hermes_front_mobile.ui.voice.TeachChip(container.demonstration.lesson, { container.demonstration.finish() }, container.demonstration::discard, Modifier.align(Alignment.TopCenter).padding(top = 112.dp))
                 com.rishitgoklani.hermes_front_mobile.ui.voice.HermesTaskChip(container.hermesTasks.tasks, container.hermesTasks::cancel, Modifier.align(Alignment.TopCenter).padding(top = 56.dp))
                 com.rishitgoklani.hermes_front_mobile.ui.face.CaptionOverlay(container.captions, container.captionsEnabled, Modifier.align(Alignment.BottomCenter).padding(bottom = 150.dp))
