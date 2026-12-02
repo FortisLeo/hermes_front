@@ -32,6 +32,10 @@ class AudioTrackLiveOutput(scope: CoroutineScope) : LiveAudioOut, MouthSource {
     private val queuedBytes = AtomicLong(0)
     @Volatile private var epoch = 0
     @Volatile private var track: AudioTrack? = null
+    /** Pitch wanted for the next utterance and the one the track was built for; a change rebuilds the track between utterances only. */
+    @Volatile private var wantedPitch = 1f
+    private var trackPitch = 1f
+    @Volatile private var pitchBroken = false
     private var writtenFrames = 0L
     private var baseHead = 0
 
@@ -43,6 +47,8 @@ class AudioTrackLiveOutput(scope: CoroutineScope) : LiveAudioOut, MouthSource {
         queue.trySend(pcm)
     }
 
+    override fun setPitch(pitch: Float) { wantedPitch = com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.LivePitchRange.clamp(pitch) }
+
     override fun flush() {
         epoch++
         while (true) { val b = queue.tryReceive().getOrNull() ?: break; queuedBytes.addAndGet(-b.size.toLong()) }
@@ -52,16 +58,25 @@ class AudioTrackLiveOutput(scope: CoroutineScope) : LiveAudioOut, MouthSource {
     }
 
     private fun ensureTrack(): AudioTrack {
+        // A new pitch takes effect between utterances: when the old track has finished sounding everything written to it, it is replaced.
+        track?.let { old -> if (!pitchBroken && wantedPitch != trackPitch && old.playbackHeadPosition - baseHead >= writtenFrames) { runCatching { old.stop() }; old.release(); track = null } }
         track?.let { return it }
         val min = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val pitch = if (pitchBroken) 1f else wantedPitch
         val t = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-            .setBufferSizeInBytes(maxOf(min, rate / 5)) // ~200 ms
+            // Low-latency (fast) tracks reject playback-rate changes, so a shifted voice uses the normal mode with a roomier buffer.
+            .setBufferSizeInBytes(if (pitch == 1f) maxOf(min, rate / 5) else maxOf(min, rate * 2 / 5)) // ~200 ms, ~400 ms when shifted
             .setTransferMode(AudioTrack.MODE_STREAM)
-            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+            .setPerformanceMode(if (pitch == 1f) AudioTrack.PERFORMANCE_MODE_LOW_LATENCY else AudioTrack.PERFORMANCE_MODE_NONE)
             .build()
-        t.play(); track = t; writtenFrames = 0; baseHead = 0
+        var applied = 1f
+        if (pitch != 1f) {
+            try { t.playbackParams = android.media.PlaybackParams().setSpeed(1f).setPitch(pitch); applied = pitch }
+            catch (e: Exception) { pitchBroken = true; android.util.Log.w("DeskbotLive", "voice pitch unsupported on this device, using the normal pitch: ${e.javaClass.simpleName}") }
+        }
+        t.play(); track = t; trackPitch = applied; writtenFrames = 0; baseHead = 0
         return t
     }
 
