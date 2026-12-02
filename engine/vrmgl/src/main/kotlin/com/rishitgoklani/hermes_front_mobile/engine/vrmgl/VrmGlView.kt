@@ -222,12 +222,16 @@ class VrmGlView(
     })
 
     init {
-        setEGLContextClientVersion(3); setEGLConfigChooser(8, 8, 8, 0, 24, 0)   // 24-bit depth: layered hair/cloth shells are millimetres apart and z-fight at 16 bits; preserveEGLContextOnPause = true
+        setEGLContextClientVersion(3)
+        // 24-bit depth: layered hair/cloth shells are millimetres apart and z-fight at 16 bits. A see-through window (the floating avatar)
+        // needs an alpha channel and a translucent surface composited above its window.
+        val bits = AlphaOutput.eglColorBits(config.transparent); setEGLConfigChooser(bits[0], bits[1], bits[2], bits[3], 24, 0)
+        if (config.transparent) { holder.setFormat(android.graphics.PixelFormat.TRANSLUCENT); setZOrderOnTop(true) }
         setRenderer(object : Renderer {
             override fun onSurfaceCreated(gl: GL10?, c: EGLConfig?) {
                 try {
                     val v = IntArray(1); GLES30.glGetIntegerv(GLES30.GL_MAX_VERTEX_UNIFORM_VECTORS, v, 0); uniformLimit = v[0]
-                    GLES30.glClearColor(BG_R, BG_G, BG_B, 1f); GLES30.glEnable(GLES30.GL_DEPTH_TEST)
+                    val clear = AlphaOutput.clearColor(config.transparent, BG_R, BG_G, BG_B); GLES30.glClearColor(clear[0], clear[1], clear[2], clear[3]); GLES30.glEnable(GLES30.GL_DEPTH_TEST)
                     faceFx = null; faceFxBroken = false; programs = null   // a new GL context starts without the old programs
                     if (glGeneration == 0) Log.i(LoadPerf.TAG, "startup glSurface=${LoadPerf.nowMs() - android.os.Process.getStartElapsedRealtime()}")
                     val gen = ++glGeneration; if (gen > 1) main.post { reloadAfterContextLoss() }
@@ -299,6 +303,16 @@ class VrmGlView(
             TrimAction.DROP_STAGED -> { stagedSuppressed = true; slots.dropStaged() }
             TrimAction.RELEASE_ALL -> if (paused) dropGlContext() else { stagedSuppressed = true; slots.dropStaged() }
         }
+    }
+
+    /**
+     * Give the GPU memory back now instead of [MemoryPolicy.backgroundDelayMs] after pausing: another view (the floating avatar) is
+     * about to show the model, and two copies must never be resident. Only acts while paused; the models come back from the caches on
+     * resume. Main thread. Returns whether anything was released.
+     */
+    fun releaseGpuNow(): Boolean {
+        if (!paused || released || releasedForMemory) return false
+        main.removeCallbacks(backgroundRelease); dropGlContext(); return true
     }
 
     /**
