@@ -51,4 +51,11 @@ class LiveSettingsViewModelTest {
         assertTrue(vm.state.value.settings.allTools)
         vm.onAllTools(false); assertFalse(repo.settings.first().allTools)
     }
+
+    @Test fun silenceGateAndCaptionsAreOnByDefaultAndPersistImmediately() = runBlocking {
+        val repo = FakeLiveSettings(LiveSettings()); val vm = LiveSettingsViewModel(repo)
+        assertTrue(vm.state.value.settings.silenceGate); assertTrue(vm.state.value.settings.captions)
+        vm.onSilenceGate(false); vm.onCaptions(false)
+        val s = repo.settings.first(); assertFalse(s.silenceGate); assertFalse(s.captions)
+    }
 }

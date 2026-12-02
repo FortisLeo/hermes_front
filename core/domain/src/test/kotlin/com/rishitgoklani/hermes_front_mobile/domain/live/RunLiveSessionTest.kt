@@ -357,3 +357,37 @@ class RunLiveSessionToolScopeTest {
         assertEquals(listOf(false), seen)
     }
 }
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RunLiveSessionSilenceGateTest {
+    private fun pcm(amp: Int) = ByteArray(1280).also { b -> for (i in 0 until 640) { val v = if (i % 2 == 0) amp else -amp; b[2 * i] = (v and 0xff).toByte(); b[2 * i + 1] = (v shr 8).toByte() } }
+    private fun rig(scope: TestScope, gate: Boolean): Pair<FakeLiveSession, FakeLiveAudioIn> {
+        val session = FakeLiveSession(); val mic = FakeLiveAudioIn(); val registry = CapabilityRegistry()
+        val run = RunLiveSession(session, mic, FakeLiveAudioOut(), LiveToolBridge(registry, RunCapability(registry), emptySet()), { LiveSettings(enabled = true, apiKey = "k", halfDuplex = false, silenceGate = gate) }, { "p" }, clock = { scope.testScheduler.currentTime })
+        scope.backgroundScope.launch { run(keepAlive = true).collect { } }; scope.testScheduler.runCurrent()
+        return session to mic
+    }
+
+    @Test fun quietAudioStopsBeingUploadedAndTheStreamEndIsSentOnce() = runTest {
+        val (session, mic) = rig(this, gate = true)
+        repeat(10) { mic.mic.emit(pcm(6000)); runCurrent() }
+        repeat(100) { mic.mic.emit(pcm(50)); runCurrent() }
+        assertEquals(1, session.streamEnds); assertTrue("far fewer chunks than the 110 captured: ${session.audio.size}", session.audio.size < 50)
+    }
+
+    @Test fun withTheGateOffEverythingIsUploaded() = runTest {
+        val (session, mic) = rig(this, gate = false)
+        repeat(10) { mic.mic.emit(pcm(6000)); runCurrent() }
+        repeat(100) { mic.mic.emit(pcm(50)); runCurrent() }
+        assertEquals(110, session.audio.size); assertEquals(0, session.streamEnds)
+    }
+
+    @Test fun speakingAgainResumesTheUploadWithThePreRoll() = runTest {
+        val (session, mic) = rig(this, gate = true)
+        repeat(10) { mic.mic.emit(pcm(6000)); runCurrent() }
+        repeat(100) { mic.mic.emit(pcm(50)); runCurrent() }
+        val before = session.audio.size
+        mic.mic.emit(pcm(6000)); runCurrent()
+        assertTrue("pre-roll is uploaded with the first loud chunk", session.audio.size - before >= 10)
+    }
+}

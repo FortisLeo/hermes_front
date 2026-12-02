@@ -67,6 +67,7 @@ class RunLiveSession(
         val declared = tools.declarations(s.allTools) + extraDecls()
         fun config(handle: String?) = LiveConfig(s.model, s.voice, prompt(s.allTools), declared, resumeHandle = handle, allowBargeIn = !s.halfDuplex)
         val state = Turn()
+        val gate = if (s.silenceGate) MicGate() else null
         val finished = CompletableDeferred<Unit>()
         var failure: Throwable? = null
         send(VoiceEvent.State(BotState.Thinking))
@@ -94,12 +95,12 @@ class RunLiveSession(
                                     if (clock() < silentUntil) { _micLevel.value = 0f; return@collect }
                                 }
                                 _micLevel.value = PcmLevel.mouthOpenness(PcmLevel.rms(chunk), MIC_GAIN)
-                                session.sendAudio(chunk)
+                                if (gate == null) session.sendAudio(chunk) else gate.feed(chunk).let { o -> o.send.forEach(session::sendAudio); if (o.streamEnd) session.audioStreamEnd() }
                             }
                             throw java.io.IOException("microphone stopped")
                         } catch (c: CancellationException) { throw c } catch (e: Exception) {
                             // The system or another app took the microphone for a moment: wait and open it again instead of ending the conversation.
-                            _micLevel.value = 0f
+                            _micLevel.value = 0f; gate?.reset()
                             if (++failures > MAX_MIC_RETRIES) throw java.io.IOException("microphone unavailable: ${e.message}")
                             note("Microphone interrupted, reconnecting…"); delay(400L * failures)
                         }
