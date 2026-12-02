@@ -1,13 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cloud backup (Android 6-11). Only the small "deskbot" preferences file (wake word on/off, lock-screen option) is backed up.
+  Everything else stays on the phone: the DataStore files hold the Hermes API key, the bridge token and the Gemini key
+  (settings, live_settings), and the avatar database, models and caches are large, rebuildable and tied to files that would not exist after a restore.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <include domain="sharedpref" path="deskbot.xml" />
 </full-backup-content>
