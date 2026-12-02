@@ -245,6 +245,9 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     private fun capabilitiesRef(): com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = capabilities
     val runCapability: RunCapability = RunCapability(capabilities)
 
+    /** A tap on the face or the wave while the bot talks: cut the speech now (Live keeps the conversation open; the Hermes voice just stops talking). */
+    fun interruptSpeech() { if (liveRun.active.value) liveRun.interrupt() else tts.stop() }
+
     /** The wave button: starts listening right away (no wake phrase) and keeps listening until tapped again; a second tap stops it. */
     fun toggleLiveListening() {
         if (liveRun.active.value) { liveLoop.requestStop(); return }

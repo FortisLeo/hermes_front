@@ -172,6 +172,7 @@ class MainActivity : ComponentActivity() {
 
         fun interact() {
             val away = System.currentTimeMillis() - lastInteraction.longValue
+            container.interruptSpeech()
             lastInteraction.longValue = System.currentTimeMillis(); wake(); container.face.react(Reaction.Giggle)
             Greetings.greeting(Calendar.getInstance().get(Calendar.HOUR_OF_DAY), away)?.let { container.speaker.enqueue(it) }
         }
@@ -267,6 +268,7 @@ class MainActivity : ComponentActivity() {
                 com.rishitgoklani.hermes_front_mobile.ui.voice.LiveWave(
                     available = waveDemo?.active ?: container.liveReady, active = waveDemo?.active ?: container.liveActivity.active,
                     mic = waveDemo?.mic ?: container.liveActivity.micLevel, notice = waveDemo?.notice ?: container.liveActivity.notice,
+                    speaking = waveDemo?.speaking ?: container.liveActivity.speaking, onInterrupt = { if (waveDemo == null) container.interruptSpeech() },
                     onToggle = { if (waveDemo == null) container.toggleLiveListening() },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 64.dp))
             }

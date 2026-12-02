@@ -57,6 +57,10 @@ class RunLiveSession(
     override val micLevel: kotlinx.coroutines.flow.StateFlow<Float> = _micLevel
     private val _notice = kotlinx.coroutines.flow.MutableStateFlow<LiveNotice?>(null)
     override val notice: kotlinx.coroutines.flow.StateFlow<LiveNotice?> = _notice
+    override val speaking: kotlinx.coroutines.flow.StateFlow<Boolean> get() = speaker.playing
+    /** Set by [interrupt]: the rest of the answer that is already on its way is dropped until the next turn starts. */
+    @Volatile private var dropAudio = false
+    override fun interrupt() { if (speaker.playing.value) { dropAudio = true; speaker.flush() } }
     private var noticeId = 0L
     private fun note(text: String) { _notice.value = LiveNotice(++noticeId, text) }
 
@@ -180,12 +184,14 @@ class RunLiveSession(
         }
         when (e) {
             is LiveEvent.InputText -> {
+                dropAudio = false
                 if (t.heard) { t.input.clear(); t.heard = false; t.firstOutputMs = -1; t.looked = false }
                 t.input.append(e.text); t.lastInputAt = clock(); t.activity = t.lastInputAt
                 send(VoiceEvent.Partial(t.input.toString().trim())); send(VoiceEvent.State(BotState.Listening))
             }
             is LiveEvent.OutputText -> { ensureHeard(); t.activity = clock(); t.entry?.let { log?.append(it, e.text) }; send(VoiceEvent.ReplyDelta(e.text)) }
             is LiveEvent.AudioOut -> {
+                if (dropAudio) return
                 ensureHeard(); t.activity = clock()
                 if (!t.speaking) {
                     t.speaking = true
@@ -198,9 +204,9 @@ class RunLiveSession(
             }
             is LiveEvent.ToolCall -> { ensureHeard(); send(VoiceEvent.State(BotState.Working)); e.calls.forEach { runCall(it, t, finished) } }
             is LiveEvent.ToolCancel -> e.ids.forEach { t.pendingCalls.remove(it)?.cancel() }
-            LiveEvent.Interrupted -> { t.entry?.let { log?.append(it, " [interrupted]"); log?.finish(it, ApiStatus.Ok) }; t.entry = null; speaker.flush(); t.speaking = false; t.heard = false; t.input.clear(); send(VoiceEvent.State(BotState.Listening)) }
+            LiveEvent.Interrupted -> { dropAudio = false; t.entry?.let { log?.append(it, " [interrupted]"); log?.finish(it, ApiStatus.Ok) }; t.entry = null; speaker.flush(); t.speaking = false; t.heard = false; t.input.clear(); send(VoiceEvent.State(BotState.Listening)) }
             LiveEvent.TurnComplete -> {
-                t.speaking = false; t.heard = false; t.input.clear(); t.activity = clock()
+                dropAudio = false; t.speaking = false; t.heard = false; t.input.clear(); t.activity = clock()
                 t.entry?.let { log?.finish(it, ApiStatus.Ok) }; t.entry = null
                 if (t.ending) { t.endReason = "goodbye"; finished.complete(Unit) } else send(VoiceEvent.State(BotState.Listening))
             }

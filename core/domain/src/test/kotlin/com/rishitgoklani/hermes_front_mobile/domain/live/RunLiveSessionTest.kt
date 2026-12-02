@@ -391,3 +391,34 @@ class RunLiveSessionSilenceGateTest {
         assertTrue("pre-roll is uploaded with the first loud chunk", session.audio.size - before >= 10)
     }
 }
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RunLiveSessionInterruptTest {
+    private fun rig(scope: TestScope): Triple<RunLiveSession, FakeLiveSession, FakeLiveAudioOut> {
+        val session = FakeLiveSession(); val speaker = FakeLiveAudioOut(); val registry = CapabilityRegistry()
+        val run = RunLiveSession(session, FakeLiveAudioIn(), speaker, LiveToolBridge(registry, RunCapability(registry), emptySet()), { LiveSettings(enabled = true, apiKey = "k") }, { "p" }, clock = { scope.testScheduler.currentTime })
+        scope.backgroundScope.launch { run(keepAlive = true).collect { } }; scope.testScheduler.runCurrent()
+        return Triple(run, session, speaker)
+    }
+
+    @Test fun interruptingCutsThePlaybackAndDropsTheRestOfThatAnswerButKeepsTheConversation() = runTest {
+        val (run, session, speaker) = rig(this)
+        session.emit(LiveEvent.InputText("tell me a story"), LiveEvent.AudioOut(byteArrayOf(1))); runCurrent(); speaker.setPlaying(true)
+        run.interrupt(); speaker.setPlaying(false)
+        assertEquals(1, speaker.flushes)
+        session.emit(LiveEvent.AudioOut(byteArrayOf(2))); runCurrent()
+        assertEquals("later audio of the cut answer is not played", 1, speaker.played.size)
+        session.emit(LiveEvent.TurnComplete, LiveEvent.InputText("thanks"), LiveEvent.AudioOut(byteArrayOf(3))); runCurrent()
+        assertEquals("the next answer plays again", 2, speaker.played.size); assertTrue(run.active.value)
+    }
+
+    @Test fun interruptingWhileSilentDoesNothing() = runTest {
+        val (run, _, speaker) = rig(this)
+        run.interrupt(); assertEquals(0, speaker.flushes)
+    }
+
+    @Test fun theWaveSaysWhatATapDoes() {
+        assertTrue("interrupt" in WaveModel.description(botSpeaking = true, userSpeaking = false))
+        assertEquals("Listening. Tap to stop.", WaveModel.description(false, false))
+    }
+}

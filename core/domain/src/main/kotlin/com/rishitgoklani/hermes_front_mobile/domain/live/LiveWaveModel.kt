@@ -11,6 +11,10 @@ interface LiveActivity {
     val notice: StateFlow<LiveNotice?>
     /** 0..1 loudness of the microphone while it is open to the model; 0 while it is muted. */
     val micLevel: StateFlow<Float>
+    /** True while the bot's voice is sounding (the wave turns a tap into "interrupt" then). */
+    val speaking: StateFlow<Boolean> get() = kotlinx.coroutines.flow.MutableStateFlow(false)
+    /** Cuts the bot's speech at once and keeps the conversation open (the microphone reopens). Does nothing when it is not speaking. */
+    fun interrupt() {}
 }
 
 /** What the wave shows: nothing, the user speaking, or a quiet microphone. Only the microphone is ever drawn, never the speaker. */
@@ -25,6 +29,13 @@ object WaveModel {
         !active -> WaveMode.Hidden
         mic >= SPEECH_THRESHOLD -> WaveMode.User
         else -> WaveMode.Idle
+    }
+
+    /** What a screen reader says about the pill: what is happening and what a tap does. */
+    fun description(botSpeaking: Boolean, userSpeaking: Boolean): String = when {
+        botSpeaking -> "Lucy is speaking. Tap to interrupt, long press to end the conversation."
+        userSpeaking -> "Listening, you are speaking. Tap to stop."
+        else -> "Listening. Tap to stop."
     }
 
     /** Appends [level] to a scrolling histogram of at most [max] bars (oldest drops), clamped to 0..1. */
