@@ -373,7 +373,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         val cfg = current
         val health = runCatching { http.newCall(Request.Builder().url(cfg.baseUrl.trimEnd('/') + "/health").build()).execute().use { it.body?.string().orEmpty() } }.getOrNull()
         val version = health?.let { Regex(""""version":\s*"([^"]+)"""").find(it)?.groupValues?.get(1) }.orEmpty()
-        val tail = runCatching { File(app.filesDir, "audit.log").readLines().takeLast(40).reversed() }.getOrDefault(emptyList())
+        val tail = runCatching { com.rishitgoklani.hermes_front_mobile.data.shell.TailLines.read(File(app.filesDir, "audit.log"), 40).reversed() }.getOrDefault(emptyList())
         DebugSnapshot(health != null, version, capabilities.list().size, tail, if (bridgeToken.isEmpty()) "bridge token not set" else "")
     } }
 

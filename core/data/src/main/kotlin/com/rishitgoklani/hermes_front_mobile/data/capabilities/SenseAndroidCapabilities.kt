@@ -96,7 +96,7 @@ fun ambientCapability(ambient: AmbientController) = Capability("ambient_mode", "
 fun auditLogCapability(file: File) = Capability("audit_log", "Tail of the tool-call audit log (tab-separated: time, tool, status, args). lines default 30, max 200.",
     """{"type":"object","properties":{"lines":{"type":"integer"},"tool":{"type":"string"}}}""") { a ->
     val n = (a.int("lines") ?: 30).coerceIn(1, 200); val tool = a.str("tool")
-    val lines = runCatching { file.readLines() }.getOrDefault(emptyList()).filter { tool == null || it.split('\t').getOrNull(1) == tool }.takeLast(n)
+    val lines = com.rishitgoklani.hermes_front_mobile.data.shell.TailLines.readRotated(file, if (tool == null) n else 2_000).filter { tool == null || it.split('\t').getOrNull(1) == tool }.takeLast(n)
     ActionResult.completed(if (lines.isEmpty()) "No entries" else lines.joinToString("\n"), buildJsonObject { put("count", lines.size) })
 }
 

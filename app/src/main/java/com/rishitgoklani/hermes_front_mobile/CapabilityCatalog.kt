@@ -199,6 +199,6 @@ internal fun healthInput(app: Application, kill: KillSwitch, audit: File): com.r
     val temp = i?.let { com.rishitgoklani.hermes_front_mobile.data.capabilities.BatteryMath.tempC(it.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0)) } ?: 0.0
     val st = android.os.StatFs(android.os.Environment.getDataDirectory().path); val free = (st.availableBytes * 100 / st.totalBytes).toInt()
     val cm = app.getSystemService(android.net.ConnectivityManager::class.java); val online = cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-    val failures = runCatching { audit.readLines().takeLast(100).count { it.split('\t').getOrNull(2) in setOf("failed", "denied") } }.getOrDefault(0)
+    val failures = runCatching { com.rishitgoklani.hermes_front_mobile.data.shell.TailLines.read(audit, 100).count { it.split('\t').getOrNull(2) in setOf("failed", "denied") } }.getOrDefault(0)
     return com.rishitgoklani.hermes_front_mobile.domain.system.HealthScore.Input(pct, charging, temp, free, online, failures, kill.isActive())
 }
