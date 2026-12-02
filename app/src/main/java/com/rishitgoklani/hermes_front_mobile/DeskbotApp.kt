@@ -274,7 +274,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         com.rishitgoklani.hermes_front_mobile.domain.appstate.LiveSettingsStateProvider(liveSettings),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.VoiceStyleStateProvider { currentVoice() },
         com.rishitgoklani.hermes_front_mobile.domain.hermes.TasksStateProvider(hermesTasks),
-        com.rishitgoklani.hermes_front_mobile.domain.appstate.PhoneStateProvider(rootAccess, { current }),
+        com.rishitgoklani.hermes_front_mobile.domain.appstate.PhoneStateProvider(rootAccess, { current }, { relayStatus.value.describe() }),
     ))
     /** Eval mode (debug builds only; the receiver that switches it on is declared in the debug manifest). Records and fakes tool calls while an eval run is on. */
     val evalMode = com.rishitgoklani.hermes_front_mobile.domain.eval.EvalMode()
@@ -438,6 +438,14 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
 
     private val bridgeProtocol = BridgeProtocol(capabilities, kill::isActive, apiLog, hermesTasks::noteCall, advertised::list) { bridgeToken }
     private val bridge = BridgeServer(bridgeProtocol)
+    // Remote Hermes: the phone dials out to the relay and serves the very same protocol (token, kill switch, deny lists and audit included).
+    val relayConnector: com.rishitgoklani.hermes_front_mobile.domain.remote.RelayConnector = com.rishitgoklani.hermes_front_mobile.data.remote.OkHttpRelayConnector()
+    val handleBridgeLine: suspend (String) -> String = bridgeProtocol::handle
+    private val reverseBridge = com.rishitgoklani.hermes_front_mobile.domain.remote.ReverseBridge(
+        kotlinx.coroutines.flow.combine(settings.remote, settings.bridgeToken) { r, t -> if (r.relayEnabled) com.rishitgoklani.hermes_front_mobile.domain.remote.RelayTarget(r.relayUrl, t, r.allowPrivateCleartext) else null },
+        relayConnector, handleBridgeLine, note = { event, detail -> audit.record("remote_bridge", detail, event) })
+    val relayStatus: StateFlow<com.rishitgoklani.hermes_front_mobile.domain.remote.LinkStatus> = reverseBridge.status
+    init { scope.launch { reverseBridge.run() } }
     fun startBridge() = runCatching { bridge.start() }.onFailure { android.util.Log.w("DeskbotBridge", "start failed: ${it.message}") }
     init { scope.launch { voiceFlow.collect { activePersona?.let { p -> applyTtsVoice(p) } } } }
     /** "Hear it" on the Avatars screen: a sample through Android TTS in [profile]'s voice, then the normal voice again. */
@@ -449,7 +457,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     private val http = OkHttpClient.Builder().callTimeout(4, TimeUnit.SECONDS).build()
     val debugSource = DebugSource { kotlinx.coroutines.withContext(Dispatchers.IO) {
         val cfg = current
-        val health = runCatching { http.newCall(Request.Builder().url(cfg.baseUrl.trimEnd('/') + "/health").build()).execute().use { it.body?.string().orEmpty() } }.getOrNull()
+        val health = runCatching { com.rishitgoklani.hermes_front_mobile.data.remote.SecureRoute.prepare(http, Request.Builder().url(cfg.baseUrl.trimEnd('/') + "/health").build(), cfg.allowPrivateCleartext).let { r -> r.client.newCall(r.request).execute().use { it.takeIf { res -> res.isSuccessful }?.body?.string() } } }.getOrNull()
         val version = health?.let { Regex(""""version":\s*"([^"]+)"""").find(it)?.groupValues?.get(1) }.orEmpty()
         val tail = runCatching { com.rishitgoklani.hermes_front_mobile.data.shell.TailLines.read(File(app.filesDir, "audit.log"), 40).reversed() }.getOrDefault(emptyList())
         DebugSnapshot(health != null, version, advertised.list().size, tail, if (bridgeToken.isEmpty()) "bridge token not set" else "")

@@ -1,0 +1,16 @@
+{
+ "note": "Shared by the Kotlin and Python relay tests. Test values only.",
+ "token": "fixture-token-not-a-secret-0000000",
+ "relayNonce": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+ "phoneNonce": "pppppppppppppppppppppppppppppppppppppppppppppppp",
+ "phoneProofLink": "cb0ad790e0f0e2c7da71a50930e0e63b52a006b1a21bfe7477b3dc8258ff5e4f",
+ "phoneProofProbe": "a63a2950ae64046ed0d86375bbac3289239db5ce4e0dc33793cb0b8fd6329192",
+ "relayProof": "2158629be6151f8c63d65d404446b612a66f7a9313aeda408d59536d8661ab81",
+ "pairing": {
+  "relay": "wss://relay.example.net/deskbot",
+  "hermes": "https://hermes.example.net",
+  "key": "fixture-api-key",
+  "token": "fixture-token-not-a-secret-0000000",
+  "encoded": "deskbot1:eyJoZXJtZXMiOiJodHRwczovL2hlcm1lcy5leGFtcGxlLm5ldCIsImtleSI6ImZpeHR1cmUtYXBpLWtleSIsInJlbGF5Ijoid3NzOi8vcmVsYXkuZXhhbXBsZS5uZXQvZGVza2JvdCIsInRva2VuIjoiZml4dHVyZS10b2tlbi1ub3QtYS1zZWNyZXQtMDAwMDAwMCJ9"
+ }
+}

@@ -11,4 +11,9 @@ data class HermesConfig(
     val baseUrl: String = "http://127.0.0.1:8642",
     val apiKey: String = "",
     val sessionId: String = "deskbot-main",
-)
+    /** The user's explicit yes to plain HTTP towards a private-network address. Loopback is always allowed, anything else needs TLS. */
+    val allowPrivateCleartext: Boolean = false,
+) {
+    /** Never prints the key. */
+    override fun toString() = "HermesConfig(baseUrl=$baseUrl, sessionId=$sessionId, allowPrivateCleartext=$allowPrivateCleartext)"
+}

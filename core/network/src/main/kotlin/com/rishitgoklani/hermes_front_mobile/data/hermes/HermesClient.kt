@@ -1,5 +1,6 @@
 package com.rishitgoklani.hermes_front_mobile.data.hermes
 
+import com.rishitgoklani.hermes_front_mobile.data.remote.SecureRoute
 import com.rishitgoklani.hermes_front_mobile.domain.HermesConfig
 import com.rishitgoklani.hermes_front_mobile.domain.HermesGateway
 import com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskGateway
@@ -49,7 +50,9 @@ class HermesClient(
             .post(body.toString().toRequestBody(JSON))
             .build()
         try {
-        http.newCall(request).execute().use { response ->
+        // Refuses cleartext to anything the transport rules do not allow, before the key leaves the app.
+        val route = SecureRoute.prepare(http, request, cfg.allowPrivateCleartext)
+        route.client.newCall(route.request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("Hermes HTTP ${response.code}")
             val source = response.body!!.source()
             while (true) {
