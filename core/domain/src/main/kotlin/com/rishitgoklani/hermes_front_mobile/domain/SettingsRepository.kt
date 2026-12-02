@@ -14,4 +14,7 @@ interface SettingsRepository {
     /** Read later by the avatar renderer. */
     val displayQuality: Flow<DisplayQuality>
     suspend fun setDisplayQuality(quality: DisplayQuality)
+    /** Show the avatar floating at the bottom right while the app is minimised (default on). */
+    val floatingAvatar: Flow<Boolean>
+    suspend fun setFloatingAvatar(on: Boolean)
 }

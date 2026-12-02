@@ -19,8 +19,11 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 
-/** Quality switches chosen per device. [compressTextures]: use the ETC2 texture cache when it exists (see [ModelCache]). */
-data class EngineConfig(val outlines: Boolean = true, val springs: Boolean = true, val rgb565: Boolean = true, val compressTextures: Boolean = true)
+/**
+ * Quality switches chosen per device. [compressTextures]: use the ETC2 texture cache when it exists (see [ModelCache]).
+ * [transparent]: draw for a see-through window (alpha channel, clear to nothing, correct alpha per pixel; see [AlphaOutput]).
+ */
+data class EngineConfig(val outlines: Boolean = true, val springs: Boolean = true, val rgb565: Boolean = true, val compressTextures: Boolean = true, val transparent: Boolean = false)
 
 /**
  * A model on the GPU plus its live rig, driver and physics. Create and release on the GL thread only.
@@ -216,6 +219,7 @@ internal class GlModel(val asset: VrmAsset, private val config: EngineConfig, sh
             if (tex(mat.baseImage) != 0) flags = flags or ShaderSources.FLAG_BASE_TEX
             if (tex(mat.shadeImage) != 0) flags = flags or ShaderSources.FLAG_SHADE_TEX
             if (tex(mat.emissiveImage) != 0) flags = flags or ShaderSources.FLAG_EMISSIVE_TEX
+            flags = AlphaOutput.flags(flags, item.pass, config.transparent)
             flags = ShaderSources.normalize(flags); itemFlags[idx] = flags
             itemProgram[idx] = programs.get(flags, p.skinned, programJoints)
         }
@@ -271,9 +275,14 @@ internal class GlModel(val asset: VrmAsset, private val config: EngineConfig, sh
     }
 
     private fun material(i: Int): GlMaterial = materials.getOrNull(i) ?: DEFAULT
+    private val blendFactors = AlphaOutput.blendFactors(config.transparent)
     private fun setBlend(on: Boolean) {
         val want = if (on) 1 else 0; if (want == blendState) return
-        if (on) { GLES30.glEnable(GLES30.GL_BLEND); GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA); GLES30.glDepthMask(false) } else { GLES30.glDisable(GLES30.GL_BLEND); GLES30.glDepthMask(true) }
+        if (on) {
+            GLES30.glEnable(GLES30.GL_BLEND)
+            if (config.transparent) blendFactors.let { GLES30.glBlendFuncSeparate(it[0], it[1], it[2], it[3]) } else GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+            GLES30.glDepthMask(false)
+        } else { GLES30.glDisable(GLES30.GL_BLEND); GLES30.glDepthMask(true) }
         blendState = want
     }
     private fun setCull(cull: Int) {

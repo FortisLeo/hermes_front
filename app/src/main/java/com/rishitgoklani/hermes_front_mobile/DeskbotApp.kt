@@ -324,8 +324,19 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
             }
         }
         scope.launch { face.state.collect { avatar.setFace(it.mood, it.moodIntensity, it.reaction, it.reactionIntensity); avatar.look(it.lookX, it.lookY) } }
-        scope.launch { tts.openness.collect { avatar.setMouth(it) } }
+        scope.launch { mouth.openness.collect { avatar.setMouth(it) } }   // TTS words and the Live voice's loudness both move the mouth
     }
+
+    // Floating avatar: while the app is minimised the 3D avatar sits bottom right over other apps (no background); see FloatingAvatarController.
+    val avatarSurfaces = com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarSurfaces()
+    private val floatingAvatar: FloatingAvatarController = FloatingAvatarController(
+        scope, { com.rishitgoklani.hermes_front_mobile.ui.avatar.FloatingAvatarWindow(app, avatarStartup, avatarLibraryDir, avatarDir, avatarSurfaces, avatar.state,
+            { if (prefs.contains("float_x")) com.rishitgoklani.hermes_front_mobile.domain.avatar.floating.BubblePos(prefs.getInt("float_x", 0), prefs.getInt("float_y", 0)) else null },
+            { p -> prefs.edit().putInt("float_x", p.x).putInt("float_y", p.y).apply() },
+            { runCatching { app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } },
+            { floatingAvatar.dismiss() }) },
+        uiContext, settings.floatingAvatar, { android.provider.Settings.canDrawOverlays(app) }, kill.active, safeMode, avatarSlot, avatarLibrary, { avatarFiles.modelPath(it) != null })
+    fun overlayAllowed(): Boolean = android.provider.Settings.canDrawOverlays(app)
     private var sensing = false
     fun startSensing() {
         if (safeMode.value || sensing) return; sensing = true

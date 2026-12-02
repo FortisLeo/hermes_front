@@ -41,6 +41,9 @@ fun SettingsScreen(
     onShowIntro: () -> Unit = {},
     live: LiveSettingsUiState? = null,
     liveActions: LiveSettingsActions = LiveSettingsActions(),
+    onFloatingAvatar: (Boolean) -> Unit = {},
+    /** False when the display-over-other-apps permission is missing: the switch then explains and the app opens the permission screen. */
+    overlayAllowed: Boolean = true,
 ) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         OutlinedTextField(state.baseUrl, onBaseUrl, Modifier.fillMaxWidth(), label = { Text("Hermes URL") })
@@ -59,6 +62,15 @@ fun SettingsScreen(
             DisplayQuality.entries.forEach { q ->
                 FilterChip(selected = state.displayQuality == q, onClick = { onDisplayQuality(q) }, label = { Text(q.label) }, modifier = Modifier.minTarget().semantics { role = Role.RadioButton })
             }
+        }
+
+        Text("Floating avatar", Modifier.padding(top = 24.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text("Floating avatar when minimised")
+                Text(if (overlayAllowed) "Your 3D avatar sits in the bottom right corner, over other apps, with no background. Drag it, tap it to open the app." else "Needs permission to display over other apps. Turning this on opens that permission screen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = state.floatingAvatar, onCheckedChange = onFloatingAvatar)
         }
 
         Text("Introduction", Modifier.padding(top = 24.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)

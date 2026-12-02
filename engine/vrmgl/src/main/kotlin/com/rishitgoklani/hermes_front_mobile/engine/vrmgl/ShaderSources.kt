@@ -3,6 +3,8 @@ package com.rishitgoklani.hermes_front_mobile.engine.vrmgl
 /** Feature flags that select a shader variant. A variant is compiled with #define lines, so the shader has no uniform branching. */
 internal object ShaderSources {
     const val FLAG_BASE_TEX = 1; const val FLAG_SHADE_TEX = 2; const val FLAG_EMISSIVE_TEX = 4; const val FLAG_UNLIT = 8; const val FLAG_MASK = 16; const val FLAG_OUTLINE = 32
+    /** See-through window only: a solid (opaque or alpha-tested) surface writes alpha 1 whatever its texture's alpha says (see [AlphaOutput]). */
+    const val FLAG_OPAQUE_OUT = 64
     private const val TEX_BITS = FLAG_BASE_TEX or FLAG_SHADE_TEX or FLAG_EMISSIVE_TEX
 
     /** Drops flags that cannot change the output so equivalent materials share one program (outlines only need the alpha texture). */
@@ -21,7 +23,7 @@ internal object ShaderSources {
 
     fun label(flags: Int, skinned: Boolean) = buildString {
         append(if (skinned) "skinned" else "static")
-        for ((bit, n) in listOf(FLAG_BASE_TEX to "base", FLAG_SHADE_TEX to "shade", FLAG_EMISSIVE_TEX to "emissive", FLAG_UNLIT to "unlit", FLAG_MASK to "mask", FLAG_OUTLINE to "outline"))
+        for ((bit, n) in listOf(FLAG_BASE_TEX to "base", FLAG_SHADE_TEX to "shade", FLAG_EMISSIVE_TEX to "emissive", FLAG_UNLIT to "unlit", FLAG_MASK to "mask", FLAG_OUTLINE to "outline", FLAG_OPAQUE_OUT to "opaque-out"))
             if (normalize(flags) and bit != 0) append('+').append(n)
     }
 
@@ -33,6 +35,7 @@ internal object ShaderSources {
         if (f and FLAG_UNLIT != 0) append("#define UNLIT\n")
         if (f and FLAG_MASK != 0) append("#define MASK\n")
         if (f and FLAG_OUTLINE != 0) append("#define OUTLINE\n")
+        if (f and FLAG_OPAQUE_OUT != 0) append("#define OPAQUE_OUT\n")
         if (f and TEX_BITS != 0) append("#define HAS_UV\n")
     }
 
@@ -149,7 +152,11 @@ internal object ShaderSources {
         #else
             col += uEmissive;
         #endif
+        #ifdef OPAQUE_OUT
+            o = vec4(col, 1.0);
+        #else
             o = vec4(col, base.a);
+        #endif
         #endif
         }
         """.trimIndent())

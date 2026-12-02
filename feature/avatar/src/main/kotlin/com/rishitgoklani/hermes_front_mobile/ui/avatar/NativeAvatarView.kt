@@ -41,6 +41,8 @@ fun AvatarView(
     effects: Set<Effect> = emptySet(), activity: String = "",
     /** Model prepared at app start (taken by the view instead of loading again) and where to keep posters of what is shown. */
     startup: AvatarStartup? = null, posters: AvatarPosters? = null,
+    /** Lets the floating avatar window take this view's GPU memory at once when the app is minimised. */
+    surfaces: AvatarSurfaces? = null,
 ) {
     val ev = rememberUpdatedState(events)
     var view by remember { mutableStateOf<VrmGlView?>(null) }
@@ -77,6 +79,11 @@ fun AvatarView(
         val w = view
         snapshots?.capture = { done -> if (w == null) done(null) else w.snapshot(256, done) }
         onDispose { snapshots?.capture = null }
+    }
+    DisposableEffect(view) {
+        val w = view
+        surfaces?.releaseMain = { w?.releaseGpuNow() ?: false }
+        onDispose { surfaces?.releaseMain = null }
     }
     val ctx = LocalContext.current
     // Memory pressure: Android asks apps to give memory back; the view drops the staged model, or everything when hidden.

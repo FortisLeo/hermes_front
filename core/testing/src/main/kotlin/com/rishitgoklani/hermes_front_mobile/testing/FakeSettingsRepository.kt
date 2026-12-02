@@ -20,4 +20,7 @@ class FakeSettingsRepository(initial: HermesConfig = HermesConfig()) : SettingsR
     private val quality = MutableStateFlow(DisplayQuality.Auto)
     override val displayQuality = quality
     override suspend fun setDisplayQuality(quality: DisplayQuality) { this.quality.value = quality }
+    private val floating = MutableStateFlow(true)
+    override val floatingAvatar = floating
+    override suspend fun setFloatingAvatar(on: Boolean) { floating.value = on }
 }
