@@ -50,6 +50,9 @@ class RunLiveSession(
     private val log: ApiLog? = null,
     /** What the app is doing right now, one short sentence per section (face, screen, safety...); every change is sent to the model, and the latest of each section is re-sent after a reconnect. */
     private val appState: Flow<com.rishitgoklani.hermes_front_mobile.domain.appstate.StateUpdate>? = null,
+    /** The voice of the face on screen (null = the Settings voice). Read when a conversation opens; [voiceChanges] reports a later avatar switch. */
+    private val voice: (suspend () -> com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceProfile?)? = null,
+    private val voiceChanges: Flow<com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceProfile?>? = null,
 ) : LiveActivity {
     private val _active = kotlinx.coroutines.flow.MutableStateFlow(false)
     override val active: kotlinx.coroutines.flow.StateFlow<Boolean> = _active
@@ -65,7 +68,10 @@ class RunLiveSession(
         val s = settings()
         require(s.ready) { "Gemini Live is not set up: add an API key in Settings" }
         val declared = tools.declarations(s.allTools) + extraDecls()
-        fun config(handle: String?) = LiveConfig(s.model, s.voice, prompt(s.allTools), declared, resumeHandle = handle, allowBargeIn = !s.halfDuplex)
+        // The base Gemini voice and the style are fixed for the conversation (a session cannot change them); the playback pitch follows the face live.
+        val profile = if (s.matchAvatarVoice) voice?.invoke() else null
+        speaker.setPitch(profile?.livePitch ?: 1f)
+        fun config(handle: String?) = LiveConfig(s.model, profile?.liveVoice ?: s.voice, prompt(s.allTools) + com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.LiveVoiceStyle.section(profile), declared, resumeHandle = handle, allowBargeIn = !s.halfDuplex)
         val state = Turn()
         val finished = CompletableDeferred<Unit>()
         var failure: Throwable? = null
@@ -83,6 +89,7 @@ class RunLiveSession(
                 send(VoiceEvent.State(BotState.Listening))
                 state.activity = clock()
                 appState?.let { src -> launch { src.collect { u -> state.appState[u.section] = u.text; session.sendContext(stateNote(u.section, u.text)) } } }
+                if (s.matchAvatarVoice) voiceChanges?.let { src -> launch { src.collect { p -> speaker.setPitch(p?.livePitch ?: 1f); session.sendContext(stateNote("voice", com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.LiveVoiceStyle.note(p))) } } }
                 val micJob = launch {
                     var silentUntil = 0L; var failures = 0
                     while (true) {
