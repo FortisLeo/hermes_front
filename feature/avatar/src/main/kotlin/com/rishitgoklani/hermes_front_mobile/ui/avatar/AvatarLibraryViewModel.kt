@@ -44,6 +44,8 @@ data class AvatarLibraryState(
     val messageKind: MessageKind = MessageKind.Info,
     /** False until the first read of the Room library, so the empty call-to-action does not flash while loading. */
     val libraryReady: Boolean = false,
+    /** Voice shown per installed avatar id (see AvatarVoiceResolver). */
+    val voices: Map<String, VoiceChoice> = emptyMap(),
 ) {
     /** The empty-library call-to-action (Upload / Catalog) is shown only once we know the library is empty and nothing is being imported. */
     val showEmptyLibrary: Boolean get() = libraryReady && installed.isEmpty() && installingId == null
@@ -54,17 +56,40 @@ data class AvatarLibraryState(
     val shown: List<CatalogAvatar> get() = OsaCatalog.search(avatars, query)
 }
 
+/** The voice an avatar has: [archetype] in effect, [chosen] = the user picked it (false = detected automatically). */
+data class VoiceChoice(val archetype: com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype, val chosen: Boolean)
+
 /** Browse the OpenSourceAvatars catalog and install a model, either from the catalog or from a picked file. */
 class AvatarLibraryViewModel(
     private val source: AvatarCatalogSource, private val installer: ModelInstaller, private val library: AvatarLibrary, private val active: ActiveSlotStore,
     private val select: SelectAvatar, private val remove: RemoveAvatar,
+    private val voices: com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.AvatarVoiceResolver? = null,
+    /** Plays a short sample of [VoiceProfile] on the phone's own speaker (Android TTS). */
+    private val preview: (com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceProfile, String) -> Unit = { _, _ -> },
 ) : ViewModel() {
     private val _state = MutableStateFlow(AvatarLibraryState())
     val state: StateFlow<AvatarLibraryState> = _state
     init {
-        viewModelScope.launch { library.entries().collect { list -> _state.update { it.copy(installed = list, libraryReady = true) } } }
+        viewModelScope.launch { library.entries().collect { list -> _state.update { it.copy(installed = list, libraryReady = true) }; refreshVoices(list.map { it.id }) } }
         viewModelScope.launch { active.slot().collect { slot -> _state.update { it.copy(activeSlot = slot) } } }
     }
+    private suspend fun refreshVoices(ids: List<String>) {
+        val r = voices ?: return
+        val map = ids.associateWith { id -> r.describe(id).let { (a, chosen) -> VoiceChoice(a, chosen) } }
+        _state.update { it.copy(voices = map) }
+    }
+
+    /** [archetype] null = automatic again. */
+    fun setVoice(id: String, archetype: com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype?) {
+        val r = voices ?: return
+        viewModelScope.launch { r.setOverride(id, archetype); refreshVoices(_state.value.installed.map { it.id }) }
+    }
+
+    fun previewVoice(id: String) {
+        val r = voices ?: return
+        viewModelScope.launch { r.profile(AvatarSlot.Model(id))?.let { preview(it, "Hi! This is how I sound.") } }
+    }
+
     private val thumbs = object : LinkedHashMap<String, ByteArray?>(64, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, ByteArray?>) = size > 80 }
 
     /** Loads the collection list (and the first collection) once; call again to retry after an error. */

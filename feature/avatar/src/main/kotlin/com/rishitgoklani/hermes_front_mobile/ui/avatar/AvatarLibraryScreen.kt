@@ -77,6 +77,8 @@ fun AvatarLibraryScreen(
     thumbnail: suspend (String) -> ByteArray?,
     modifier: Modifier = Modifier,
     onDismissMessage: () -> Unit = {},
+    onVoice: (String, com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype?) -> Unit = { _, _ -> },
+    onPreviewVoice: (String) -> Unit = {},
 ) {
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     var confirmRemove by remember { mutableStateOf<AvatarEntry?>(null) }
@@ -101,7 +103,7 @@ fun AvatarLibraryScreen(
             if (!state.libraryReady) Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(Modifier.semantics { contentDescription = "Loading your avatars" }) }
             else if (state.showEmptyLibrary) EmptyLibrary(onUpload, onCatalog = { tab = 1; onLoad() })
             else if (state.installed.isNotEmpty()) LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(state.installed, key = { it.id }) { e -> InstalledCard(e, active = state.activeSlot == AvatarSlot.Model(e.id), onUse = { if (e.status == AvatarStatus.BROKEN) onRetry(e.id) else onUse(AvatarSlot.Model(e.id)) }, onRemove = { confirmRemove = e }) }
+                items(state.installed, key = { it.id }) { e -> InstalledCard(e, active = state.activeSlot == AvatarSlot.Model(e.id), onUse = { if (e.status == AvatarStatus.BROKEN) onRetry(e.id) else onUse(AvatarSlot.Model(e.id)) }, onRemove = { confirmRemove = e }, voice = state.voices[e.id], onVoice = { a -> onVoice(e.id, a) }, onPreviewVoice = { onPreviewVoice(e.id) }) }
             }
         } else {
             LaunchedEffect(Unit) { onLoad() }
@@ -115,7 +117,7 @@ fun AvatarLibraryScreen(
 }
 
 @Composable
-private fun InstalledCard(e: AvatarEntry, active: Boolean, onUse: () -> Unit, onRemove: () -> Unit) {
+private fun InstalledCard(e: AvatarEntry, active: Boolean, onUse: () -> Unit, onRemove: () -> Unit, voice: VoiceChoice? = null, onVoice: (com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype?) -> Unit = {}, onPreviewVoice: () -> Unit = {}) {
     val thumb by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, e.thumbPath) {
         value = e.thumbPath?.let { p -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(p)?.asImageBitmap() }.getOrNull() } }
     }
@@ -127,9 +129,26 @@ private fun InstalledCard(e: AvatarEntry, active: Boolean, onUse: () -> Unit, on
         }
         Text(e.name, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1)
         Text(statusLine(e, active), style = MaterialTheme.typography.labelSmall, color = if (e.status == AvatarStatus.BROKEN) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
+        if (voice != null) VoicePicker(e.name, voice, onVoice, onPreviewVoice)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = onUse, Modifier.heightIn(min = 48.dp), enabled = !active, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (active) "Showing" else if (e.status == AvatarStatus.BROKEN) "Retry" else "Use") }
             TextButton(onClick = onRemove, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Remove ${e.name}" }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Remove", maxLines = 1) }
+        }
+    }
+}
+
+/** The avatar's voice: shows the archetype (and whether it was picked or detected) and opens a menu to pick another, return to Auto, or hear it. */
+@Composable
+private fun VoicePicker(name: String, voice: VoiceChoice, onVoice: (com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype?) -> Unit, onPreview: () -> Unit) {
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Voice of $name: ${voice.archetype.label}${if (voice.chosen) "" else ", automatic"}. Change" }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+            Text("Voice: ${voice.archetype.label}${if (voice.chosen) "" else " (auto)"}", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            androidx.compose.material3.DropdownMenuItem(text = { Text("Auto (detect)") }, onClick = { onVoice(null); open = false })
+            com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype.entries.forEach { a -> androidx.compose.material3.DropdownMenuItem(text = { Text(a.label) }, onClick = { onVoice(a); open = false }) }
+            androidx.compose.material3.DropdownMenuItem(text = { Text("Hear it") }, onClick = { onPreview(); open = false })
         }
     }
 }
