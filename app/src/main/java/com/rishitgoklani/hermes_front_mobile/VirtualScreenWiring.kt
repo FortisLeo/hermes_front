@@ -1,6 +1,14 @@
 package com.rishitgoklani.hermes_front_mobile
 
 import android.app.Application
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import com.rishitgoklani.hermes_front_mobile.domain.safety.KillSwitch
+import com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.CloseOnKillSwitch
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.KillSwitchGate
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.VScreenAppPolicy
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.VScreenSafety
 import com.rishitgoklani.hermes_front_mobile.data.vscreen.AccessibilityVirtualTree
 import com.rishitgoklani.hermes_front_mobile.data.vscreen.AndroidAppResolver
 import com.rishitgoklani.hermes_front_mobile.data.vscreen.SuHostLauncher
@@ -20,15 +28,22 @@ import com.rishitgoklani.hermes_front_mobile.domain.vscreen.VirtualTreeLadder
 import com.rishitgoklani.hermes_front_mobile.domain.vscreen.vscreenCapabilities
 
 /** Wiring for the agent's virtual screen: the root host behind the ports, one session, its tools. */
-class VirtualScreenWiring(app: Application, audit: AuditLog) {
+class VirtualScreenWiring(app: Application, scope: CoroutineScope, audit: AuditLog, kill: KillSwitch) {
     private val remote = RemoteVirtualScreen(SuHostLauncher({ app.applicationInfo.sourceDir }, VScreenHostMain::class.java.name))
-    val session = VirtualScreenSession(remote, remote, VirtualTreeLadder(listOf(AccessibilityVirtualTree(), remote)))
+    private val trees = VirtualTreeLadder(listOf(AccessibilityVirtualTree(), remote))
+    private val safety = VScreenSafety(VScreenAppPolicy(app.packageName))
+    val session = VirtualScreenSession(remote, remote, trees, listOf(KillSwitchGate(kill)))
+
+    init { scope.launch { CloseOnKillSwitch(session, kill).run() } }
+
+    /** The element tree of the virtual screen, or null; eval mode checks payments against it. */
+    suspend fun tree(): UiNode? = session.current().display?.let { runCatching { session.readTree(it) }.getOrNull() }
 
     val capabilities: List<Capability> = vscreenCapabilities(
         VirtualScreenUseCases(
-            OpenVirtualScreen(session, AndroidAppResolver(app), LaunchOnVirtualScreen(remote)),
-            ObserveVirtualScreen(session),
-            ActOnVirtualScreen(session),
+            OpenVirtualScreen(session, AndroidAppResolver(app), LaunchOnVirtualScreen(remote), safety),
+            ObserveVirtualScreen(session, safety),
+            ActOnVirtualScreen(session, safety),
             CloseVirtualScreen(session),
             VirtualScreenStatus(session),
         ),

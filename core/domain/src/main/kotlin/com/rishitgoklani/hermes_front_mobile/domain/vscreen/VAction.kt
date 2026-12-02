@@ -2,7 +2,10 @@ package com.rishitgoklani.hermes_front_mobile.domain.vscreen
 
 import com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.SwipePlanner
 import com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.parseDirection
+import com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentGuard
+import com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode
 import com.rishitgoklani.hermes_front_mobile.domain.ui.UiQuery
+import com.rishitgoklani.hermes_front_mobile.domain.ui.UiTree
 import kotlinx.serialization.json.JsonObject
 
 /** Where a tap goes: an element described by its text, or a point on the virtual screen. */
@@ -17,6 +20,24 @@ sealed interface VAction {
     data class Swipe(val x1: Int, val y1: Int, val x2: Int, val y2: Int) : VAction
     data class Type(val value: String) : VAction
     data class Press(val key: VKey) : VAction
+}
+
+/** An action with the element it will land on, on the screen as it is now. */
+data class PlannedAction(val action: VAction, val screen: UiNode?, val element: UiNode?, val x: Int = 0, val y: Int = 0)
+
+/** Finds on [PlannedAction.screen] what an action will touch. Throws [VScreenException] when the named element is not there. */
+object VActionPlanner {
+    fun plan(action: VAction, screen: UiNode?): PlannedAction = when (action) {
+        is VAction.Tap -> when (val target = action.target) {
+            is VTarget.Element -> {
+                val hit = screen?.let { UiTree.find(it, target.query).getOrNull(target.query.index) } ?: throw VScreenException("Nothing on the virtual screen matches that.")
+                PlannedAction(action, screen, hit, hit.centerX, hit.centerY)
+            }
+            is VTarget.Point -> PlannedAction(action, screen, PaymentGuard.nodeAt(screen, target.x, target.y), target.x, target.y)
+        }
+        is VAction.Swipe -> PlannedAction(action, screen, PaymentGuard.nodeAt(screen, action.x1, action.y1), action.x1, action.y1)
+        else -> PlannedAction(action, screen, screen?.let { UiTree.flatten(it).firstOrNull { n -> n.focused && n.editable } })
+    }
 }
 
 /** Tool arguments -> [VAction]. Throws [VScreenException] with a sentence saying what is missing. */

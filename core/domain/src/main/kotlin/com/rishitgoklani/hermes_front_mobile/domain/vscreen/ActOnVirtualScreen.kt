@@ -3,19 +3,17 @@ package com.rishitgoklani.hermes_front_mobile.domain.vscreen
 import com.rishitgoklani.hermes_front_mobile.domain.bridge.ActionResult
 import com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentGuard
 import com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode
-import com.rishitgoklani.hermes_front_mobile.domain.ui.UiTree
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 
-/** An action with the element it will land on, on the screen as it is now. */
-data class PlannedAction(val action: VAction, val screen: UiNode?, val element: UiNode?, val x: Int = 0, val y: Int = 0)
-
 /**
  * One tap, swipe, text or key on the virtual screen. The action must name the latest observation, and it is checked against the screen
- * as it is now: if another app is there, or the thing under the finger changed, nothing is done. The reply carries a fresh observation.
+ * as it is now: if another app is there, or the thing under the finger changed, nothing is done. [VScreenSafety] has the last word
+ * (payments, secrets, apps that are off limits, unreadable screens). The reply carries a fresh observation.
  */
 class ActOnVirtualScreen(
     private val session: VirtualScreenSession,
+    private val safety: VScreenSafety,
     private val settleMs: Long = 700,
 ) {
     suspend operator fun invoke(args: JsonObject): ActionResult = session.agent { fence ->
@@ -26,27 +24,22 @@ class ActOnVirtualScreen(
         val now = session.readTree(display)
         if (seen.tree != null && now?.pkg != seen.packageName) throw VScreenException(VirtualScreenSession.STALE)
         val planned = plan(action, seen.tree, now)
+        safety.actionRefusal(planned, args.flag("confirm"))?.let { throw VScreenRefused(it) }
         fence.check()
         if (!perform(planned)) throw VScreenException("The virtual screen did not take that ${verb(action)}.")
         delay(settleMs)
-        val (text, data) = VirtualScreenSession.describe(session.look(display), display)
+        val after = session.look(display)
+        safety.readRefusal(after.tree)?.let { throw VScreenRefused(VirtualScreenSession.denied("${done(planned)} $it")) }
+        val (text, data) = VirtualScreenSession.describe(after, display)
         ActionResult.completed("${done(planned)}\n$text", data)
     }
 
-    private fun plan(action: VAction, seen: UiNode?, now: UiNode?): PlannedAction = when (action) {
-        is VAction.Tap -> when (val target = action.target) {
-            is VTarget.Element -> {
-                val hit = now?.let { UiTree.find(it, target.query).getOrNull(target.query.index) } ?: throw VScreenException("Nothing on the virtual screen matches that.")
-                PlannedAction(action, now, hit, hit.centerX, hit.centerY)
-            }
-            is VTarget.Point -> {
-                val under = PaymentGuard.nodeAt(now, target.x, target.y)
-                if (under?.label != PaymentGuard.nodeAt(seen, target.x, target.y)?.label) throw VScreenException(VirtualScreenSession.STALE)
-                PlannedAction(action, now, under, target.x, target.y)
-            }
-        }
-        is VAction.Swipe -> PlannedAction(action, now, PaymentGuard.nodeAt(now, action.x1, action.y1), action.x1, action.y1)
-        else -> PlannedAction(action, now, now?.let { UiTree.flatten(it).firstOrNull { n -> n.focused } })
+    /** The plan on the screen as it is now; a point whose content changed since the look is stale. */
+    private fun plan(action: VAction, seen: UiNode?, now: UiNode?): PlannedAction {
+        val planned = VActionPlanner.plan(action, now)
+        val target = (action as? VAction.Tap)?.target as? VTarget.Point
+        if (target != null && planned.element?.label != PaymentGuard.nodeAt(seen, target.x, target.y)?.label) throw VScreenException(VirtualScreenSession.STALE)
+        return planned
     }
 
     private suspend fun perform(p: PlannedAction): Boolean = when (val a = p.action) {

@@ -3056,7 +3056,7 @@
 "name": "vscreen_observe"
 },
 {
-"description": "Do one thing on your virtual screen. action: tap or long_press (text, desc, id, or x and y), swipe (direction, or x,y,x2,y2), type (value goes into the focused field; tap it first) or key (key: back, enter, delete, tab, escape, up, down, left, right). Pass the observation_id from the latest reply; the reply gives the next one. Never tap Pay, Place order or Buy now without asking the user and getting a yes; UPI PINs and OTPs are the user's alone. Needs a rooted phone.",
+"description": "Do one thing on your virtual screen. action: tap or long_press (text, desc, id, or x and y), swipe (direction, or x,y,x2,y2), type (value goes into the focused field; tap it first) or key (key: back, enter, delete, tab, escape, up, down, left, right). Pass the observation_id from the latest reply; the reply gives the next one. Never tap Pay, Place order or Buy now: ask first, and only after a yes repeat the call with confirm=true. UPI PINs and OTPs are the user's alone. Needs a rooted phone.",
 "inputSchema": {
 "type": "object",
 "properties": {
@@ -3112,6 +3112,10 @@
 "value": {
 "type": "string",
 "description": "Text to type"
+},
+"confirm": {
+"type": "boolean",
+"description": "Only after the user said yes to a payment"
 },
 "key": {
 "type": "string",

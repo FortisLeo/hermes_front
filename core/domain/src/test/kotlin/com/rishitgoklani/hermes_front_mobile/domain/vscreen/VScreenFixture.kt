@@ -22,13 +22,15 @@ fun settingsScreen(vararg extra: UiNode) = UiNode(pkg = "com.android.settings", 
 ) + extra)
 
 /** The virtual screen use cases over a fake phone. */
-class VScreenFixture(gates: List<AgentGate> = emptyList(), screen: UiNode? = settingsScreen()) {
+class VScreenFixture(gates: List<AgentGate> = emptyList(), screen: UiNode? = settingsScreen(), vararg apps: AppTarget) {
     val phone = FakeVirtualScreen(screen)
     val audit = FakeAuditLog()
+    var now = 1_000L
+    val safety = VScreenSafety(VScreenAppPolicy("com.deskbot"), PaymentHold({ now }))
     val session = VirtualScreenSession(phone, phone, phone, gates)
-    val open = OpenVirtualScreen(session, FakeAppResolver(), LaunchOnVirtualScreen(phone))
-    val observe = ObserveVirtualScreen(session)
-    val act = ActOnVirtualScreen(session)
+    val open = OpenVirtualScreen(session, FakeAppResolver(*apps), LaunchOnVirtualScreen(phone), safety)
+    val observe = ObserveVirtualScreen(session, safety)
+    val act = ActOnVirtualScreen(session, safety)
     val close = CloseVirtualScreen(session)
     val status = VirtualScreenStatus(session)
     val tools = vscreenCapabilities(VirtualScreenUseCases(open, observe, act, close, status), audit).associateBy { it.name }

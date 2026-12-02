@@ -15,6 +15,10 @@ class DenyList(private val patterns: List<Pair<String, Regex>> = DEFAULTS) {
             "block device write" to Regex(""">\s*/dev/(block|sd|mmcblk|nvme)"""),
             "partition tool" to Regex("""\b(parted|fdisk|sgdisk|blkdiscard)\b"""),
             "bootloader" to Regex("""\b(flash_image|bootctl|reboot\s+(bootloader|fastboot|recovery))\b"""),
+            // The virtual screen has its own tools with the payment stop and takeover; shell input aimed at a display would step around them.
+            "input aimed at a display" to Regex("""\binput\b[^;&|\n]*\s(-d|--display)(\s|=)"""),
+            "start on another display" to Regex("""\bam\s+(start|start-activity)\b[^;&|\n]*\s--display(\s+|=)0*[1-9]"""),
+            "moving apps between displays" to Regex("""\bam\s+display\s+move-stack\b"""),
             "factory reset" to Regex("""(wipe\s+data|--wipe_data|recovery\s+--wipe|cmd\s+recovery\s+wipe)"""),
         )
     }

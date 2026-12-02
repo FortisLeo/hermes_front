@@ -312,12 +312,14 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     private fun wrapCapability(c: com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability): com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability {
         val screen: suspend () -> com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode? = { runCatching { uiForChecks.tree() }.getOrNull() }
         val guarded = if (c.name in paymentTools) c.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentConfirmExecutor(c.name, c.executor, screen)) else c
-        val wrapped = if (BuildConfig.DEBUG) evalMode.wrap(guarded) { tool, a -> if (tool in paymentTools) com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentGuard.target(tool, a, screen) else null } else guarded
+        // vscreen_act has its own payment stop inside; eval mode checks it too, against the virtual screen rather than the user's.
+        val checked: suspend () -> com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode? = if (c.name == "vscreen_act") ({ virtualScreen.tree() }) else screen
+        val wrapped = if (BuildConfig.DEBUG) evalMode.wrap(guarded) { tool, a -> if (tool in paymentTools || tool == "vscreen_act") com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentGuard.target(tool, a, checked) else null } else guarded
         // Outermost: a model cannot send a text in the same breath as the request, whatever it puts in confirm.
         return if (c.name == "sms_send") wrapped.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.messaging.SmsConfirmGate(wrapped.executor)) else wrapped
     }
     /** The agent's own screen (needs root). */
-    val virtualScreen = VirtualScreenWiring(app, audit)
+    val virtualScreen = VirtualScreenWiring(app, scope, audit, kill)
     val capabilities: com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = CapabilityCatalog.build(CatalogDeps(
         rootAccess, { uiContext.visible.value || android.provider.Settings.canDrawOverlays(app) }, app, tts, scope, audit, File(app.filesDir, "audit.log"), face, personas, quickActions, ::applyPersona, wake, modelStore::isReady, camera,
         AndroidFaceCounter(), kill, routines, ambient, selfChecks, a2ui,
