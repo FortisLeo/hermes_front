@@ -21,7 +21,7 @@ interface KeywordSpotter {
     fun listen(keywords: List<String>): Flow<String>
 }
 
-data class VoiceLoopConfig(val wakePhrases: List<String> = listOf("hey bot"), val stopPhrases: List<String> = listOf("stop", "be quiet"), val restartDelayMs: Long = 500, val maxFailureBackoffMs: Long = 30_000, val killPhrases: List<String> = listOf("emergency stop", "kill switch"))
+data class VoiceLoopConfig(val wakePhrases: List<String> = WakePhrases.DEFAULT, val stopPhrases: List<String> = listOf("stop", "be quiet"), val restartDelayMs: Long = 500, val maxFailureBackoffMs: Long = 30_000, val killPhrases: List<String> = listOf("emergency stop", "kill switch"))
 
 /**
  * Always-listening voice loop: wake phrase -> one voice turn -> back to waiting.

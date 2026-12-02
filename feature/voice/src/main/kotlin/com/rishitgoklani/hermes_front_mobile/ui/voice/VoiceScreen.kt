@@ -36,7 +36,7 @@ fun VoiceScreen(
         if (state.timing.isNotEmpty()) Text(state.timing, style = MaterialTheme.typography.bodySmall)
         state.error?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, color = MaterialTheme.colorScheme.error) }
         androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            androidx.compose.material3.Switch(wakeEnabled, onWakeToggle, Modifier.semantics { contentDescription = "Always listening for the wake word"; stateDescription = if (wakeEnabled) "on" else "off" }); Text("Always listening (\"hey bot\")")
+            androidx.compose.material3.Switch(wakeEnabled, onWakeToggle, Modifier.semantics { contentDescription = "Always listening for the wake word"; stateDescription = if (wakeEnabled) "on" else "off" }); Text("Always listening (\"hey Lucy\" or \"hey bot\")")
         }
         if (wakeStatus.isNotBlank()) Text(wakeStatus, style = MaterialTheme.typography.bodySmall)
         Button(onClick = onTalk, Modifier.heightIn(min = 48.dp)) { Text("Talk") }

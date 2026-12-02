@@ -13,3 +13,12 @@ class KeywordMatcherTest {
     @Test fun extractsTextOrPartial() { assertEquals("hey bot", KeywordMatcher.textOf("""{"text":"hey bot"}""")); assertEquals("hey", KeywordMatcher.textOf("""{"partial":"hey"}""")); assertEquals("", KeywordMatcher.textOf("not json")) }
     @Test fun grammarIncludesUnknownAndEscapes() { assertEquals("""["hey bot","stop","[unk]"]""", KeywordMatcher.grammar(k)); assertEquals("""["ab","[unk]"]""", KeywordMatcher.grammar(listOf("a\"b"))) }
 }
+
+class LucyWakeWordTest {
+    private val k = com.rishitgoklani.hermes_front_mobile.domain.voice.WakePhrases.DEFAULT
+    @org.junit.Test fun heyLucyAndHeyBotBothWake() {
+        org.junit.Assert.assertEquals("hey lucy", KeywordMatcher.match("okay hey lucy are you there", k))
+        org.junit.Assert.assertEquals("hey bot", KeywordMatcher.match("hey bot", k))
+    }
+    @org.junit.Test fun grammarListsBothPhrasesPlusUnknown() = org.junit.Assert.assertEquals("""["hey lucy","hey bot","[unk]"]""", KeywordMatcher.grammar(k))
+}

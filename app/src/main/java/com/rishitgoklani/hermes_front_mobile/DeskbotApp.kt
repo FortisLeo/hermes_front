@@ -148,7 +148,8 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     val modelStore = ModelStore(File(app.filesDir, "vosk"), ModelDownloader.SMALL_EN_SHA256, { to -> ModelDownloader.download(ModelDownloader.SMALL_EN_URL, to) })
     private val camera = CameraXCameraPort(app)
     val runVoiceTurn = RunVoiceTurn(AndroidSpeechToText(app), hermes, tts, camera, { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }, audit = audit)
-    private val loop = ConversationLoop(VoskKeywordSpotter(modelStore), runVoiceTurn, tts, VoiceLoopConfig(),
+    private val voiceConfig = VoiceLoopConfig(wakePhrases = com.rishitgoklani.hermes_front_mobile.domain.voice.WakePhrases.parse(prefs.getString("wake_phrases", null)))
+    private val loop = ConversationLoop(VoskKeywordSpotter(modelStore), runVoiceTurn, tts, voiceConfig,
         onWake = { face.react(com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Glance) }, onKill = { kill.trigger("voice: $it") })
     private val skillSource = com.rishitgoklani.hermes_front_mobile.data.live.AssetSkillSource(app.assets)
     private val liveRun: com.rishitgoklani.hermes_front_mobile.domain.live.RunLiveSession by lazy {
@@ -168,7 +169,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     /** True when Gemini Live is switched on and has a key: the wave becomes a tap-to-talk button. */
     val liveReady: StateFlow<Boolean> = liveSettings.settings.map { it.ready }.stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, false)
     private var liveStartedByTap = false
-    private val liveLoop = com.rishitgoklani.hermes_front_mobile.domain.voice.LiveConversationLoop(VoskKeywordSpotter(modelStore), { liveRun }, VoiceLoopConfig(),
+    private val liveLoop = com.rishitgoklani.hermes_front_mobile.domain.voice.LiveConversationLoop(VoskKeywordSpotter(modelStore), { liveRun }, voiceConfig,
         onWake = { face.react(com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Glance) }, onKill = { kill.trigger("voice: $it") },
         onError = { android.util.Log.w("DeskbotLive", "session failed: ${it.message}") })
     val wake: WakeController = WakeController(

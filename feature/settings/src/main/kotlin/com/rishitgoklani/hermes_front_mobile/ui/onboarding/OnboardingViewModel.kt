@@ -15,7 +15,7 @@ enum class OnboardingStep { Welcome, Permissions, Connection }
 
 /** The permissions already declared in the manifest, grouped the way a person thinks about them. */
 enum class PermissionGroup(val title: String, val why: String) {
-    Microphone("Microphone", "So Deskbot can hear you: push-to-talk, the \"hey bot\" wake word and the voice conversation."),
+    Microphone("Microphone", "So Deskbot can hear you: push-to-talk, the \"hey Lucy\" wake word and the voice conversation."),
     Camera("Camera", "So Deskbot can see: noticing that someone is at the desk and looking at what you show it. Frames are not stored."),
     Notifications("Notifications", "So Deskbot can show its status while it runs in the background and tell you when it needs attention."),
 }

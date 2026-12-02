@@ -56,7 +56,7 @@ For start-at-boot, install the Termux:Boot app, open it once, and place `scripts
 - The face fills the screen; the status bar and navigation bar are hidden.
 - Swipe from the left edge for the hidden menu: Chat, Voice, Debug, Settings, Avatar, and the Always-listen toggle.
 - Debug shows the Hermes link, bridge tool count and the recent tool-call audit log.
-- Say "Hey bot" (the wake word model downloads once, checksum-pinned). The stop phrases "stop" (cancel the turn) and "emergency stop" / "kill switch" (kill switch) always work.
+- Say "Hey Lucy" or "Hey bot" (the wake word model downloads once, checksum-pinned). The stop phrases "stop" (cancel the turn) and "emergency stop" / "kill switch" (kill switch) always work.
 - Ask Hermes to do something: "show my battery on screen", "set a 5 minute timer", "wave hello".
 - Verify everything: `python3 scripts/verify_recipes.py` (read-only phone commands) and `python3 scripts/verify_hermes.py` (real agent tasks).
 
