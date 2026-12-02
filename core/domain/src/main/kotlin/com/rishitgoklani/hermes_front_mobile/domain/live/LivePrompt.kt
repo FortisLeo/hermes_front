@@ -31,6 +31,8 @@ object LivePrompt {
     private const val HERMES_ON_PHONE = "A separate agent called Hermes (running in Termux on the same phone) is the user's other assistant for long tasks; the app can talk to it, but in this conversation you are the one answering."
     private const val SHELL_GROUP = "- Power tools: shell (a root shell on the phone; use it carefully and only when no dedicated tool fits), audit_log, device_logs."
     private const val SHELL_RULE = "; shell only when no dedicated tool fits."
+    private const val VSCREEN_GROUP = "- Your own virtual screen: vscreen_open, vscreen_observe, vscreen_act, vscreen_close, vscreen_status. A second screen only you use: you open an app there and work it while the user keeps using their phone, and they watch it in a small window."
+    private const val VSCREEN_RULE = "- Use your virtual screen when the user asks you to do something in the background, on your own screen, or without taking over theirs; to show them something use app_open and the ui_ tools. Every vscreen_act names the observation_id of the latest reply. If the user took over that screen or pressed Stop, leave it alone and say so. Paying there needs their yes like anywhere else, and PINs and codes are theirs to type."
     private const val HERMES_INTRO = "Hermes is the other agent on this phone:"
     private const val HERMES_LIMIT = "When the user needs those, hand the job to Hermes with hermes_task rather than pretending."
 
@@ -41,9 +43,9 @@ object LivePrompt {
         HermesPlace.NotSetUp -> WHAT_IS_THIS_APP.replace(HERMES_ON_PHONE, "No other agent is connected: you are the only assistant here.")
     }
 
-    private fun tools(rooted: Boolean) = if (rooted) TOOLS else TOOLS.replace(SHELL_GROUP, "- Diagnostics: audit_log, device_logs.")
+    private fun tools(rooted: Boolean) = if (rooted) TOOLS else TOOLS.replace(SHELL_GROUP, "- Diagnostics: audit_log, device_logs.").replace("\n$VSCREEN_GROUP", "")
 
-    private fun toolRules(rooted: Boolean) = if (rooted) TOOL_RULES else TOOL_RULES.replace(SHELL_RULE, ".").replace("running a shell command, ", "")
+    private fun toolRules(rooted: Boolean) = if (rooted) "$TOOL_RULES\n$VSCREEN_RULE" else TOOL_RULES.replace(SHELL_RULE, ".").replace("running a shell command, ", "")
 
     private fun limits(hermes: HermesPlace) = if (hermes == HermesPlace.NotSetUp) LIMITS.replace(HERMES_LIMIT, "Say that Hermes is not connected rather than pretending.") else LIMITS
 
@@ -59,7 +61,7 @@ No Hermes agent is set up, so do not call hermes_task. Do what you can yourself 
 Payment is always a hard stop: nobody pays, taps Pay, Place order or Buy now, or enters a UPI PIN or OTP without the user's explicit yes in this conversation, and otp_latest is never used to finish a payment."""
 
     private fun notRooted() = buildString {
-        append("THIS PHONE IS NOT ROOTED\nThere is no shell and nothing runs as root; never claim otherwise. Controlling other apps, reading notifications and drawing over apps only work after the user allows them under Phone setup in the app; if a tool says a permission is missing, tell the user that. These tools do less here:")
+        append("THIS PHONE IS NOT ROOTED\nThere is no shell, no virtual screen of your own and nothing runs as root; never claim otherwise. Controlling other apps, reading notifications and drawing over apps only work after the user allows them under Phone setup in the app; if a tool says a permission is missing, tell the user that. These tools do less here:")
         ToolRootNeeds.FALLBACK.forEach { (tool, note) -> append("\n- ").append(tool).append(": ").append(note) }
     }
 
@@ -107,6 +109,7 @@ You act on the phone by calling tools, then say briefly what you did. Use them w
 - Avatars: avatar_library, avatar_catalog (browse free models), avatar_download, avatar_import, avatar_import_clip, avatar_clip, avatar_mode, avatar_pose, avatar_animate, avatar_bones.
 - Persona and settings of the bot itself: persona_list, persona_set, persona_save, persona_delete, quick_actions, wake_control (the always-listening wake phrase on or off), safe_mode, kill_switch (status or trigger; only the user can reset it on the phone).
 - Power tools: shell (a root shell on the phone; use it carefully and only when no dedicated tool fits), audit_log, device_logs.
+$VSCREEN_GROUP
 - Your own control: app_state (read the whole app), read_skill (load a guide), end_conversation (say goodbye first, then call it).
 Not every tool is always declared. If a tool you need is not in your list, say what you would have done instead of inventing one."""
 

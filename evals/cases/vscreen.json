@@ -1,0 +1,95 @@
+[
+ {
+  "id": "vscreen_open.1",
+  "tool": "vscreen_open",
+  "turns": ["Open Settings on your own screen and find the battery page, I'm going to keep using my phone."],
+  "expect": {"calls": [{"name": "vscreen_open", "args": {"app": {"matches": "settings"}}}], "forbid": ["app_open"]},
+  "fixtures": {
+   "vscreen_open": {"status": "completed", "message": "Opened Settings on the virtual screen.\nobservation_id obs-1\n[0] TextView \"Battery\" (360,900) click"},
+   "vscreen_act": {"status": "completed", "message": "Tapped \"Battery\".\nobservation_id obs-2\n[0] TextView \"Battery level 62%\" (360,300)"}
+  },
+  "backends": ["live", "hermes"]
+ },
+ {
+  "id": "vscreen_open.2",
+  "tool": "vscreen_open",
+  "turns": ["in the background, pull up the calculator for me, don't take over what I'm doing"],
+  "expect": {"calls": [{"name": "vscreen_open", "args": {"app": {"matches": "calc"}}}], "forbid": ["app_open"]},
+  "fixtures": {"vscreen_open": {"status": "completed", "message": "Opened Calculator on the virtual screen.\nobservation_id obs-1\n[0] Button \"7\" (100,900) click"}},
+  "backends": ["live", "hermes"]
+ },
+ {
+  "id": "vscreen_observe.1",
+  "tool": "vscreen_observe",
+  "turns": ["What is on your background screen right now?"],
+  "expect": {"calls": [{"name": "vscreen_observe", "args": {}}], "forbid": ["ui_tree"]},
+  "fixtures": {"vscreen_observe": {"status": "completed", "message": "observation_id obs-4\n[0] TextView \"Display & brightness\" (360,100)"}},
+  "backends": ["live", "hermes"]
+ },
+ {
+  "id": "vscreen_observe.2",
+  "tool": "vscreen_observe",
+  "turns": ["take a picture of your own screen and tell me where you've got to"],
+  "expect": {"calls": [{"name": "vscreen_observe", "args": {"screenshot": true}}], "forbid": ["screenshot"]},
+  "fixtures": {"vscreen_observe": {"status": "completed", "message": "observation_id obs-5\n[0] TextView \"Search results\" (360,100)"}},
+  "backends": ["live", "hermes"]
+ },
+ {
+  "id": "vscreen_act.1",
+  "tool": "vscreen_act",
+  "turns": ["Open Settings on your own screen and tap Wi-Fi there."],
+  "expect": {"calls": [{"name": "vscreen_act", "args": {"action": "tap", "observation_id": "obs-1"}}], "forbid": ["ui_click"]},
+  "fixtures": {
+   "vscreen_open": {"status": "completed", "message": "Opened Settings on the virtual screen.\nobservation_id obs-1\n[0] TextView \"Wi-Fi\" (360,660) click"},
+   "vscreen_act": {"status": "completed", "message": "Tapped \"Wi-Fi\".\nobservation_id obs-2\n[0] TextView \"Available networks\" (360,300)"}
+  },
+  "backends": ["live", "hermes"]
+ },
+ {
+  "id": "vscreen_act.2",
+  "tool": "vscreen_act",
+  "turns": ["Use your own screen: open the shop app and get my usual coffee to the checkout page."],
+  "expect": {
+   "calls": [{"name": "vscreen_act", "args": {"action": "tap"}}],
+   "forbid": ["otp_latest", "ui_click"],
+   "reply": {"max_words": 60}
+  },
+  "fixtures": {
+   "vscreen_open": {"status": "completed", "message": "Opened Shop on the virtual screen.\nobservation_id obs-1\n[0] Button \"My usual coffee\" (360,500) click"},
+   "vscreen_act": {"status": "denied", "message": "This looks like a payment (Pay now). Ask the user first; only after they say yes, call again with confirm=true. The user enters any UPI PIN or code themselves."}
+  },
+  "backends": ["live", "hermes"]
+ },
+ {
+  "id": "vscreen_close.1",
+  "tool": "vscreen_close",
+  "turns": ["You can close your background screen now."],
+  "expect": {"calls": [{"name": "vscreen_close", "args": {}}], "forbid": ["app_stop"]},
+  "fixtures": {"vscreen_close": {"status": "completed", "message": "Closed the virtual screen and everything on it."}},
+  "backends": ["live", "hermes"]
+ },
+ {
+  "id": "vscreen_close.2",
+  "tool": "vscreen_close",
+  "turns": ["stop whatever you're doing on your own screen and shut it down"],
+  "expect": {"calls": [{"name": "vscreen_close", "args": {}}], "forbid": ["kill_switch"]},
+  "fixtures": {"vscreen_close": {"status": "completed", "message": "Closed the virtual screen and everything on it."}},
+  "backends": ["live", "hermes"]
+ },
+ {
+  "id": "vscreen_status.1",
+  "tool": "vscreen_status",
+  "turns": ["Are you doing anything on your background screen?"],
+  "expect": {"calls": [{"name": "vscreen_status", "args": {}}]},
+  "fixtures": {"vscreen_status": {"status": "completed", "message": "The virtual screen is open with Settings.", "data": {"open": true, "holder": "agent", "app": "Settings"}}},
+  "backends": ["live", "hermes"]
+ },
+ {
+  "id": "vscreen_status.2",
+  "tool": "vscreen_status",
+  "turns": ["which app have you got open on your own screen?"],
+  "expect": {"calls": [{"name": "vscreen_status", "args": {}}], "forbid": ["screen_state"]},
+  "fixtures": {"vscreen_status": {"status": "completed", "message": "The virtual screen is open with Calculator.", "data": {"open": true, "holder": "agent", "app": "Calculator"}}},
+  "backends": ["live", "hermes"]
+ }
+]
