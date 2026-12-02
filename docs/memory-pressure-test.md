@@ -70,3 +70,37 @@ No Deskbot exit-info after 01:06:43 (that one is `FORCE STOP` by an `adb`/instal
 3. Free RAM at rest is about 60 to 90 MB with 2 GB swap already used: trim the app side (avatar engine textures, `Display quality: Low`) and uninstall/disable background apps (Chrome, Messages, Camera keep respawning and being killed).
 4. The Termux app process can still be killed by lmkd; Termux:API/Termux notifications will vanish until the app is reopened, but Hermes now survives. To also keep the Termux UI alive, open Termux in the foreground occasionally or exclude it from battery restrictions (already done).
 5. Re-run `scripts/protect_termux.sh` once after any phone reboot (cgroup `deskbot-hermes` is created at runtime and is not persistent).
+
+## App-side memory work (worker 4)
+
+What the app now gives back, and when. One request path: `AppContainer.trimmer` (a `MemoryTrimmer`) receives the system's `onTrimMemory`/`onLowMemory`, maps the level to a `MemoryPressure` and calls every registered target. The table that decides who lets go when is `TrimPolicy` (`:core:domain`, `domain/memory`). Android 14+ only delivers `UI_HIDDEN` and `BACKGROUND`, so everything that can shrink acts on one of those two.
+
+| Holder | Lets go when | Cost of coming back |
+| --- | --- | --- |
+| Vosk wake-word model (one instance, shared by the Hermes and Live loops; was loaded twice) | `BACKGROUND` and nothing is listening (never while a `listen()` runs) | seconds on the next wake listen |
+| ML Kit text, object and label clients | 2 min idle, or `UI_HIDDEN` | under a second on the next scan |
+| `AvatarStartup` decoded poster and the preloaded model | `UI_HIDDEN` | poster re-read from disk, model parsed from the cache |
+| API log (Debug screen) | `BACKGROUND` keeps the newest 100, `Critical` 20 | none (diagnostics only) |
+
+Other changes:
+- Gemini Live microphone upload no longer builds a JSON tree per 40 ms chunk (25 per second); the message is written straight into one buffer and a test pins it byte for byte to the old output.
+- Audit log: debug view, health score, `audit_log` tool and routine mining read only the tail (`TailLines`), not the whole file; routine mining runs at most every 10 min instead of on every hub tick.
+- Startup: the two `runBlocking` calls on the main thread (ReconcilePending, avatar safety fallback) now run on IO. `PrepareAvatarStartup` opens a gate when done; the carousel (through `GatedNativeGlSwitch`), the startup preload and the legacy-model migration wait for it, so a model that crashed the app is never drawn or preloaded and no thread blocks.
+- Not changed: the 2048-slot Live event buffer (`tryEmit` drops on overflow, and each slot is a small PCM chunk, so a bound would only risk dropping speech) and the unbounded playback channel (speech must not be dropped; it is drained at playback rate and flushed on barge-in).
+
+### Release build (R8)
+
+`assembleRelease` now minifies and shrinks resources (`app/proguard-rules.pro`; library rules come with their artifacts). Measured on this branch: APK 51.2 MB to 41.4 MB, dex 34.9 MB (4 files) to 6.3 MB (1 file), resources.arsc 0.81 MB to 0.30 MB. Native libraries are unchanged (31.4 MB).
+
+Release device smoke test (R8 can break things only a device shows): sign the release with the debug keystore to install over the debug build, then check in order:
+1. App starts to the face; the avatar appears (GL view, ETC2 cache: `adb logcat -s DeskbotVrmPerf DeskbotVrmCache`).
+2. Settings saves; the Hermes chat answers (kotlinx.serialization, OkHttp SSE).
+3. Say "hey bot": the wake word fires (Vosk/JNA), then a Live conversation runs (WebSocket, tools).
+4. `look` through a Live turn and `ocr` via the bridge (CameraX, ML Kit).
+5. Avatars screen opens and an avatar installs (Room).
+6. `adb logcat -b crash` shows no `ClassNotFoundException`, `NoSuchMethodError` or `UnsatisfiedLinkError`.
+Bench: `scripts/bench/memory.sh` (add `--live` to include a conversation) rewrites the table below.
+
+### Backup and extraction rules
+
+Only the small `deskbot` SharedPreferences file is backed up or transferred. The DataStore files hold the Hermes key, the bridge token and the Gemini key; the avatar database and models are large and useless without their files. `BackupRulesTest` pins this and the loopback-only cleartext policy.
