@@ -18,3 +18,12 @@ class FakeSpeechSynthesizer : SpeechSynthesizer {
     override suspend fun awaitDone() { awaited = true }
     override fun stop() { stopped = true }
 }
+
+/** Scriptable audio focus: [grant] decides the answer to a request, [lose] plays the system taking focus away. */
+class FakeAudioFocus(var grant: Boolean = true) : com.rishitgoklani.hermes_front_mobile.domain.voice.AudioFocusPort {
+    var requests = 0; var abandons = 0
+    private var lost: (() -> Unit)? = null
+    override fun request(onLost: () -> Unit): Boolean { requests++; lost = onLost; return grant }
+    override fun abandon() { abandons++ }
+    fun lose() { lost?.invoke() }
+}

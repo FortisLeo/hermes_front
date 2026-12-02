@@ -60,12 +60,18 @@ class RunLiveSession(
     override val micLevel: kotlinx.coroutines.flow.StateFlow<Float> = _micLevel
     private val _notice = kotlinx.coroutines.flow.MutableStateFlow<LiveNotice?>(null)
     override val notice: kotlinx.coroutines.flow.StateFlow<LiveNotice?> = _notice
+    override val speaking: kotlinx.coroutines.flow.StateFlow<Boolean> get() = speaker.playing
+    /** Set by [interrupt]: the rest of the answer that is already on its way is dropped until the next turn starts. */
+    @Volatile private var dropAudio = false
+    override fun interrupt() { if (speaker.playing.value) { dropAudio = true; speaker.flush() } }
     private var noticeId = 0L
     private fun note(text: String) { _notice.value = LiveNotice(++noticeId, text) }
 
     /** [keepAlive]: a conversation the user started on purpose (tap) stays open through silence until it is stopped. */
     operator fun invoke(keepAlive: Boolean = false): Flow<VoiceEvent> = channelFlow {
         val s = settings()
+        dropAudio = false   // this instance is reused: an interrupt from the last conversation must not mute the next one
+        if (!s.ready) note("Gemini Live is not set up: add an API key in Settings")   // a tap on the wave must not fail silently
         require(s.ready) { "Gemini Live is not set up: add an API key in Settings" }
         val declared = tools.declarations(s.allTools) + extraDecls()
         // The base Gemini voice and the style are fixed for the conversation (a session cannot change them); the playback pitch follows the face live.
@@ -73,6 +79,7 @@ class RunLiveSession(
         speaker.setPitch(profile?.livePitch ?: 1f)
         fun config(handle: String?) = LiveConfig(s.model, profile?.liveVoice ?: s.voice, prompt(s.allTools) + com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.LiveVoiceStyle.section(profile), declared, resumeHandle = handle, allowBargeIn = !s.halfDuplex)
         val state = Turn()
+        val gate = if (s.silenceGate) MicGate() else null
         val finished = CompletableDeferred<Unit>()
         var failure: Throwable? = null
         send(VoiceEvent.State(BotState.Thinking))
@@ -101,12 +108,12 @@ class RunLiveSession(
                                     if (clock() < silentUntil) { _micLevel.value = 0f; return@collect }
                                 }
                                 _micLevel.value = PcmLevel.mouthOpenness(PcmLevel.rms(chunk), MIC_GAIN)
-                                session.sendAudio(chunk)
+                                if (gate == null) session.sendAudio(chunk) else gate.feed(chunk).let { o -> o.send.forEach(session::sendAudio); if (o.streamEnd) session.audioStreamEnd() }
                             }
                             throw java.io.IOException("microphone stopped")
                         } catch (c: CancellationException) { throw c } catch (e: Exception) {
                             // The system or another app took the microphone for a moment: wait and open it again instead of ending the conversation.
-                            _micLevel.value = 0f
+                            _micLevel.value = 0f; gate?.reset()
                             if (++failures > MAX_MIC_RETRIES) throw java.io.IOException("microphone unavailable: ${e.message}")
                             note("Microphone interrupted, reconnecting…"); delay(400L * failures)
                         }
@@ -136,7 +143,7 @@ class RunLiveSession(
                     speaker.flush(); session.close()
                     val failed = failure
                     val reason = state.endReason ?: failed?.let { "error: ${it.message}" } ?: "cancelled"
-                    if (failed != null) note("Stopped: ${failed.message ?: "connection problem"}")
+                    if (failed != null) note(LiveFailure.classify(failed.message).notice)
                     log?.record(ApiSource.GeminiLive, "session ended", "", reason, if (failed != null) ApiStatus.Error else ApiStatus.Ok)
                     audit?.record("live_session", """{"turns":${state.turns},"reconnects":${state.reconnects},"end":"${reason.replace('"', '\'')}"}""", if (failed != null) "failed" else "ok")
                 }
@@ -186,12 +193,14 @@ class RunLiveSession(
         }
         when (e) {
             is LiveEvent.InputText -> {
+                dropAudio = false
                 if (t.heard) { t.input.clear(); t.heard = false; t.firstOutputMs = -1; t.looked = false }
                 t.input.append(e.text); t.lastInputAt = clock(); t.activity = t.lastInputAt
                 send(VoiceEvent.Partial(t.input.toString().trim())); send(VoiceEvent.State(BotState.Listening))
             }
             is LiveEvent.OutputText -> { ensureHeard(); t.activity = clock(); t.entry?.let { log?.append(it, e.text) }; send(VoiceEvent.ReplyDelta(e.text)) }
             is LiveEvent.AudioOut -> {
+                if (dropAudio) return
                 ensureHeard(); t.activity = clock()
                 if (!t.speaking) {
                     t.speaking = true
@@ -204,9 +213,9 @@ class RunLiveSession(
             }
             is LiveEvent.ToolCall -> { ensureHeard(); send(VoiceEvent.State(BotState.Working)); e.calls.forEach { runCall(it, t, finished) } }
             is LiveEvent.ToolCancel -> e.ids.forEach { t.pendingCalls.remove(it)?.cancel() }
-            LiveEvent.Interrupted -> { t.entry?.let { log?.append(it, " [interrupted]"); log?.finish(it, ApiStatus.Ok) }; t.entry = null; speaker.flush(); t.speaking = false; t.heard = false; t.input.clear(); send(VoiceEvent.State(BotState.Listening)) }
+            LiveEvent.Interrupted -> { dropAudio = false; t.entry?.let { log?.append(it, " [interrupted]"); log?.finish(it, ApiStatus.Ok) }; t.entry = null; speaker.flush(); t.speaking = false; t.heard = false; t.input.clear(); send(VoiceEvent.State(BotState.Listening)) }
             LiveEvent.TurnComplete -> {
-                t.speaking = false; t.heard = false; t.input.clear(); t.activity = clock()
+                dropAudio = false; t.speaking = false; t.heard = false; t.input.clear(); t.activity = clock()
                 t.entry?.let { log?.finish(it, ApiStatus.Ok) }; t.entry = null
                 if (t.ending) { t.endReason = "goodbye"; finished.complete(Unit) } else send(VoiceEvent.State(BotState.Listening))
             }
@@ -216,6 +225,7 @@ class RunLiveSession(
                 if (clock() - t.openedAt > STABLE_MS) t.reconnects = 0 // a long healthy stretch earns a fresh budget of retries
                 when {
                     t.ending || finished.isCompleted -> { if (t.ending) t.endReason = "goodbye"; finished.complete(Unit) }
+                    e.error && !LiveFailure.classify(e.reason).kind.retryable -> throw java.io.IOException(e.reason)
                     t.reconnects < maxReconnects -> {
                         // Resume with the handle when the server gave one; otherwise start a fresh session (the conversation so far is lost, but listening continues).
                         t.reconnects++

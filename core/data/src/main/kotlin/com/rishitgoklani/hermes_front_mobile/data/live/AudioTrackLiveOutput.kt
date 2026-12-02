@@ -64,7 +64,7 @@ class AudioTrackLiveOutput(scope: CoroutineScope) : LiveAudioOut, MouthSource {
         val min = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val pitch = if (pitchBroken) 1f else wantedPitch
         val t = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
             // Low-latency (fast) tracks reject playback-rate changes, so a shifted voice uses the normal mode with a roomier buffer.
             .setBufferSizeInBytes(if (pitch == 1f) maxOf(min, rate / 5) else maxOf(min, rate * 2 / 5)) // ~200 ms, ~400 ms when shifted

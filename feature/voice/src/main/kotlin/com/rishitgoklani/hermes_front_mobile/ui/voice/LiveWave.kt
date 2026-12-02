@@ -16,6 +16,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -74,6 +75,8 @@ private val QuietColors = listOf(Color(0xFF8AB4F8), Color(0xFF8AB4F8)).map { it.
 fun LiveWave(
     available: StateFlow<Boolean>, active: StateFlow<Boolean>, mic: StateFlow<Float>, notice: StateFlow<LiveNotice?>,
     onToggle: () -> Unit, modifier: Modifier = Modifier,
+    /** While true a tap interrupts the bot instead of stopping; a long-press always ends the conversation. */
+    speaking: StateFlow<Boolean> = MutableStateFlow(false), onInterrupt: () -> Unit = {},
 ) {
     val on by active.collectAsState()
     val ready by available.collectAsState()
@@ -83,7 +86,7 @@ fun LiveWave(
             visible = ready || on,
             enter = fadeIn(tween(180)) + slideInVertically(tween(220)) { it / 2 },
             exit = fadeOut(tween(160)) + slideOutVertically(tween(180)) { it / 2 },
-        ) { if (on) WavePill(mic, onToggle) else TapPill(onToggle) }
+        ) { if (on) WavePill(mic, speaking, onInterrupt, onToggle) else TapPill(onToggle) }
     }
 }
 
@@ -117,8 +120,10 @@ private fun TapPill(onToggle: () -> Unit) {
 }
 
 @Composable
-private fun WavePill(mic: StateFlow<Float>, onToggle: () -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun WavePill(mic: StateFlow<Float>, speaking: StateFlow<Boolean>, onInterrupt: () -> Unit, onToggle: () -> Unit) {
     val micLevel by mic.collectAsState()
+    val botSpeaking by speaking.collectAsState()
     val mode = WaveModel.mode(active = true, mic = micLevel)
     val level = if (mode == WaveMode.User) micLevel else 0f
 
@@ -128,7 +133,7 @@ private fun WavePill(mic: StateFlow<Float>, onToggle: () -> Unit) {
 
     val phase by rememberInfiniteTransition(label = "wave").animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart), label = "phase")
     val colors = if (mode == WaveMode.User) UserColors else QuietColors
-    val description = if (mode == WaveMode.User) "Listening, you are speaking. Tap to stop." else "Listening. Tap to stop."
+    val description = WaveModel.description(botSpeaking, mode == WaveMode.User)
 
     val heights = List(BARS) { i ->
         val target = when (mode) {
@@ -141,7 +146,7 @@ private fun WavePill(mic: StateFlow<Float>, onToggle: () -> Unit) {
     Box(
         Modifier.padding(16.dp).width(128.dp).height(48.dp)
             .clip(RoundedCornerShape(50)).border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
-            .clickable(onClickLabel = "Stop listening", role = Role.Button, onClick = onToggle).semantics { contentDescription = description },
+            .combinedClickable(onClickLabel = if (botSpeaking) "Interrupt" else "Stop listening", role = Role.Button, onLongClickLabel = "End conversation", onLongClick = onToggle, onClick = { if (botSpeaking) onInterrupt() else onToggle() }).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.matchParentSize()) { drawRect(Color(0xE6101218)) }
@@ -164,6 +169,7 @@ private fun WavePill(mic: StateFlow<Float>, onToggle: () -> Unit) {
 class WaveDemo(scope: CoroutineScope) {
     val active = MutableStateFlow(true)
     val mic = MutableStateFlow(0f)
+    val speaking = MutableStateFlow(false)
     val notice = MutableStateFlow<LiveNotice?>(null)
     init {
         scope.launch {

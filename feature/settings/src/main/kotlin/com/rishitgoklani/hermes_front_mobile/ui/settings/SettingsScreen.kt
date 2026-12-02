@@ -93,6 +93,7 @@ internal fun AboutBlock(about: AboutInfo) {
 class LiveSettingsActions(
     val onEnabled: (Boolean) -> Unit = {}, val onApiKey: (String) -> Unit = {}, val onModel: (String) -> Unit = {},
     val onVoice: (String) -> Unit = {}, val onHalfDuplex: (Boolean) -> Unit = {}, val onSave: () -> Unit = {}, val onAllTools: (Boolean) -> Unit = {}, val onMatchAvatarVoice: (Boolean) -> Unit = {},
+    val onSilenceGate: (Boolean) -> Unit = {}, val onCaptions: (Boolean) -> Unit = {},
 )
 
 @Composable
@@ -119,8 +120,16 @@ internal fun LiveSettingsSection(state: LiveSettingsUiState, a: LiveSettingsActi
         Switch(checked = s.allTools, onCheckedChange = a.onAllTools)
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.weight(1f)) { Text("Pause upload when quiet"); Text("Stops sending the microphone while nobody talks. Saves data and battery.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Switch(checked = s.silenceGate, onCheckedChange = a.onSilenceGate)
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f)) { Text("Match voice to avatar"); Text("Each avatar gets its own voice: an anime-girl voice for a girl, a deep one for a big character. Off: always the voice chosen above.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Switch(checked = s.matchAvatarVoice, onCheckedChange = a.onMatchAvatarVoice)
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.weight(1f)) { Text("Captions"); Text("Small subtitles on the face with what you and the bot say.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Switch(checked = s.captions, onCheckedChange = a.onCaptions)
     }
     Button(onClick = a.onSave, modifier = Modifier.padding(top = 12.dp).minTarget()) { Text("Save Gemini settings") }
     if (state.saved) Text("Saved", modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })

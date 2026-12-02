@@ -221,9 +221,28 @@ class RunLiveSessionTest {
 
     @Test fun anErrorCloseBeyondTheBudgetSurfacesTheServersReasonToo() = runTest {
         val r = Rig(this).also { it.start() }
-        repeat(5) { drop(r, "quota exceeded", error = true) }
-        assertEquals("quota exceeded", r.failure?.message); assertEquals("Stopped: quota exceeded", r.run.notice.value!!.text)
+        repeat(5) { drop(r, "server exploded", error = true) }
+        assertEquals("server exploded", r.failure?.message); assertEquals("Stopped: server exploded", r.run.notice.value!!.text)
         assertEquals("failed", r.audit.entries.single().third)
+    }
+
+    @Test fun aQuotaErrorStopsAtOnceWithAClearNoticeInsteadOfRetrying() = runTest {
+        val r = Rig(this).also { it.start() }
+        drop(r, "HTTP 429 RESOURCE_EXHAUSTED", error = true)
+        assertEquals(1, r.session.opened.size); assertTrue(r.job.isCompleted)
+        assertTrue("quota" in r.run.notice.value!!.text.lowercase())
+    }
+
+    @Test fun aRejectedKeyStopsAtOnceAndPointsAtSettings() = runTest {
+        val r = Rig(this).also { it.start() }
+        drop(r, "API key not valid", error = true)
+        assertEquals(1, r.session.opened.size); assertTrue("Settings" in r.run.notice.value!!.text)
+    }
+
+    @Test fun aNetworkDropIsStillRetried() = runTest {
+        val r = Rig(this).also { it.start() }
+        drop(r, "Unable to resolve host", error = true)
+        assertEquals(2, r.session.opened.size); assertTrue(r.job.isActive)
     }
 
     @Test fun aMicrophoneTakenAwayBrieflyIsReopenedAndTheConversationContinues() = runTest {
@@ -267,6 +286,7 @@ class RunLiveSessionTest {
     @Test fun refusesToStartWithoutAnApiKey() = runTest {
         val rig = Rig(this, LiveSettings(enabled = true, apiKey = ""))
         failsWith<IllegalArgumentException> { rig.run().toList() }
+        assertTrue("add an API key" in rig.run.notice.value!!.text)
     }
 
     @Test fun aRejectedSetupSurfacesTheServerMessage() = runTest {
@@ -356,5 +376,79 @@ class RunLiveSessionToolScopeTest {
         val seen = mutableListOf<Boolean>(); val s = rig(this, false, seen)
         assertEquals(setOf("battery", "end_conversation"), s.opened.single().tools.map { it.name }.toSet())
         assertEquals(listOf(false), seen)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RunLiveSessionSilenceGateTest {
+    private fun pcm(amp: Int) = ByteArray(1280).also { b -> for (i in 0 until 640) { val v = if (i % 2 == 0) amp else -amp; b[2 * i] = (v and 0xff).toByte(); b[2 * i + 1] = (v shr 8).toByte() } }
+    private fun rig(scope: TestScope, gate: Boolean): Pair<FakeLiveSession, FakeLiveAudioIn> {
+        val session = FakeLiveSession(); val mic = FakeLiveAudioIn(); val registry = CapabilityRegistry()
+        val run = RunLiveSession(session, mic, FakeLiveAudioOut(), LiveToolBridge(registry, RunCapability(registry), emptySet()), { LiveSettings(enabled = true, apiKey = "k", halfDuplex = false, silenceGate = gate) }, { "p" }, clock = { scope.testScheduler.currentTime })
+        scope.backgroundScope.launch { run(keepAlive = true).collect { } }; scope.testScheduler.runCurrent()
+        return session to mic
+    }
+
+    @Test fun quietAudioStopsBeingUploadedAndTheStreamEndIsSentOnce() = runTest {
+        val (session, mic) = rig(this, gate = true)
+        repeat(10) { mic.mic.emit(pcm(6000)); runCurrent() }
+        repeat(100) { mic.mic.emit(pcm(50)); runCurrent() }
+        assertEquals(1, session.streamEnds); assertTrue("far fewer chunks than the 110 captured: ${session.audio.size}", session.audio.size < 50)
+    }
+
+    @Test fun withTheGateOffEverythingIsUploaded() = runTest {
+        val (session, mic) = rig(this, gate = false)
+        repeat(10) { mic.mic.emit(pcm(6000)); runCurrent() }
+        repeat(100) { mic.mic.emit(pcm(50)); runCurrent() }
+        assertEquals(110, session.audio.size); assertEquals(0, session.streamEnds)
+    }
+
+    @Test fun speakingAgainResumesTheUploadWithThePreRoll() = runTest {
+        val (session, mic) = rig(this, gate = true)
+        repeat(10) { mic.mic.emit(pcm(6000)); runCurrent() }
+        repeat(100) { mic.mic.emit(pcm(50)); runCurrent() }
+        val before = session.audio.size
+        mic.mic.emit(pcm(6000)); runCurrent()
+        assertTrue("pre-roll is uploaded with the first loud chunk", session.audio.size - before >= 10)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RunLiveSessionInterruptTest {
+    private fun rig(scope: TestScope): Triple<RunLiveSession, FakeLiveSession, FakeLiveAudioOut> {
+        val session = FakeLiveSession(); val speaker = FakeLiveAudioOut(); val registry = CapabilityRegistry()
+        val run = RunLiveSession(session, FakeLiveAudioIn(), speaker, LiveToolBridge(registry, RunCapability(registry), emptySet()), { LiveSettings(enabled = true, apiKey = "k") }, { "p" }, clock = { scope.testScheduler.currentTime })
+        scope.backgroundScope.launch { run(keepAlive = true).collect { } }; scope.testScheduler.runCurrent()
+        return Triple(run, session, speaker)
+    }
+
+    @Test fun interruptingCutsThePlaybackAndDropsTheRestOfThatAnswerButKeepsTheConversation() = runTest {
+        val (run, session, speaker) = rig(this)
+        session.emit(LiveEvent.InputText("tell me a story"), LiveEvent.AudioOut(byteArrayOf(1))); runCurrent(); speaker.setPlaying(true)
+        run.interrupt(); speaker.setPlaying(false)
+        assertEquals(1, speaker.flushes)
+        session.emit(LiveEvent.AudioOut(byteArrayOf(2))); runCurrent()
+        assertEquals("later audio of the cut answer is not played", 1, speaker.played.size)
+        session.emit(LiveEvent.TurnComplete, LiveEvent.InputText("thanks"), LiveEvent.AudioOut(byteArrayOf(3))); runCurrent()
+        assertEquals("the next answer plays again", 2, speaker.played.size); assertTrue(run.active.value)
+    }
+
+    @Test fun interruptingWhileSilentDoesNothing() = runTest {
+        val (run, _, speaker) = rig(this)
+        run.interrupt(); assertEquals(0, speaker.flushes)
+    }
+
+    @Test fun theWaveSaysWhatATapDoes() {
+        assertTrue("interrupt" in WaveModel.description(botSpeaking = true, userSpeaking = false))
+        assertEquals("Listening. Tap to stop.", WaveModel.description(false, false))
+    }
+
+    @Test fun anInterruptDoesNotMuteTheNextConversation() = runTest {
+        val (run, session, speaker) = rig(this)
+        session.emit(LiveEvent.AudioOut(byteArrayOf(1))); runCurrent(); speaker.setPlaying(true); run.interrupt()
+        // a new conversation on the same instance
+        backgroundScope.launch { run(keepAlive = true).collect { } }; runCurrent()
+        session.emit(LiveEvent.AudioOut(byteArrayOf(9))); runCurrent()
+        assertTrue(speaker.played.any { it.contentEquals(byteArrayOf(9)) })
     }
 }

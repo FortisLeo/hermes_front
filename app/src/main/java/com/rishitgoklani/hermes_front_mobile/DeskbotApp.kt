@@ -164,7 +164,8 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     val runVoiceTurn = RunVoiceTurn(AndroidSpeechToText(app), hermes, tts, camera, { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }, audit = audit)
     /** One spotter (one Vosk model in memory) for both voice loops. */
     private val spotter = VoskKeywordSpotter(modelStore, scope).also { trimmer.register("wakeModel", it) }
-    private val loop = ConversationLoop(spotter, runVoiceTurn, tts, VoiceLoopConfig(),
+    private val voiceConfig = VoiceLoopConfig(wakePhrases = com.rishitgoklani.hermes_front_mobile.domain.voice.WakePhrases.parse(prefs.getString("wake_phrases", null)))
+    private val loop = ConversationLoop(spotter, runVoiceTurn, tts, voiceConfig,
         onWake = { face.react(com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Glance) }, onKill = { kill.trigger("voice: $it") })
     private val skillSource = com.rishitgoklani.hermes_front_mobile.data.live.AssetSkillSource(app.assets)
     private val liveRun: com.rishitgoklani.hermes_front_mobile.domain.live.RunLiveSession by lazy {
@@ -184,15 +185,28 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     /** True when Gemini Live is switched on and has a key: the wave becomes a tap-to-talk button. */
     val liveReady: StateFlow<Boolean> = liveSettings.settings.map { it.ready }.stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, false)
     private var liveStartedByTap = false
-    private val liveLoop = com.rishitgoklani.hermes_front_mobile.domain.voice.LiveConversationLoop(spotter, { liveRun }, VoiceLoopConfig(),
+    private val liveLoop = com.rishitgoklani.hermes_front_mobile.domain.voice.LiveConversationLoop(spotter, { liveRun }, voiceConfig,
         onWake = { face.react(com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Glance) }, onKill = { kill.trigger("voice: $it") },
         onError = { android.util.Log.w("DeskbotLive", "session failed: ${it.message}") })
     val wake: WakeController = WakeController(
         com.rishitgoklani.hermes_front_mobile.domain.voice.SwitchingVoiceLoop(loop, liveLoop, { liveSettings.settings.first().ready }), scope, { prefs.edit().putBoolean("wake", it).apply() })
+    // Audio focus while the bot talks (music ducks; a call or another app taking focus cuts the speech) and a pause of listening during phone calls.
+    private val speechFocus = com.rishitgoklani.hermes_front_mobile.domain.voice.SpeechFocus(com.rishitgoklani.hermes_front_mobile.data.audio.AndroidAudioFocus(app)) { interruptSpeech() }
+    private val callState = com.rishitgoklani.hermes_front_mobile.data.audio.AndroidCallState(app, scope)
+    init {
+        speechFocus.bind(scope, kotlinx.coroutines.flow.combine(liveOut.playing, tts.speaking) { a, b -> a || b })
+        scope.launch { com.rishitgoklani.hermes_front_mobile.domain.voice.PauseVoiceDuringCalls(callState.inCall, wake, canResume = { !kill.isActive() && !safeMode.value }).run() }
+    }
+    // Subtitles: both backends publish Partial / Heard / ReplyDelta on the wake loop's events.
+    private val _captions = MutableStateFlow(com.rishitgoklani.hermes_front_mobile.domain.voice.CaptionState())
+    val captions: StateFlow<com.rishitgoklani.hermes_front_mobile.domain.voice.CaptionState> = _captions
+    val captionsEnabled: StateFlow<Boolean> = liveSettings.settings.map { it.captions }.stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, true)
+    init { scope.launch { wake.events.collect { e -> _captions.value = com.rishitgoklani.hermes_front_mobile.domain.voice.Captions.reduce(_captions.value, e) } } }
     // The backend is chosen when the loop starts, so switching it in Settings restarts a running loop.
     init { scope.launch { liveSettings.settings.map { it.ready }.distinctUntilChanged().drop(1).collect { if (wake.enabled.value) { wake.stop(); wake.start() } } } }
     init { scope.launch { wake.events.collect { e -> if (e is com.rishitgoklani.hermes_front_mobile.domain.VoiceEvent.Expression) face.apply(e.expr) } } }
     fun showWhenLocked(): Boolean = prefs.getBoolean("show_locked", false)
+    fun wakeWanted(): Boolean = prefs.getBoolean("wake", false) && !kill.isActive() && !safeMode.value
     fun resumeWakeIfEnabled() { if (prefs.getBoolean("wake", false) && !kill.isActive() && !safeMode.value) wake.start(save = false) }
 
     // Event routines, motion, ambient light
@@ -260,6 +274,9 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState), video = camera, trimmer = trimmer))
     private fun capabilitiesRef(): com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = capabilities
     val runCapability: RunCapability = RunCapability(capabilities)
+
+    /** A tap on the face or the wave while the bot talks: cut the speech now (Live keeps the conversation open; the Hermes voice just stops talking). */
+    fun interruptSpeech() { if (liveRun.active.value) liveRun.interrupt() else tts.stop() }
 
     /** The wave button: starts listening right away (no wake phrase) and keeps listening until tapped again; a second tap stops it. */
     fun toggleLiveListening() {

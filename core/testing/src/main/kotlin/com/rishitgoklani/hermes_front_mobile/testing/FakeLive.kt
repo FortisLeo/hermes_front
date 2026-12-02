@@ -25,13 +25,14 @@ class FakeLiveSession : LiveSession {
     val contexts = mutableListOf<String>()
     val toolResponses = mutableListOf<LiveResult>()
     var closes = 0
+    var streamEnds = 0
     suspend fun emit(vararg e: LiveEvent) = e.forEach { server.emit(it) }
     override suspend fun open(config: LiveConfig) { openError?.let { throw it }; opened += config }
     override fun sendAudio(pcm: ByteArray) { audio += pcm }
     override fun sendFrame(jpeg: ByteArray) { frames += jpeg }
     override fun sendText(text: String) { texts += text }
     override fun sendContext(text: String) { contexts += text }
-    override fun audioStreamEnd() {}
+    override fun audioStreamEnd() { streamEnds++ }
     override fun sendToolResponses(responses: List<LiveResult>) { toolResponses += responses }
     override fun close() { closes++ }
 }

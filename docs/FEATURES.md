@@ -53,7 +53,7 @@ Features: 17 recipe verified, 3 built (20 total)
 | 100 | Verify an app: signature check, compare to a known-good hash | built |
 
 ## Audio Voice
-Wake word, speech in/out, barge-in, sound events, recording, audio routing on the Deskbot phone.
+Wake word ("hey Lucy" / "hey bot"), speech in/out, tap-to-interrupt, audio focus and call pause, captions, quiet-time upload pause, sound events, recording, audio routing on the Deskbot phone.
 
 Features: 8 built, 1 partial (9 total)
 

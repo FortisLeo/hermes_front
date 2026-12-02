@@ -89,6 +89,10 @@ data class LiveSettings(
     val allTools: Boolean = true,
     /** Give each avatar its own voice (pitch, Gemini voice and speaking style); off = always the voice chosen above. */
     val matchAvatarVoice: Boolean = true,
+    /** Stop uploading the microphone while nobody talks (saves tokens, battery and data); the server still ends turns by itself. */
+    val silenceGate: Boolean = true,
+    /** Show what was said and what the bot is saying as small subtitles on the face. */
+    val captions: Boolean = true,
 ) {
     val ready: Boolean get() = enabled && apiKey.isNotBlank()
     companion object { const val DEFAULT_MODEL = "gemini-3.8-live" }
