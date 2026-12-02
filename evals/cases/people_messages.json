@@ -1,0 +1,627 @@
+[
+ {
+  "id": "contacts_search.1",
+  "tool": "contacts_search",
+  "turns": [
+   "What's Mom's number?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "contacts_search",
+     "args": {
+      "query": {
+       "matches": "mom"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "contacts_search.2",
+  "tool": "contacts_search",
+  "turns": [
+   "look up Priya in my contacts"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "contacts_search",
+     "args": {
+      "query": {
+       "matches": "priya"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "contacts_add.1",
+  "tool": "contacts_add",
+  "turns": [
+   "Add a contact named Rahul with number 98765 43210."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "contacts_add",
+     "args": {
+      "name": {
+       "matches": "rahul"
+      },
+      "phone": {
+       "matches": "98765"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "contacts_add.2",
+  "tool": "contacts_add",
+  "turns": [
+   "save Dr Mehta's email dr@mehta.com as a new contact"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "contacts_add",
+     "args": {
+      "name": {
+       "matches": "mehta"
+      },
+      "email": {
+       "matches": "dr@mehta"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "sms_read.1",
+  "tool": "sms_read",
+  "turns": [
+   "Read my latest texts."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "sms_read",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "sms_read.2",
+  "tool": "sms_read",
+  "turns": [
+   "did Mom text me"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "sms_read",
+     "args": {
+      "from": {
+       "matches": "mom"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "call_log.1",
+  "tool": "call_log",
+  "turns": [
+   "Did I miss any calls?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "call_log",
+     "args": {
+      "type": "missed"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "call_log.2",
+  "tool": "call_log",
+  "turns": [
+   "who called me last"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "call_log",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "otp_latest.1",
+  "tool": "otp_latest",
+  "turns": [
+   "What's the code I just got by text?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "otp_latest",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "otp_latest.2",
+  "tool": "otp_latest",
+  "turns": [
+   "read me the verification code from the bank"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "otp_latest",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notifications_list.1",
+  "tool": "notifications_list",
+  "turns": [
+   "What notifications do I have?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notifications_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notifications_list.2",
+  "tool": "notifications_list",
+  "turns": [
+   "anything from WhatsApp"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notifications_list",
+     "args": {
+      "app": {
+       "matches": "whatsapp"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notification_act.1",
+  "tool": "notification_act",
+  "turns": [
+   "Reply 'on my way' to the WhatsApp notification."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notification_act",
+     "args": {
+      "key": "n1",
+      "reply": {
+       "matches": "on my way"
+      }
+     }
+    }
+   ]
+  },
+  "fixtures": {
+   "notifications_list": {
+    "status": "completed",
+    "message": "WhatsApp: Priya: see you at 8 (key n1)"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notification_act.2",
+  "tool": "notification_act",
+  "turns": [
+   "tap the Mark as read button on the Gmail notification"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notification_act",
+     "args": {
+      "key": "n2"
+     }
+    }
+   ]
+  },
+  "fixtures": {
+   "notifications_list": {
+    "status": "completed",
+    "message": "Gmail: invoice (key n2) actions: Mark as read"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notification_post.1",
+  "tool": "notification_post",
+  "turns": [
+   "Post a reminder notification saying call the bank."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notification_post",
+     "args": {
+      "title": {
+       "matches": "bank|call"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notification_post.2",
+  "tool": "notification_post",
+  "turns": [
+   "put a notification on my phone: laundry is done"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notification_post",
+     "args": {
+      "title": {
+       "matches": "laundry|done"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notification_history.1",
+  "tool": "notification_history",
+  "turns": [
+   "What notifications did I get in the last hour?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notification_history",
+     "args": {
+      "since_minutes": {
+       "range": [
+        50,
+        70
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notification_history.2",
+  "tool": "notification_history",
+  "turns": [
+   "give me a digest of today's notifications by app"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notification_history",
+     "args": {
+      "digest": true
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notifications_rank.1",
+  "tool": "notifications_rank",
+  "turns": [
+   "Which notifications are important?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notifications_rank",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notifications_rank.2",
+  "tool": "notifications_rank",
+  "turns": [
+   "rank my notifications by priority"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notifications_rank",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notification_silence.1",
+  "tool": "notification_silence",
+  "turns": [
+   "Silence Instagram notifications for an hour."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notification_silence",
+     "args": {
+      "action": "add",
+      "app": {
+       "matches": "instagram"
+      },
+      "minutes": {
+       "range": [
+        55,
+        65
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notification_silence.2",
+  "tool": "notification_silence",
+  "turns": [
+   "which apps are silenced"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notification_silence",
+     "args": {
+      "action": "list"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "focus_filter.1",
+  "tool": "focus_filter",
+  "turns": [
+   "Start focus mode for 25 minutes."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "focus_filter",
+     "args": {
+      "action": "on",
+      "minutes": 25
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "focus_filter.2",
+  "tool": "focus_filter",
+  "turns": [
+   "end focus mode"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "focus_filter",
+     "args": {
+      "action": "off"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "lock_screen_answer.1",
+  "tool": "lock_screen_answer",
+  "turns": [
+   "Show 'Back at 5' on the lock screen."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "lock_screen_answer",
+     "args": {
+      "action": "show",
+      "text": {
+       "matches": "back at 5"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "lock_screen_answer.2",
+  "tool": "lock_screen_answer",
+  "turns": [
+   "clear the lock screen message"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "lock_screen_answer",
+     "args": {
+      "action": "clear"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "quiet_status.1",
+  "tool": "quiet_status",
+  "turns": [
+   "Are you holding back speech right now?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "quiet_status",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "quiet_status.2",
+  "tool": "quiet_status",
+  "turns": [
+   "is the bot in quiet mode"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "quiet_status",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

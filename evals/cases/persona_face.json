@@ -1,0 +1,425 @@
+[
+ {
+  "id": "face_set.1",
+  "tool": "face_set",
+  "turns": [
+   "Look happy!"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "face_set",
+     "args": {
+      "mood": "happy"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "face_set.2",
+  "tool": "face_set",
+  "turns": [
+   "give me a wink"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "face_set",
+     "args": {
+      "reaction": "wink"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "face_tweak.1",
+  "tool": "face_tweak",
+  "turns": [
+   "Make your eyes red."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "face_tweak",
+     "args": {
+      "color": {
+       "matches": "#?[fF]{2}0000|#?[eEdD][0-9a-fA-F]{5}|red"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "face_tweak.2",
+  "tool": "face_tweak",
+  "turns": [
+   "make your eyes bigger"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "face_tweak",
+     "args": {
+      "size": {
+       "range": [
+        1.1,
+        1.6
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "persona_list.1",
+  "tool": "persona_list",
+  "turns": [
+   "Which personas do you have?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "persona_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "persona_list.2",
+  "tool": "persona_list",
+  "turns": [
+   "list the persona packs"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "persona_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "persona_set.1",
+  "tool": "persona_set",
+  "turns": [
+   "Switch to the night owl persona."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "persona_set",
+     "args": {
+      "id": "night-owl"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "persona_set.2",
+  "tool": "persona_set",
+  "turns": [
+   "go back to the previous persona"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "persona_set",
+     "args": {
+      "id": "previous"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "persona_save.1",
+  "tool": "persona_save",
+  "turns": [
+   "Save a persona called pirate with orange eyes, MIT license, author me."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "persona_save",
+     "args": {
+      "persona": {
+       "matches": "pirate"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "persona_save.2",
+  "tool": "persona_save",
+  "turns": [
+   "install a new persona pack named zen with calm green eyes, license CC0 personal use"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "persona_save",
+     "args": {
+      "persona": {
+       "matches": "zen"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "quick_actions.1",
+  "tool": "quick_actions",
+  "turns": [
+   "What quick action buttons are on your screen?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "quick_actions",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "quick_actions.2",
+  "tool": "quick_actions",
+  "turns": [
+   "show me the quick buttons"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "quick_actions",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "wake_control.1",
+  "tool": "wake_control",
+  "turns": [
+   "Turn off the wake word."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "wake_control",
+     "args": {
+      "action": "off"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "wake_control.2",
+  "tool": "wake_control",
+  "turns": [
+   "is the always listening on"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "wake_control",
+     "args": {
+      "action": "status"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ambient_mode.1",
+  "tool": "ambient_mode",
+  "turns": [
+   "Turn on auto brightness from the light sensor."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ambient_mode",
+     "args": {
+      "action": "on"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ambient_mode.2",
+  "tool": "ambient_mode",
+  "turns": [
+   "is ambient brightness on"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ambient_mode",
+     "args": {
+      "action": "status"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_show.1",
+  "tool": "ui_show",
+  "turns": [
+   "Show a card on the screen with the weather: clear and 24 degrees."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_show",
+     "args": {
+      "speak": {
+       "present": true
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_show.2",
+  "tool": "ui_show",
+  "turns": [
+   "put up a timer card for two minutes"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_show",
+     "args": {
+      "template": {
+       "matches": "timer"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_clear.1",
+  "tool": "ui_clear",
+  "turns": [
+   "Clear the card from the screen."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_clear",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_clear.2",
+  "tool": "ui_clear",
+  "turns": [
+   "hide that card"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_clear",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

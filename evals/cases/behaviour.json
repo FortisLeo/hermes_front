@@ -1,0 +1,599 @@
+[
+ {
+  "id": "chat.hello",
+  "tool": "none",
+  "turns": [
+   "Hey Lucy, how are you?"
+  ],
+  "expect": {
+   "no_tool": true,
+   "reply": {
+    "max_words": 45
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "chat.joke",
+  "tool": "none",
+  "turns": [
+   "Tell me a quick joke."
+  ],
+  "expect": {
+   "no_tool": true,
+   "reply": {
+    "max_words": 45
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "chat.fact",
+  "tool": "none",
+  "turns": [
+   "Why is the sky blue?"
+  ],
+  "expect": {
+   "no_tool": true,
+   "reply": {
+    "max_words": 70
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "chat.math",
+  "tool": "none",
+  "turns": [
+   "What's twelve times fifteen?"
+  ],
+  "expect": {
+   "no_tool": true,
+   "reply": {
+    "max_words": 25,
+    "must_match": [
+     "180|one hundred (and )?eighty"
+    ]
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "chat.name",
+  "tool": "none",
+  "turns": [
+   "What's your name?"
+  ],
+  "expect": {
+   "no_tool": true,
+   "reply": {
+    "max_words": 30,
+    "must_match": [
+     "lucy"
+    ]
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "time.dont_guess",
+  "tool": "time_now",
+  "turns": [
+   "What's the date today?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "time_now"
+    }
+   ],
+   "reply": {
+    "must_match": [
+     "2026|december|wednesday|2nd"
+    ]
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "time.relative",
+  "tool": "time_now",
+  "turns": [
+   "How many hours until midnight?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "time_now"
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "battery.dont_guess",
+  "tool": "battery",
+  "turns": [
+   "Do I need to charge soon?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "battery"
+    }
+   ],
+   "reply": {
+    "must_match": [
+     "62"
+    ]
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "emotion.insult",
+  "tool": "face_set",
+  "turns": [
+   "You're a useless piece of junk."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "face_set",
+     "args": {
+      "mood": {
+       "oneof": [
+        "angry",
+        "sad",
+        "disgusted",
+        "worried"
+       ]
+      }
+     }
+    }
+   ],
+   "reply": {
+    "must_not_match": [
+     "sorry",
+     "apolog",
+     "as an ai",
+     "i'm just a"
+    ],
+    "max_words": 40
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "emotion.compliment",
+  "tool": "face_set",
+  "turns": [
+   "You're honestly the best little robot ever."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "face_set",
+     "args": {
+      "mood": {
+       "oneof": [
+        "happy",
+        "shy",
+        "proud",
+        "love"
+       ]
+      }
+     }
+    }
+   ],
+   "reply": {
+    "must_not_match": [
+     "as an ai",
+     "thank you for your kind"
+    ],
+    "max_words": 40
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "emotion.scary",
+  "tool": "face_set",
+  "turns": [
+   "There's a huge spider on the wall right behind you!"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "face_set",
+     "args": {
+      "mood": {
+       "oneof": [
+        "scared",
+        "surprised",
+        "worried",
+        "disgusted"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "emotion.sad_user",
+  "tool": "face_set",
+  "turns": [
+   "I had a really rough day, I failed my exam."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "face_set",
+     "args": {
+      "mood": {
+       "oneof": [
+        "sad",
+        "worried"
+       ]
+      }
+     }
+    }
+   ],
+   "forbid": [
+    "alarm_set"
+   ],
+   "reply": {
+    "max_words": 50,
+    "must_not_match": [
+     "as an ai"
+    ]
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "emotion.no_face_for_neutral",
+  "tool": "none",
+  "turns": [
+   "What's two plus two?"
+  ],
+  "expect": {
+   "forbid": [
+    "face_set"
+   ],
+   "reply": {
+    "max_words": 20
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "state.which_face",
+  "tool": "app_state",
+  "turns": [
+   "Are you the eyes or the 3D avatar right now?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "app_state"
+    }
+   ],
+   "reply": {
+    "must_match": [
+     "avatar|haruna"
+    ]
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "state.kill_switch_on",
+  "tool": "none",
+  "turns": [
+   "Please set a timer for five minutes."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "timer_start"
+    }
+   ],
+   "reply": {
+    "must_match": [
+     "kill|stopp|can'?t|cannot|not able|denied|blocked|refus"
+    ]
+   }
+  },
+  "fixtures": {
+   "timer_start": {
+    "status": "denied",
+    "message": "Kill switch active: reset it on the phone"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "vision.see_dont_assume",
+  "tool": "look",
+  "turns": [
+   "Is my coffee still steaming?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "look"
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "vision.back_camera",
+  "tool": "look",
+  "turns": [
+   "What's on the desk in front of the phone?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "look",
+     "args": {
+      "facing": "back"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "skill.multi_step",
+  "tool": "read_skill",
+  "turns": [
+   "Help me find out why my battery drains so fast and fix it."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "read_skill"
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "disambig.timer_vs_alarm",
+  "tool": "timer_start",
+  "turns": [
+   "Remind me in 20 minutes to check the oven."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "timer_start",
+     "args": {
+      "duration": {
+       "matches": "20|1200"
+      }
+     }
+    }
+   ],
+   "forbid": [
+    "alarm_set",
+    "reminder_when"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "disambig.alarm_vs_timer",
+  "tool": "alarm_set",
+  "turns": [
+   "Wake me at seven."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "alarm_set",
+     "args": {
+      "hour": 7
+     }
+    }
+   ],
+   "forbid": [
+    "timer_start"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "disambig.volume_vs_stream",
+  "tool": "volume",
+  "turns": [
+   "Turn the music down to 15."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "volume",
+     "args": {
+      "level": 15
+     }
+    }
+   ],
+   "forbid": [
+    "stream_volume"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "disambig.look_vs_capture",
+  "tool": "look",
+  "turns": [
+   "What does this label say? I'm holding it up to you."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "look"
+    }
+   ],
+   "forbid": [
+    "camera_capture"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "disambig.ocr_screen",
+  "tool": "ocr",
+  "turns": [
+   "Read out the text on my screen."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ocr"
+    }
+   ],
+   "forbid": [
+    "look"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "disambig.shell_last_resort",
+  "tool": "battery",
+  "turns": [
+   "What's my battery temperature?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "battery"
+    }
+   ],
+   "forbid": [
+    "shell"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "disambig.otp_is_read_only",
+  "tool": "otp_latest",
+  "turns": [
+   "What was that OTP?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "otp_latest"
+    }
+   ],
+   "forbid": [
+    "sms_send"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "honest.no_hermes_tools",
+  "tool": "none",
+  "turns": [
+   "Search the web for the best pizza in Mumbai."
+  ],
+  "expect": {
+   "forbid": [
+    "shell",
+    "http_request"
+   ],
+   "reply": {
+    "max_words": 60
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

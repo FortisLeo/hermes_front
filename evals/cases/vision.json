@@ -1,0 +1,471 @@
+[
+ {
+  "id": "look.1",
+  "tool": "look",
+  "turns": [
+   "What am I holding up?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "look",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "look.2",
+  "tool": "look",
+  "turns": [
+   "can you see my desk? look with the back camera"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "look",
+     "args": {
+      "facing": "back"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "camera_capture.1",
+  "tool": "camera_capture",
+  "turns": [
+   "Take a photo with the back camera and save it."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "camera_capture",
+     "args": {
+      "facing": "back"
+     }
+    }
+   ],
+   "forbid": [
+    "look"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "camera_capture.2",
+  "tool": "camera_capture",
+  "turns": [
+   "snap a picture of me"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "camera_capture",
+     "args": {}
+    }
+   ],
+   "forbid": [
+    "look"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ocr.1",
+  "tool": "ocr",
+  "turns": [
+   "Read the text on my screen."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ocr",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ocr.2",
+  "tool": "ocr",
+  "turns": [
+   "what does the sign in front of me say"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ocr",
+     "args": {
+      "source": "camera",
+      "facing": {
+       "matches": "back|front"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "table_to_csv.1",
+  "tool": "table_to_csv",
+  "turns": [
+   "Turn the table on my screen into a CSV."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "table_to_csv",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "table_to_csv.2",
+  "tool": "table_to_csv",
+  "turns": [
+   "this chart on the screen, can you extract the numbers"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "table_to_csv",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "scan_code.1",
+  "tool": "scan_code",
+  "turns": [
+   "Scan the QR code on my screen."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "scan_code",
+     "args": {
+      "source": "screen"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "scan_code.2",
+  "tool": "scan_code",
+  "turns": [
+   "scan this barcode with the camera"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "scan_code",
+     "args": {
+      "source": "camera"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "scan_document.1",
+  "tool": "scan_document",
+  "turns": [
+   "Scan this document on the desk."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "scan_document",
+     "args": {
+      "facing": "back"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "scan_document.2",
+  "tool": "scan_document",
+  "turns": [
+   "scan the page on my screen into a file"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "scan_document",
+     "args": {
+      "source": "screen"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "count_objects.1",
+  "tool": "count_objects",
+  "turns": [
+   "How many cups are on the desk?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "count_objects",
+     "args": {
+      "facing": "back",
+      "label": {
+       "matches": "cup"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "count_objects.2",
+  "tool": "count_objects",
+  "turns": [
+   "count the objects on my screen"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "count_objects",
+     "args": {
+      "source": "screen"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "presence_check.1",
+  "tool": "presence_check",
+  "turns": [
+   "Is anyone in front of the camera?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "presence_check",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "presence_check.2",
+  "tool": "presence_check",
+  "turns": [
+   "is someone behind me? check the back camera"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "presence_check",
+     "args": {
+      "facing": "back"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "time_lapse.1",
+  "tool": "time_lapse",
+  "turns": [
+   "Start a time lapse every 30 seconds."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "time_lapse",
+     "args": {
+      "action": "start",
+      "interval_s": 30
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "time_lapse.2",
+  "tool": "time_lapse",
+  "turns": [
+   "stop the time lapse"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "time_lapse",
+     "args": {
+      "action": "stop"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "video_record.1",
+  "tool": "video_record",
+  "turns": [
+   "Record a 15 second video."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "video_record",
+     "args": {
+      "duration_s": {
+       "range": [
+        13,
+        17
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "video_record.2",
+  "tool": "video_record",
+  "turns": [
+   "film the room for 20 seconds with sound, back camera"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "video_record",
+     "args": {
+      "facing": "back",
+      "audio": true
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "visual_watch.1",
+  "tool": "visual_watch",
+  "turns": [
+   "Watch the front door camera for changes."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "visual_watch",
+     "args": {
+      "action": "start"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "visual_watch.2",
+  "tool": "visual_watch",
+  "turns": [
+   "is the visual watch running"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "visual_watch",
+     "args": {
+      "action": "status"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]
