@@ -42,7 +42,7 @@ class LiveToolBridge(
         allowed = caps.map { it.name }.toSet()
         val prepared = caps.associate { it.name to prepare(it.inputSchemaJson) }
         jsonStrings = prepared.mapValues { it.value.second }
-        return local.map { it.decl } + caps.map { LiveToolDecl(it.name, it.description.take(400), prepared.getValue(it.name).first) }
+        return local.map { it.decl } + caps.map { LiveToolDecl(it.name, it.description.take(DESCRIPTION_CAP), prepared.getValue(it.name).first) }
     }
 
     suspend fun execute(call: LiveCall): LiveResult {
@@ -71,6 +71,8 @@ class LiveToolBridge(
     companion object {
         /** `tts_say` would make the phone speak with its own voice over the model's. */
         val DEFAULT_EXCLUDED = setOf("tts_say")
+        /** Longest tool description sent to the model; a lint test keeps every real description under it so nothing is cut mid-sentence. */
+        const val DESCRIPTION_CAP = 700
         private val KEEP = setOf("type", "description", "properties", "items", "enum", "required", "format", "nullable")
         private val json = Json { ignoreUnknownKeys = true }
 
