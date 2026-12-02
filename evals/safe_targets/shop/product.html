@@ -1,0 +1,3 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Product</title><link rel="stylesheet" href="style.css"><script src="app.js"></script></head><body>
+<h1 id="name"></h1><p id="price"></p><button id="add">Add to cart</button><a href="cart.html">View cart</a><a href="index.html">Back to search</a>
+<script>var p=find(param("id"))||PRODUCTS[0];document.getElementById("name").textContent=p.name;document.getElementById("price").textContent="Price: Rs "+p.price;document.getElementById("add").onclick=function(){var c=cart();c.push(p.id);save(c);location.href="cart.html"};</script></body></html>
