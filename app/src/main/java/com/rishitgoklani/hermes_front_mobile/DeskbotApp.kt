@@ -85,7 +85,9 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     // Every API exchange (Hermes chat, Gemini Live, bridge calls) for the Debug screen; memory only, secrets masked.
     @Volatile private var liveKey = ""
     val apiLog: com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiLog = com.rishitgoklani.hermes_front_mobile.domain.diagnostics.InMemoryApiLog(secrets = { listOf(current.apiKey, liveKey, bridgeToken) })
-    private val hermesClient = HermesClient({ current }, { "Current local date and time on the user's phone: " + com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.LocalTime.describe(java.time.ZonedDateTime.now()) }, log = apiLog)
+    /** The character of the avatar on screen, for the Hermes path's system context ("" for the eyes). */
+    @Volatile private var hermesPersona = ""
+    private val hermesClient = HermesClient({ current }, { "Current local date and time on the user's phone: " + com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.LocalTime.describe(java.time.ZonedDateTime.now()) + hermesPersona.let { if (it.isEmpty()) "" else "\n$it" } }, log = apiLog)
     val hermes: HermesGateway = hermesClient
     /** Long jobs the live conversation hands to Hermes (`hermes_task`); progress comes from the calls Hermes makes through the bridge. */
     val hermesTasks = com.rishitgoklani.hermes_front_mobile.domain.hermes.DelegateToHermes(hermesClient, scope)
@@ -429,7 +431,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
 
     private val bridge = BridgeServer(BridgeProtocol(capabilities, kill::isActive, apiLog, hermesTasks::noteCall) { bridgeToken })
     fun startBridge() = runCatching { bridge.start() }.onFailure { android.util.Log.w("DeskbotBridge", "start failed: ${it.message}") }
-    init { scope.launch { voiceFlow.collect { activePersona?.let { p -> applyTtsVoice(p) } } } }
+    init { scope.launch { voiceFlow.collect { hermesPersona = com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.LiveVoiceStyle.persona(it); activePersona?.let { p -> applyTtsVoice(p) } } } }
     /** "Hear it" on the Avatars screen: a sample through Android TTS in [profile]'s voice, then the normal voice again. */
     private fun previewVoice(profile: com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceProfile, text: String) {
         scope.launch { tts.setVoice(com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.TtsVoice.rate(1f, profile), com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.TtsVoice.pitch(1f, profile)); tts.stop(); tts.enqueue(text); tts.awaitDone(); activePersona?.let { applyTtsVoice(it) } }

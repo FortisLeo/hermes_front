@@ -79,6 +79,7 @@ fun AvatarLibraryScreen(
     onDismissMessage: () -> Unit = {},
     onVoice: (String, com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype?) -> Unit = { _, _ -> },
     onPreviewVoice: (String) -> Unit = {},
+    onPersonality: (String, String?) -> Unit = { _, _ -> },
 ) {
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     var confirmRemove by remember { mutableStateOf<AvatarEntry?>(null) }
@@ -103,7 +104,7 @@ fun AvatarLibraryScreen(
             if (!state.libraryReady) Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(Modifier.semantics { contentDescription = "Loading your avatars" }) }
             else if (state.showEmptyLibrary) EmptyLibrary(onUpload, onCatalog = { tab = 1; onLoad() })
             else if (state.installed.isNotEmpty()) LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(state.installed, key = { it.id }) { e -> InstalledCard(e, active = state.activeSlot == AvatarSlot.Model(e.id), onUse = { if (e.status == AvatarStatus.BROKEN) onRetry(e.id) else onUse(AvatarSlot.Model(e.id)) }, onRemove = { confirmRemove = e }, voice = state.voices[e.id], onVoice = { a -> onVoice(e.id, a) }, onPreviewVoice = { onPreviewVoice(e.id) }) }
+                items(state.installed, key = { it.id }) { e -> InstalledCard(e, active = state.activeSlot == AvatarSlot.Model(e.id), onUse = { if (e.status == AvatarStatus.BROKEN) onRetry(e.id) else onUse(AvatarSlot.Model(e.id)) }, onRemove = { confirmRemove = e }, voice = state.voices[e.id], onVoice = { a -> onVoice(e.id, a) }, onPreviewVoice = { onPreviewVoice(e.id) }, onPersonality = { text -> onPersonality(e.id, text) }) }
             }
         } else {
             LaunchedEffect(Unit) { onLoad() }
@@ -117,7 +118,7 @@ fun AvatarLibraryScreen(
 }
 
 @Composable
-private fun InstalledCard(e: AvatarEntry, active: Boolean, onUse: () -> Unit, onRemove: () -> Unit, voice: VoiceChoice? = null, onVoice: (com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype?) -> Unit = {}, onPreviewVoice: () -> Unit = {}) {
+private fun InstalledCard(e: AvatarEntry, active: Boolean, onUse: () -> Unit, onRemove: () -> Unit, voice: VoiceChoice? = null, onVoice: (com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype?) -> Unit = {}, onPreviewVoice: () -> Unit = {}, onPersonality: (String?) -> Unit = {}) {
     val thumb by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, e.thumbPath) {
         value = e.thumbPath?.let { p -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(p)?.asImageBitmap() }.getOrNull() } }
     }
@@ -129,7 +130,7 @@ private fun InstalledCard(e: AvatarEntry, active: Boolean, onUse: () -> Unit, on
         }
         Text(e.name, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1)
         Text(statusLine(e, active), style = MaterialTheme.typography.labelSmall, color = if (e.status == AvatarStatus.BROKEN) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
-        if (voice != null) VoicePicker(e.name, voice, onVoice, onPreviewVoice)
+        if (voice != null) { VoicePicker(e.name, voice, onVoice, onPreviewVoice); PersonalityEditor(e.name, voice, onPersonality) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = onUse, Modifier.heightIn(min = 48.dp), enabled = !active, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (active) "Showing" else if (e.status == AvatarStatus.BROKEN) "Retry" else "Use") }
             TextButton(onClick = onRemove, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Remove ${e.name}" }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Remove", maxLines = 1) }
@@ -151,6 +152,21 @@ private fun VoicePicker(name: String, voice: VoiceChoice, onVoice: (com.rishitgo
             androidx.compose.material3.DropdownMenuItem(text = { Text("Hear it") }, onClick = { onPreview(); open = false })
         }
     }
+}
+
+/** Who the avatar is: opens its personality text to read or rewrite; "Automatic" goes back to the one that comes with its voice. */
+@Composable
+private fun PersonalityEditor(name: String, voice: VoiceChoice, onSave: (String?) -> Unit) {
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    TextButton(onClick = { open = true }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Personality of $name. Edit" }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+        Text(if (voice.written) "Personality: yours" else "Personality (auto)", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+    if (!open) return
+    var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(voice.personality) }
+    AlertDialog(onDismissRequest = { open = false }, title = { Text("Who is $name?") },
+        text = { androidx.compose.material3.OutlinedTextField(text, { text = it.take(com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.Personalities.MAX_CHARS) }, Modifier.fillMaxWidth(), placeholder = { Text("Describe the manner and a few favourite expressions") }, minLines = 3, maxLines = 8) },
+        confirmButton = { TextButton(onClick = { onSave(text); open = false }) { Text("Save") } },
+        dismissButton = { Row { TextButton(onClick = { onSave(null); open = false }) { Text("Automatic") }; TextButton(onClick = { open = false }) { Text("Cancel") } } })
 }
 
 /** Result line: errors (import failures) stay with a Dismiss button; successes fade on their own (the host clears them). Announced to screen readers. */

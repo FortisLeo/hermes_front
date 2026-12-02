@@ -44,6 +44,8 @@ data class VoiceProfile(
     val ttsPitch: Float,
     val ttsRate: Float,
     val style: String,
+    /** Who this face is (manner and catchphrases); "" = the bot's own character. */
+    val personality: String = "",
 )
 
 /**

@@ -27,3 +27,7 @@ Results on the seven installed test avatars: Fern, Haruna and Iroha = anime girl
 - Pitch shifting on the real speaker and how the voices sound are unheard; listen on the phone.
 - Optional model-assisted classification for unsure avatars (a Gemini call with the avatar poster) is not built: heuristics stand alone.
 - No `voice_style` tool yet ("use a deeper voice"); the override is in the UI only.
+
+## Personality
+
+Each avatar also has a character: a manner and a few favourite expressions that go with its voice archetype, varied by the avatar's id. It is added to the Gemini Live prompt (`YOUR PERSONALITY`) and to Hermes' system context, and follows an avatar switch. Avatars > Personality lets you rewrite it (600 characters) or go back to automatic. It changes how the bot talks, never what it may do. "Match voice and personality to avatar" in Settings turns both off.

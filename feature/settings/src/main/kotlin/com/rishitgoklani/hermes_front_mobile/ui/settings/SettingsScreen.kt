@@ -124,7 +124,7 @@ internal fun LiveSettingsSection(state: LiveSettingsUiState, a: LiveSettingsActi
         Switch(checked = s.silenceGate, onCheckedChange = a.onSilenceGate)
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Column(Modifier.weight(1f)) { Text("Match voice to avatar"); Text("Each avatar gets its own voice: an anime-girl voice for a girl, a deep one for a big character. Off: always the voice chosen above.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Column(Modifier.weight(1f)) { Text("Match voice and personality to avatar"); Text("Each avatar gets its own voice: an anime-girl voice for a girl, a deep one for a big character. Off: always the voice chosen above.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Switch(checked = s.matchAvatarVoice, onCheckedChange = a.onMatchAvatarVoice)
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {

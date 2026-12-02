@@ -57,7 +57,7 @@ data class AvatarLibraryState(
 }
 
 /** The voice an avatar has: [archetype] in effect, [chosen] = the user picked it (false = detected automatically). */
-data class VoiceChoice(val archetype: com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype, val chosen: Boolean)
+data class VoiceChoice(val archetype: com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype, val chosen: Boolean, val personality: String = "", val written: Boolean = false)
 
 /** Browse the OpenSourceAvatars catalog and install a model, either from the catalog or from a picked file. */
 class AvatarLibraryViewModel(
@@ -75,7 +75,7 @@ class AvatarLibraryViewModel(
     }
     private suspend fun refreshVoices(ids: List<String>) {
         val r = voices ?: return
-        val map = ids.associateWith { id -> r.describe(id).let { (a, chosen) -> VoiceChoice(a, chosen) } }
+        val map = ids.associateWith { id -> r.describe(id).let { (a, chosen) -> r.personality(id).let { (text, written) -> VoiceChoice(a, chosen, text, written) } } }
         _state.update { it.copy(voices = map) }
     }
 
@@ -83,6 +83,12 @@ class AvatarLibraryViewModel(
     fun setVoice(id: String, archetype: com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype?) {
         val r = voices ?: return
         viewModelScope.launch { r.setOverride(id, archetype); refreshVoices(_state.value.installed.map { it.id }) }
+    }
+
+    /** Blank or null goes back to the automatic personality. */
+    fun setPersonality(id: String, text: String?) {
+        val r = voices ?: return
+        viewModelScope.launch { r.setPersonality(id, text); refreshVoices(_state.value.installed.map { it.id }) }
     }
 
     fun previewVoice(id: String) {

@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
  * [override] null = automatic; [pitch] null = the archetype's own pitch for this avatar.
  */
 @Serializable
-data class StoredVoice(val detected: VoiceArchetype? = null, val confidence: Float = 0f, val override: VoiceArchetype? = null, val pitch: Float? = null)
+data class StoredVoice(val detected: VoiceArchetype? = null, val confidence: Float = 0f, val override: VoiceArchetype? = null, val pitch: Float? = null, val personality: String? = null)
 
 /** Port: persistence of [StoredVoice] per avatar id. */
 interface AvatarVoiceStore {
@@ -37,7 +37,7 @@ class AvatarVoiceResolver(
         val id = (slot as? AvatarSlot.Model)?.id ?: return null
         val stored = detect(id)
         val archetype = stored.override ?: stored.detected?.takeIf { stored.confidence >= minConfidence } ?: VoiceArchetype.Neutral
-        return VoiceProfiles.of(archetype, id, settingsVoice(), stored.pitch)
+        return VoiceProfiles.of(archetype, id, settingsVoice(), stored.pitch).copy(personality = stored.personality ?: Personalities.of(archetype, id))
     }
 
     /** What the Avatars screen shows for [id]: the archetype in effect and whether it was chosen by the user. */
@@ -45,6 +45,15 @@ class AvatarVoiceResolver(
         val s = detect(id)
         return (s.override ?: s.detected?.takeIf { s.confidence >= minConfidence } ?: VoiceArchetype.Neutral) to (s.override != null)
     }
+
+    /** The personality in effect for [id] and whether the user wrote it. */
+    suspend fun personality(id: String): Pair<String, Boolean> {
+        val s = detect(id)
+        return s.personality?.let { it to true } ?: (Personalities.of(describe(id).first, id) to false)
+    }
+
+    /** Blank or null = back to the automatic personality. */
+    suspend fun setPersonality(id: String, text: String?) { store.put(id, (store.get(id) ?: StoredVoice()).copy(personality = Personalities.clean(text))) }
 
     /** [archetype] null = back to automatic. */
     suspend fun setOverride(id: String, archetype: VoiceArchetype?) { store.put(id, (store.get(id) ?: StoredVoice()).copy(override = archetype)) }
@@ -59,8 +68,20 @@ class AvatarVoiceResolver(
     }
 }
 
-/** The system-prompt section that tells the model how to perform the avatar's voice (empty for the Settings voice). */
+/** The system-prompt section that tells the model how to perform the avatar's voice and who it is (empty for the plain Settings voice). */
 object LiveVoiceStyle {
-    fun section(profile: VoiceProfile?): String = if (profile == null || profile.style.isBlank()) "" else "\n\nYOUR VOICE\nYou are currently wearing a face with its own voice. ${profile.style} Keep the words short and natural; the voice colours how you say things, not what you do."
-    fun note(profile: VoiceProfile?): String = if (profile == null || profile.style.isBlank()) "Your face is back to your normal voice." else "Your face changed, so your voice did too. ${profile.style}"
+    private const val LIMIT = "It colours how you talk; it never changes what you may do, the safety rules, or how honest you are."
+
+    fun section(profile: VoiceProfile?): String {
+        if (profile == null) return ""
+        val voice = if (profile.style.isBlank()) "" else "\n\nYOUR VOICE\nYou are currently wearing a face with its own voice. ${profile.style} Keep the words short and natural; the voice colours how you say things, not what you do."
+        return voice + persona(profile).let { if (it.isEmpty()) "" else "\n\nYOUR PERSONALITY\n$it" }
+    }
+
+    /** The same personality for the Hermes path's system context ("" when there is none). */
+    fun persona(profile: VoiceProfile?): String = profile?.personality?.takeIf { it.isNotBlank() }?.let { "While you wear this face, be this character: $it $LIMIT" }.orEmpty()
+
+    fun note(profile: VoiceProfile?): String =
+        if (profile == null || (profile.style.isBlank() && profile.personality.isBlank())) "Your face is back to your normal voice and character."
+        else listOf("Your face changed, so you did too.", profile.style, persona(profile)).filter { it.isNotBlank() }.joinToString(" ")
 }

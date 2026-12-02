@@ -48,17 +48,23 @@ class AvatarLibraryVoiceTest {
     }
 
     @Test fun eachInstalledAvatarShowsItsDetectedVoice() = runTest {
-        assertEquals(VoiceChoice(VoiceArchetype.HeavyCharacter, chosen = false), vm().state.value.voices["b1"])
+        assertEquals(VoiceArchetype.HeavyCharacter to false, vm().state.value.voices["b1"]?.let { it.archetype to it.chosen })
     }
 
     @Test fun pickingAVoiceMarksItChosenAndAutoReturnsToDetected() = runTest {
         val v = vm()
-        v.setVoice("b1", VoiceArchetype.AnimeGirl); assertEquals(VoiceChoice(VoiceArchetype.AnimeGirl, true), v.state.value.voices["b1"])
-        v.setVoice("b1", null); assertEquals(VoiceChoice(VoiceArchetype.HeavyCharacter, false), v.state.value.voices["b1"])
+        v.setVoice("b1", VoiceArchetype.AnimeGirl); assertEquals(VoiceArchetype.AnimeGirl to true, v.state.value.voices["b1"]?.let { it.archetype to it.chosen })
+        v.setVoice("b1", null); assertEquals(VoiceArchetype.HeavyCharacter to false, v.state.value.voices["b1"]?.let { it.archetype to it.chosen })
     }
 
     @Test fun hearItPlaysTheAvatarsProfile() = runTest {
         val v = vm(); v.previewVoice("b1")
         assertEquals(listOf(VoiceArchetype.HeavyCharacter), previews.map { it.archetype })
+    }
+
+    @Test fun theUserCanRewriteAnAvatarsPersonality() {
+        val v = vm()
+        v.setPersonality("b1", "A pirate."); assertEquals("A pirate." to true, v.state.value.voices["b1"]?.let { it.personality to it.written })
+        v.setPersonality("b1", null); assertEquals(false, v.state.value.voices["b1"]?.written)
     }
 }
