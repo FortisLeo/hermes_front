@@ -159,6 +159,17 @@ class LiveSession(unittest.TestCase):
         self.assertEqual(["Eighty percent."], d.replies)
         self.assertIsNotNone(d.latency["first_output_ms"])
 
+    def test_generation_end_after_a_tool_call_is_not_the_end_of_the_turn(self):
+        d = session.CaseDriver({"expect": {}}, executors.FixtureExecutor({}, {}))
+        d.start_turn("time?")
+        d.on_server({"toolCall": {"functionCalls": [{"id": "1", "name": "time_now", "args": {}}]}})
+        d.on_server({"serverContent": {"turnComplete": True}})
+        self.assertFalse(d.turn_done)
+        self.assertTrue(d.soft_done)
+        d.on_server({"serverContent": {"outputTranscription": {"text": "Quarter to seven."}}})
+        d.on_server({"serverContent": {"turnComplete": True}})
+        self.assertTrue(d.turn_done)
+
     def test_loop_guard(self):
         d = session.CaseDriver({"expect": {}}, executors.FixtureExecutor({}, {}), max_identical=3)
         d.start_turn("x")

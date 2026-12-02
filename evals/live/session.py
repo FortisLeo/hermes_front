@@ -40,6 +40,9 @@ class CaseDriver:
         self.t0 = None
         self.turn_t0 = None
         self.turn_done = False
+        self.soft_done = False
+        self.out_since_tool = False
+        self.turn_calls = 0
         self.ended = False
         self.aborted = None
         self.notes = []
@@ -56,10 +59,15 @@ class CaseDriver:
         self.turn += 1
         self.turn_t0 = now
         self.turn_done = False
+        self.soft_done = False
+        self.out_since_tool = False
+        self.turn_calls = 0
         self.replies.append("")
         return turn_message(text, mode)
 
     def _mark_output(self):
+        self.out_since_tool = True
+        self.soft_done = False
         if self.turn == 0 and self.latency["first_output_ms"] is None:
             self.latency["first_output_ms"] = int((self.clock() - self.turn_t0) * 1000)
 
@@ -81,8 +89,12 @@ class CaseDriver:
             if sc.get("interrupted"):
                 self.notes.append("interrupted")
             if sc.get("turnComplete"):
-                self.turn_done = True
-                self.latency["turn_ms"].append(int((self.clock() - self.turn_t0) * 1000))
+                # The server also ends the generation that made a tool call; the spoken answer comes after the tool response.
+                if self.turn_calls and not self.out_since_tool:
+                    self.soft_done = True
+                else:
+                    self.turn_done = True
+                    self.latency["turn_ms"].append(int((self.clock() - self.turn_t0) * 1000))
         tc = msg.get("toolCall")
         if tc:
             responses = []
@@ -91,6 +103,9 @@ class CaseDriver:
                 if self.latency["first_tool_ms"] is None and self.turn == 0:
                     self.latency["first_tool_ms"] = int((self.clock() - self.turn_t0) * 1000)
                 result, injected = self.executor(name, args)
+                self.turn_calls += 1
+                self.out_since_tool = False
+                self.soft_done = False
                 call = {"name": name, "args": args, "turn": self.turn, "t": round(self.elapsed(), 2), "result": result}
                 if injected:
                     call["injected"] = True

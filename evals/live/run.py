@@ -72,14 +72,17 @@ async def _run_case(args, case, config, defaults, skills, key, client, ws_connec
         for text in case["turns"]:
             await ws.send(json.dumps(drv.start_turn(text)))
             while not drv.turn_done and not drv.aborted:
-                left = min(TURN_TIMEOUT, deadline - (time.monotonic() - t_start))
+                left = min(8 if drv.soft_done else TURN_TIMEOUT, deadline - (time.monotonic() - t_start))
                 if left <= 0:
                     drv.aborted = "timeout"
                     break
                 try:
                     raw = await asyncio.wait_for(ws.recv(), left)
                 except asyncio.TimeoutError:
-                    drv.aborted = "timeout"
+                    if drv.soft_done:       # the tool call ended the generation and the model stayed silent
+                        drv.turn_done = True
+                    else:
+                        drv.aborted = "timeout"
                     break
                 msg = json.loads(raw if isinstance(raw, str) else raw.decode("utf-8"))
                 for out in await asyncio.to_thread(drv.on_server, msg):
