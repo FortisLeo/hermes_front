@@ -77,7 +77,8 @@ class AndroidAmbientSense(private val context: Context, private val noiseDbfs: s
 
 /** Reads the audit log written by FileAuditLog: the rotated `.1` file first, then the current one. */
 class FileAuditSource(private val file: File) : AuditSource {
+    private companion object { const val MAX_LINES = 5_000; const val MAX_BYTES = 1024 * 1024 }
     override fun lines(): List<String> = runCatching {
-        listOf(File(file.path + ".1"), file).filter { it.isFile }.flatMap { it.readLines() }
+        com.rishitgoklani.hermes_front_mobile.data.shell.TailLines.readRotated(file, MAX_LINES, MAX_BYTES)
     }.getOrDefault(emptyList())
 }

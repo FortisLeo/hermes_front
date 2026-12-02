@@ -55,7 +55,10 @@ class RoutineMiner(
     private fun circular(a: Int, b: Int): Int { val d = Math.abs(a - b); return minOf(d, 1440 - d) }
 }
 
-/** #338 Surfaces one proposal at a time in the evening, never the same one twice within [repeatAfterMs]. */
+/**
+ * #338 Surfaces one proposal at a time in the evening, never the same one twice within [repeatAfterMs].
+ * The log is read and mined at most once per [mineEveryMs]: ticks come every few seconds and the log can hold thousands of lines.
+ */
 class RoutineLearning(
     private val source: AuditSource,
     private val miner: RoutineMiner = RoutineMiner(),
@@ -63,14 +66,23 @@ class RoutineLearning(
     private val hour: () -> Int,
     private val utcOffsetMs: () -> Long = { 0L },
     private val repeatAfterMs: Long = 7 * 86_400_000L,
+    private val mineEveryMs: Long = 10 * 60_000L,
 ) : Behavior {
     override val id = "routine-learning"
     private val offered = HashMap<String, Long>()
+    private var mined: List<RoutineProposal> = emptyList()
+    private var minedAt: Long? = null
+
+    private fun proposals(now: Long): List<RoutineProposal> {
+        val last = minedAt
+        if (last == null || now - last >= mineEveryMs || now < last) { mined = miner.mine(source.lines(), utcOffsetMs()); minedAt = now }
+        return mined
+    }
 
     override suspend fun react(input: Input): List<Cue> {
         if (input !is Input.Tick || hour() !in 18..21) return emptyList()
         val now = clock()
-        val next = miner.mine(source.lines(), utcOffsetMs()).firstOrNull { offered[it.key]?.let { t -> now - t >= repeatAfterMs } ?: true } ?: return emptyList()
+        val next = proposals(now).firstOrNull { offered[it.key]?.let { t -> now - t >= repeatAfterMs } ?: true } ?: return emptyList()
         offered[next.key] = now
         return listOf(Cue.Speak(next.spoken(), Urgency.Low))
     }

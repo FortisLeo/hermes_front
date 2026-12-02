@@ -67,7 +67,16 @@ object GeminiLiveProtocol {
     }.toString()
     fun audioStreamEnd(): String = buildJsonObject { putJsonObject("realtimeInput") { put("audioStreamEnd", true) } }.toString()
 
-    private fun realtime(key: String, bytes: ByteArray, mime: String) = buildJsonObject {
+    /** Written straight into one buffer: this runs for every 40 ms microphone chunk, and a JSON tree per chunk was needless garbage. [key] and [mime] are constants without characters that need escaping. */
+    private fun realtime(key: String, bytes: ByteArray, mime: String): String {
+        val b64 = Base64.getEncoder().encode(bytes)
+        val sb = StringBuilder(b64.size + 64)
+        sb.append("{\"realtimeInput\":{\"").append(key).append("\":{\"data\":\"").append(String(b64, Charsets.ISO_8859_1)).append("\",\"mimeType\":\"").append(mime).append("\"}}}")
+        return sb.toString()
+    }
+
+    /** The same message built as a JSON tree: [realtime] must match it byte for byte (tested). */
+    internal fun realtimeViaTree(key: String, bytes: ByteArray, mime: String) = buildJsonObject {
         putJsonObject("realtimeInput") { putJsonObject(key) { put("data", Base64.getEncoder().encodeToString(bytes)); put("mimeType", mime) } }
     }.toString()
 

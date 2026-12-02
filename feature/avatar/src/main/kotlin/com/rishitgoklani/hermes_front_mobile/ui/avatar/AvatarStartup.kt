@@ -12,6 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import com.rishitgoklani.hermes_front_mobile.domain.memory.MemoryPressure
+import com.rishitgoklani.hermes_front_mobile.domain.memory.TrimPolicy
+import com.rishitgoklani.hermes_front_mobile.domain.memory.Trimmable
 import com.rishitgoklani.hermes_front_mobile.engine.vrmgl.ModelCache
 import com.rishitgoklani.hermes_front_mobile.engine.vrmgl.ModelPreloader
 import com.rishitgoklani.hermes_front_mobile.engine.vrmgl.ModelSpec
@@ -26,7 +29,7 @@ import java.io.File
  * What the app prepares the moment the activity is created, before any UI exists: the saved avatar's poster (decoded, ready for
  * the first frame) and its model (parsed and decoded, handed to the view when it asks). [start] runs on a background thread.
  */
-class AvatarStartup(context: Context, private val posters: AvatarPosters, private val libraryDir: File) {
+class AvatarStartup(context: Context, private val posters: AvatarPosters, private val libraryDir: File) : Trimmable {
     /** Parsed models and ETC2 textures on disk (rebuildable, so in the cache directory). */
     internal val cache = ModelCache(File(context.cacheDir, "vrm"))
     internal val preloader = ModelPreloader(VrmGlView.defaultConfig(context), deviceTextureBudget(context), cache)
@@ -43,6 +46,12 @@ class AvatarStartup(context: Context, private val posters: AvatarPosters, privat
             BitmapFactory.decodeByteArray(b, 0, b.size)?.let { _poster.value = Poster(id, landscape, it.asImageBitmap()); _posterKey.value = id }
         }
         preloader.preload(spec(id, cap))
+    }
+
+    /** When the app is hidden the decoded poster and any model still waiting to be taken are only a head start for a frame that is not on screen: free them (the poster is re-read from disk when needed). */
+    override fun trim(pressure: MemoryPressure) {
+        if (!TrimPolicy.dropScreenCaches(pressure)) return
+        preloader.clear(); _poster.value = null
     }
 
     internal fun spec(id: String, cap: Int) = ModelSpec(id, File(libraryDir, "$id.vrm"), cap)

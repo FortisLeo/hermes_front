@@ -29,5 +29,7 @@ class FakeAmbientSense(var snapshot: AmbientSnapshot = AmbientSnapshot()) : Ambi
 }
 
 class FakeAuditSource(var lines: List<String> = emptyList()) : AuditSource {
-    override fun lines() = lines
+    /** How many times the log was read (reading it is the expensive part). */
+    var reads = 0
+    override fun lines(): List<String> { reads++; return lines }
 }

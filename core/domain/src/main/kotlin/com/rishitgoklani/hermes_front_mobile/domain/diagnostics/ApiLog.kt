@@ -1,5 +1,8 @@
 package com.rishitgoklani.hermes_front_mobile.domain.diagnostics
 
+import com.rishitgoklani.hermes_front_mobile.domain.memory.MemoryPressure
+import com.rishitgoklani.hermes_front_mobile.domain.memory.TrimPolicy
+import com.rishitgoklani.hermes_front_mobile.domain.memory.Trimmable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -62,7 +65,7 @@ class InMemoryApiLog(
     private val clock: () -> Long = System::currentTimeMillis,
     private val secrets: () -> List<String> = { emptyList() },
     private val maxField: Int = 4_000,
-) : ApiLog {
+) : ApiLog, Trimmable {
     private val lock = Any()
     private var nextId = 1L
     private val state = MutableStateFlow<List<ApiLogEntry>>(emptyList())
@@ -91,6 +94,12 @@ class InMemoryApiLog(
     override fun set(id: Long, request: String?, response: String?) = update(id) { it.copy(request = request?.let(::clean) ?: it.request, response = response?.let(::clean) ?: it.response) }
 
     override fun clear() { synchronized(lock) { state.value = emptyList() } }
+
+    /** Under memory pressure only the newest entries survive (see [TrimPolicy.apiLogKeep]); the log is diagnostics, not history. */
+    override fun trim(pressure: MemoryPressure) {
+        val keep = TrimPolicy.apiLogKeep(pressure) ?: return
+        synchronized(lock) { if (state.value.size > keep) state.value = state.value.take(keep) }
+    }
 
     private fun update(id: Long, f: (ApiLogEntry) -> ApiLogEntry) = synchronized(lock) {
         state.value = state.value.map { if (it.id == id) f(it) else it }
