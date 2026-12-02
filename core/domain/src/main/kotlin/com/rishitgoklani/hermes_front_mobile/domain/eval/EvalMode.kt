@@ -25,11 +25,19 @@ data class RecordedCall(
     }
 }
 
+/** Port: remembers that eval mode is on, with its profile, so a restarted app does not carry on a run with real side effects. */
+interface EvalStore {
+    fun save(profile: EvalProfile, atMs: Long)
+    fun clear()
+    /** The saved profile and when it was saved, or null. */
+    fun load(): Pair<EvalProfile, Long>?
+}
+
 /**
  * Eval mode (debug builds only): while [active], every capability call goes through [EvalExecutor], which records it and fakes or refuses it
  * according to [profile]. The record is a bounded ring of the last [capacity] calls; [start] clears it.
  */
-class EvalMode(private val clock: () -> Long = System::currentTimeMillis, private val capacity: Int = 400) {
+class EvalMode(private val clock: () -> Long = System::currentTimeMillis, private val capacity: Int = 400, private val store: EvalStore? = null) {
     @Volatile var active: Boolean = false; private set
     @Volatile var profile: EvalProfile = EvalProfile.Dry; private set
     private val lock = Any()
@@ -42,10 +50,22 @@ class EvalMode(private val clock: () -> Long = System::currentTimeMillis, privat
     fun start(profile: EvalProfile, injections: List<Injection> = emptyList()) = synchronized(lock) {
         calls.clear(); counts.clear(); seq = 0
         this.injections = injections; this.profile = profile; startedAtMs = clock(); active = true
+        runCatching { store?.save(profile, startedAtMs) }; Unit
+    }
+
+    /**
+     * Turns eval mode back on after an app restart if a run was open less than [maxAgeMs] ago, and records [RESTART_MARK] so the runner can tell
+     * that the app died mid-run (injections and the earlier record are gone).
+     */
+    fun restore(maxAgeMs: Long = 60 * 60_000L) = synchronized(lock) {
+        val (saved, at) = runCatching { store?.load() }.getOrNull() ?: return@synchronized
+        if (clock() - at > maxAgeMs) { runCatching { store?.clear() }; return@synchronized }
+        profile = saved; startedAtMs = at; active = true
+        record(RESTART_MARK, JsonObject(emptyMap()), CallSource.APP, "restart", ActionResult.failed("the app restarted during the run"))
     }
 
     /** Leaves eval mode; the record stays readable until the next [start]. */
-    fun stop() = synchronized(lock) { active = false; injections = emptyList() }
+    fun stop() = synchronized(lock) { active = false; injections = emptyList(); runCatching { store?.clear() }; Unit }
 
     fun calls(): List<RecordedCall> = synchronized(lock) { calls.toList() }
 
@@ -69,6 +89,7 @@ class EvalMode(private val clock: () -> Long = System::currentTimeMillis, privat
         capability.copy(executor = EvalExecutor(capability.name, capability.executor, this, payment))
 
     companion object {
+        const val RESTART_MARK = "_app_restarted"
         /** Tools whose text is the screen: kept longer so milestones can be matched against it. */
         val SCREEN_READERS = setOf("ui_tree", "screen_state", "ocr", "ui_wait_for", "app_state", "notifications_list")
         const val MAX_MESSAGE_CHARS = 1_500

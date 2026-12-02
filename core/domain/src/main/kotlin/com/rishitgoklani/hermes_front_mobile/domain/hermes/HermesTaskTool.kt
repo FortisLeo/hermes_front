@@ -11,6 +11,8 @@ import com.rishitgoklani.hermes_front_mobile.domain.presence.QuietContextPort
 import com.rishitgoklani.hermes_front_mobile.domain.presence.QuietPolicy
 import com.rishitgoklani.hermes_front_mobile.domain.presence.Urgency
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -38,14 +40,32 @@ object HermesTaskTool {
     fun handle(delegate: DelegateToHermes, args: JsonObject): ActionResult {
         val id = args.str("task_id")
         return when (val mode = args.str("mode").ifEmpty { "start" }) {
-            "start" -> delegate.start(args.str("task")).fold(
-                { ActionResult(ActionResult.ACCEPTED, "Hermes is on it. Tell the user in one short line and keep talking; its result will arrive as a message.", buildJsonObject { put("task_id", it) }) },
-                { ActionResult.failed(it.message ?: "could not start") })
-            "reply" -> delegate.reply(id, args.str("message")).fold({ ActionResult(ActionResult.ACCEPTED, "Passed the answer to Hermes.", buildJsonObject { put("task_id", id) }) }, { ActionResult.failed(it.message ?: "could not reply") })
+            "start" -> start(delegate, args.str("task"))
+            "reply" -> delegate.reply(id, args.str("message")).fold({ ActionResult(ActionResult.ACCEPTED, PASSED, buildJsonObject { put("task_id", id) }) }, { ActionResult.failed(it.message ?: "could not reply") })
             "status" -> ActionResult.completed(delegate.describe(id.ifEmpty { null }))
-            "cancel" -> if (delegate.cancel(id.ifEmpty { delegate.tasks.value.lastOrNull { it.active }?.id.orEmpty() })) ActionResult.completed("Cancelled.") else ActionResult.failed("No running task to cancel")
+            "cancel" -> cancel(delegate, id)
             else -> ActionResult.failed("Unknown mode '$mode': use start, reply, status or cancel")
         }
+    }
+
+    const val STARTED = "Hermes is on it. Tell the user in one short line and keep talking; its result will arrive as a message."
+    const val ALREADY = "Hermes is already working on exactly that, so nothing new was started. Tell the user it is still in progress."
+    const val PASSED = "Passed the answer to Hermes."
+    const val CANCELLED = "Cancelled."
+    const val NOTHING_TO_CANCEL = "No running task to cancel"
+
+    private fun start(delegate: DelegateToHermes, goal: String): ActionResult {
+        val running = delegate.activeFor(goal)?.id
+        return delegate.start(goal).fold(
+            { ActionResult(ActionResult.ACCEPTED, if (running == it) ALREADY else STARTED, buildJsonObject { put("task_id", it) }) },
+            { ActionResult.failed(it.message ?: "could not start") })
+    }
+
+    /** Without an id the only open task is cancelled; with several the model must say which, rather than the app guessing. */
+    private fun cancel(delegate: DelegateToHermes, id: String): ActionResult {
+        val open = delegate.tasks.value.filter { it.active }
+        if (id.isEmpty() && open.size > 1) return ActionResult.failed("Several tasks are open: " + open.joinToString("; ") { "${it.id} (${it.goal.take(60)})" } + ". Ask the user which one, then pass its task_id.")
+        return if (delegate.cancel(id.ifEmpty { open.lastOrNull()?.id.orEmpty() })) ActionResult.completed(CANCELLED) else ActionResult.failed(NOTHING_TO_CANCEL)
     }
 
     /** What a task event says to the model, tagged so it is clearly not the user speaking. */
@@ -69,25 +89,31 @@ class TasksStateProvider(private val delegate: DelegateToHermes) : AppStateProvi
     }
     override val changes: Flow<String> = delegate.tasks.map { list ->
         val a = list.filter { it.active }
-        when { a.isEmpty() -> "Hermes has no task running."; else -> "Hermes is working on: ${a.joinToString("; ") { it.goal.take(60) + if (it.status == TaskStatus.NeedsUser) " (waiting for the user)" else "" }}." }
+        when { a.isEmpty() -> "Hermes has no task running."; else -> "Hermes is working on: ${a.joinToString("; ") { "task ${it.id}: ${it.goal.take(60)}" + if (it.status == TaskStatus.NeedsUser) " (waiting for the user, it asked: ${it.result.take(160)})" else "" }}." }
     }.distinctUntilChanged()
 }
 
 /**
- * Reverse direction: when a task ends and no live conversation is open, the user still hears about it: a notification, a face reaction,
- * and a spoken summary when the app is in front and nothing (call, DND, sleep) asks for quiet.
+ * Reverse direction: when a task asks or ends and no live conversation is open to say it, the user still hears about it: a notification,
+ * a face reaction, and a spoken summary when the app is in front and nothing (call, DND, sleep) asks for quiet. News that arrived during a
+ * conversation but was never spoken (it ended or dropped first) is announced when it closes; each item is announced once.
  */
 class HermesTaskAnnouncer(
     private val scope: CoroutineScope,
-    private val events: Flow<TaskEvent>,
-    private val liveOpen: () -> Boolean,
+    private val news: TaskNews,
+    private val liveOpen: StateFlow<Boolean>,
     private val foreground: () -> Boolean,
     private val quiet: QuietContextPort,
     private val poster: NotificationPoster,
     private val speaker: SpeechSynthesizer,
     private val react: (Reaction) -> Unit,
 ) {
-    fun start() { scope.launch { events.collect { e -> if (HermesTaskTool.speak(e) && !liveOpen()) announce(e) } } }
+    fun start() {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { news.events.collect { e -> if (!liveOpen.value) take(e) } }
+        scope.launch { liveOpen.collect { open -> if (!open) news.pending().forEach { take(it) } } }
+    }
+
+    private suspend fun take(e: TaskEvent) { if (HermesTaskTool.speak(e) && news.heard(e)) announce(e) }
 
     private suspend fun announce(e: TaskEvent) {
         val (title, text, reaction) = when (e) {

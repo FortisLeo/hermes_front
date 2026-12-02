@@ -40,6 +40,9 @@ class HermesTasksTest {
         val id = d.start("buy it").getOrThrow(); runCurrent()
         assertEquals(TaskStatus.NeedsUser, d.get(id)!!.status)
         assertEquals(TaskEvent.Question(id, "Shall I place the order for 40 dollars?"), events.single())
+        assertEquals(DelegateToHermes.NOT_ANSWERED, d.reply(id, "yes go ahead").exceptionOrNull()!!.message)
+        assertEquals("the app refuses an answer nobody gave", 1, gw.calls.size)
+        d.userSpoke()
         assertTrue(d.reply(id, "yes go ahead").isSuccess); runCurrent()
         assertEquals(2, gw.calls.size); assertEquals(gw.calls[0].first, gw.calls[1].first)
         assertTrue("yes go ahead" in gw.calls[1].second)
@@ -84,6 +87,62 @@ class HermesTasksTest {
     @Test fun aGatewayErrorFailsTheTask() = runTest {
         val d = delegate(backgroundScope, FakeHermesTaskGateway { _, _ -> flow { throw java.io.IOException("Hermes HTTP 401") } }); val events = mutableListOf<TaskEvent>(); backgroundScope.launch { d.events.toList(events) }; runCurrent()
         val id = d.start("x").getOrThrow(); runCurrent(); assertEquals(TaskEvent.Failed(id, "Hermes HTTP 401"), events.single())
+    }
+
+    @Test fun whatTheUserSaidBeforeTheQuestionDoesNotAnswerIt() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val d = delegate(backgroundScope, FakeHermesTaskGateway { _, _ -> flow { gate.await(); emit("NEED_USER: Pay 40?") } })
+        val id = d.start("x").getOrThrow(); runCurrent(); d.userSpoke(); gate.complete(Unit); runCurrent()
+        assertTrue(d.reply(id, "yes").isFailure)
+    }
+
+    @Test fun aQuestionNobodyAnswersIsGivenUpAndFreesItsSlot() = runTest {
+        val d = DelegateToHermes(FakeHermesTaskGateway { _, _ -> flow { emit("NEED_USER: Which size?") } }, backgroundScope, newId = { "t${++n}" }, maxActive = 1, answerTimeoutMs = 600_000)
+        val id = d.start("shoes").getOrThrow(); runCurrent(); assertTrue(d.start("other").isFailure)
+        advanceTimeBy(601_000); runCurrent()
+        assertEquals(TaskStatus.Failed, d.get(id)!!.status); assertTrue((d.pending().single() as TaskEvent.Failed).reason.contains("nobody answered"))
+        assertTrue(d.start("other").isSuccess)
+    }
+
+    @Test fun anAnsweredQuestionDoesNotExpireTheContinuedRun() = runTest {
+        var turn = 0
+        val d = DelegateToHermes(FakeHermesTaskGateway { _, _ -> if (turn++ == 0) flow { emit("NEED_USER: Size?") } else flow { awaitCancellationForever() } }, backgroundScope, timeoutMs = 3_600_000, answerTimeoutMs = 600_000)
+        val id = d.start("shoes").getOrThrow(); runCurrent(); d.userSpoke(); d.reply(id, "nine").getOrThrow(); advanceTimeBy(700_000); runCurrent()
+        assertEquals(TaskStatus.Running, d.get(id)!!.status)
+    }
+
+    @Test fun anEmptyReplyIsNotReportedAsSuccess() = runTest {
+        val d = delegate(backgroundScope, FakeHermesTaskGateway { _, _ -> flow { } }); val id = d.start("x").getOrThrow(); runCurrent()
+        assertEquals(TaskStatus.Failed, d.get(id)!!.status)
+    }
+
+    @Test fun aResultThatArrivesAfterCancelIsDropped() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val d = delegate(backgroundScope, FakeHermesTaskGateway { _, _ -> flow { kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { gate.await() }; emit("Ordered.") } })
+        val events = mutableListOf<TaskEvent>(); backgroundScope.launch { d.events.toList(events) }; runCurrent()
+        val id = d.start("x").getOrThrow(); runCurrent(); d.cancel(id); gate.complete(Unit); runCurrent()
+        assertEquals(TaskStatus.Cancelled, d.get(id)!!.status); assertTrue(events.isEmpty()); assertTrue(d.pending().isEmpty())
+    }
+
+    @Test fun aTaskLeftOpenByAKilledAppIsReportedLost() = runTest {
+        val journal = object : TaskJournal { var saved = emptyList<OpenTask>(); override fun save(open: List<OpenTask>) { saved = open }; override fun load() = saved }
+        val first = DelegateToHermes(FakeHermesTaskGateway { _, _ -> flow { awaitCancellationForever() } }, backgroundScope, newId = { "k1" }, journal = journal)
+        first.start("order mugs"); runCurrent(); assertEquals(listOf("k1"), journal.saved.map { it.id })
+        val reborn = DelegateToHermes(FakeHermesTaskGateway(), backgroundScope, journal = journal); reborn.recover()
+        assertEquals(TaskStatus.Failed, reborn.get("k1")!!.status); assertEquals(TaskEvent.Failed("k1", DelegateToHermes.LOST), reborn.pending().single())
+        assertTrue(journal.saved.isEmpty())
+    }
+
+    @Test fun finishedTasksLeaveTheJournal() = runTest {
+        val journal = object : TaskJournal { var saved = emptyList<OpenTask>(); override fun save(open: List<OpenTask>) { saved = open }; override fun load() = saved }
+        DelegateToHermes(FakeHermesTaskGateway(), backgroundScope, journal = journal).start("x"); runCurrent(); assertTrue(journal.saved.isEmpty())
+    }
+
+    @Test fun openTasksAreNeverPushedOutByFinishedOnes() = runTest {
+        var i = 0
+        val d = DelegateToHermes(FakeHermesTaskGateway { s, _ -> if (s.endsWith("-t1")) flow { awaitCancellationForever() } else flow { emit("Done.") } }, backgroundScope, newId = { "t${++i}" })
+        val first = d.start("long one").getOrThrow(); repeat(30) { d.start("quick $it"); runCurrent() }
+        assertEquals(TaskStatus.Running, d.get(first)!!.status); assertEquals(21, d.tasks.value.size); assertTrue(d.cancel(first))
     }
 
     @Test fun emptyGoalsAndTooManyTasksAreRefused() = runTest {

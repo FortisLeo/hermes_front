@@ -28,3 +28,19 @@ class FakeHermesTaskGateway(private val script: (String, String) -> kotlinx.coro
     val calls = mutableListOf<Pair<String, String>>()
     override fun run(sessionId: String, prompt: String): Flow<String> { calls += sessionId to prompt; return script(sessionId, prompt) }
 }
+
+/** Shared fake of [com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskNews]: [emit] publishes a news item that stays pending until someone claims it. */
+class FakeTaskNews : com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskNews {
+    private val flow = kotlinx.coroutines.flow.MutableSharedFlow<com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent>(extraBufferCapacity = 16)
+    override val events: Flow<com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent> = flow
+    val untold = mutableListOf<com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent>()
+    val told = mutableListOf<com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent>()
+    var userSpoke = 0
+    fun emit(e: com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent) {
+        if (e !is com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent.Progress) untold += e
+        flow.tryEmit(e)
+    }
+    override fun pending() = untold.toList()
+    override fun heard(event: com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent): Boolean = untold.remove(event).also { if (it) told += event }
+    override fun userSpoke() { userSpoke++ }
+}

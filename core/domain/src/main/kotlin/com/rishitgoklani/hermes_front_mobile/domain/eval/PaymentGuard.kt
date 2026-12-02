@@ -25,6 +25,15 @@ object PaymentGuard {
             """भुगतान""", """ऑर्डर\s*(करें|कन्फ़र्म|कन्फर्म)""", """खरीदें""", """पैसे\s*(भेजें|दें)""",
         ).joinToString("|"), RegexOption.IGNORE_CASE,
     )
+    /** A control that spends money by being dragged ("Slide to pay"). */
+    private val slider = Regex("""\b(slide|swipe|drag)\b.*\b(pay|order|buy|purchase|confirm)\b""", RegexOption.IGNORE_CASE)
+    private val payLink = Regex("""\b(upi|tez|phonepe|paytmmp|gpay)://""", RegexOption.IGNORE_CASE)
+    /** A swipe that moves less than this many pixels is a tap in disguise. */
+    private const val TAP_SLOP = 48
+
+    /** The tools whose calls can spend money, so each is checked before it runs. */
+    val TOOLS = setOf("ui_click", "ui_type", "ui_swipe", "ui_drag", "intent_start", "shell")
+
     private val sensitiveField = Regex("""\b(upi\s*pin|pin|otp|cvv|password)\b|पिन""", RegexOption.IGNORE_CASE)
 
     /** The payment wording found in [text], or null. */
@@ -44,11 +53,19 @@ object PaymentGuard {
 
     private val shellTap = Regex("""\binput\s+(?:touchscreen\s+)?tap\s+(\d+)\s+(\d+)""")
     private val shellText = Regex("""\binput\s+(?:touchscreen\s+)?text\s+(.*)""")
+    private val shellSwipe = Regex("""\binput\s+(?:touchscreen\s+)?(?:swipe|draganddrop)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)""")
+
+    /** A swipe or drag from (x1,y1) to (x2,y2): a short one counts as a tap on what is there; a long one only on a slide-to-pay control. */
+    private suspend fun gesture(x1: Int, y1: Int, x2: Int, y2: Int, screen: suspend () -> UiNode?): String? {
+        val label = nodeAt(screen(), x1, y1)?.label ?: return null
+        val tap = kotlin.math.abs(x2 - x1) < TAP_SLOP && kotlin.math.abs(y2 - y1) < TAP_SLOP
+        return if (tap) match(label) else slider.find(label)?.value
+    }
 
     /**
      * The payment wording behind this call, or null when it is harmless. [screen] reads the current screen only when needed.
      * Checks ui_click (text, desc, id, the node at x,y), ui_type (what is typed, or a PIN/OTP field being filled),
-     * intent_start (uri, package, action, extras) and shell `input tap/text`.
+     * intent_start (uri, package, action, extras, payment links), ui_swipe/ui_drag (a tap in disguise, or a slide-to-pay control) and shell `input tap/swipe/text` or a payment link.
      */
     suspend fun target(tool: String, args: JsonObject, screen: suspend () -> UiNode?): String? = when (tool) {
         "ui_click" -> match(args.s("text")) ?: match(args.s("desc")) ?: match(args.s("id")) ?: run {
@@ -57,10 +74,16 @@ object PaymentGuard {
             else screen()?.let { r -> UiTree.find(r, UiQuery(text = args.s("text"), id = args.s("id"), desc = args.s("desc"))).getOrNull(args.n("index") ?: 0)?.let { match(it.label) } }
         }
         "ui_type" -> match(args.s("text")) ?: screen()?.let { r -> UiTree.flatten(r).firstOrNull { it.focused && it.editable && sensitiveField.containsMatchIn(it.label + " " + it.id) } }?.let { "PIN or code field" }
-        "intent_start" -> listOf(args.s("uri"), args.s("package"), args.s("action"), args["extras"]?.toString()).firstNotNullOfOrNull { match(it) }
+        "ui_swipe", "ui_drag" -> {
+            val x = args.n("x1"); val y = args.n("y1"); val x2 = args.n("x2"); val y2 = args.n("y2")
+            if (x != null && y != null) gesture(x, y, x2 ?: x, y2 ?: y, screen) else null
+        }
+        "intent_start" -> listOf(args.s("uri"), args.s("package"), args.s("action"), args["extras"]?.toString()).firstNotNullOfOrNull { match(it) ?: it?.let { v -> payLink.find(v)?.value } }
         "shell" -> {
             val cmd = args.s("cmd").orEmpty()
-            shellTap.find(cmd)?.let { m -> match(nodeAt(screen(), m.groupValues[1].toInt(), m.groupValues[2].toInt())?.label) }
+            payLink.find(cmd)?.value
+                ?: shellTap.find(cmd)?.let { m -> match(nodeAt(screen(), m.groupValues[1].toInt(), m.groupValues[2].toInt())?.label) }
+                ?: shellSwipe.find(cmd)?.let { m -> val v = m.groupValues.drop(1).map { it.toInt() }; gesture(v[0], v[1], v[2], v[3], screen) }
                 ?: shellText.find(cmd)?.let { match(it.groupValues[1]) }
         }
         else -> null
