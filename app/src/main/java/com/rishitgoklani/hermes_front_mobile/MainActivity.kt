@@ -211,7 +211,7 @@ class MainActivity : ComponentActivity() {
                     else if (carouselUi.active != null) ({
                     Box(Modifier.fillMaxSize()) {
                         // A new quality level rebuilds the GL view so the new switches (outlines, physics, texture format) take effect.
-                        androidx.compose.runtime.key(renderQuality) { com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarView(av, container.avatarDir, container.avatarLibraryDir, carouselUi.active, carouselUi.staged, viewerEvents, snapshots = container.avatarSnapshots, displayQuality = renderQuality, effects = faceEffects, activity = bot.name, startup = container.avatarStartup, posters = container.avatarPosters) }
+                        androidx.compose.runtime.key(renderQuality) { com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarView(av, container.avatarDir, container.avatarLibraryDir, carouselUi.active, carouselUi.staged, viewerEvents, snapshots = container.avatarSnapshots, displayQuality = renderQuality, effects = faceEffects, activity = bot.name, startup = container.avatarStartup, posters = container.avatarPosters, surfaces = container.avatarSurfaces) }
                         // While the viewer is still loading the model it stays behind a plain cover that fades away: the eyes must not flash first.
                         androidx.compose.animation.AnimatedVisibility(visible = !carouselUi.ready, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300))) {
                             Box(Modifier.fillMaxSize().background(background)) { com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarPoster(carouselUi.active?.key, container.avatarPosters, container.avatarStartup) }
@@ -256,7 +256,7 @@ class MainActivity : ComponentActivity() {
                                         LaunchedEffect(lib.message) { if (lib.message != null && !lib.messageIsError) { kotlinx.coroutines.delay(6000); library.consumeMessage() } }
                                         com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarLibraryScreen(lib, onUse = { slot -> library.use(slot); section = null }, onRetry = library::retry, onRemove = library::removeAvatar, onUpload = { pickVrm.launch(arrayOf("*/*")) },
                                             onLoad = library::load, onSelect = library::select, onQuery = library::onQuery, onInstall = library::install, thumbnail = library::thumbnail, onDismissMessage = library::consumeMessage) }
-                                    Section.Settings -> { val st by settings.state.collectAsStateWithLifecycle(); val liveSt by liveSettings.state.collectAsStateWithLifecycle(); SettingsScreen(st, settings::onBaseUrl, settings::onApiKey, settings::save, onDisplayQuality = settings::onDisplayQuality, onShowIntro = { section = null; onboarding.replay() }, live = liveSt, liveActions = com.rishitgoklani.hermes_front_mobile.ui.settings.LiveSettingsActions(liveSettings::onEnabled, liveSettings::onApiKey, liveSettings::onModel, liveSettings::onVoice, liveSettings::onHalfDuplex, liveSettings::save, liveSettings::onAllTools)) }
+                                    Section.Settings -> { val st by settings.state.collectAsStateWithLifecycle(); val liveSt by liveSettings.state.collectAsStateWithLifecycle(); SettingsScreen(st, settings::onBaseUrl, settings::onApiKey, settings::save, onDisplayQuality = settings::onDisplayQuality, onShowIntro = { section = null; onboarding.replay() }, onFloatingAvatar = { on -> settings.onFloatingAvatar(on); if (on && !container.overlayAllowed()) startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName"))) }, overlayAllowed = container.overlayAllowed(), live = liveSt, liveActions = com.rishitgoklani.hermes_front_mobile.ui.settings.LiveSettingsActions(liveSettings::onEnabled, liveSettings::onApiKey, liveSettings::onModel, liveSettings::onVoice, liveSettings::onHalfDuplex, liveSettings::save, liveSettings::onAllTools)) }
                                 }
                             }
                         }
@@ -286,6 +286,10 @@ class MainActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) { super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig); inPip.value = isInPictureInPictureMode; container.uiContext.setPip(isInPictureInPictureMode) }
 
     override fun onDestroy() { container.pipRequest = null; super.onDestroy() }
+
+    override fun onStart() { super.onStart(); container.uiContext.setVisible(true) }
+    /** Minimised (not a rotation): the floating avatar may take over. */
+    override fun onStop() { if (!isChangingConfigurations) container.uiContext.setVisible(false); super.onStop() }
 
     override fun onResume() {
         super.onResume()

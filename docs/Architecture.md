@@ -152,3 +152,12 @@ Every class, tool, skill, schema, and screen has a test, and the build fails whe
 - Coverage of at least 90 percent on domain, executors, and core; the build fails below it. Mutation testing (PIT for Kotlin, mutmut for Python) runs nightly on domain and executors.
 - The self-update pipeline (plan section 13.2) runs the full unit, contract, and architecture suites before any install, and the on-device suite after.
 - Test doubles are shared from one `core:testing` module and one Python `fakes` package; tests never define their own copy of a fake.
+
+## Floating avatar (minimised app)
+
+When the app is minimised the active 3D avatar sits at the bottom right over other apps, with no card or background.
+- **Rule and geometry** (pure, tested): `FloatingAvatarPolicy` (shows only when enabled, overlay permission granted, app not visible, not in PiP, kill switch and safe mode off, an avatar is the face, not dismissed) and `BubbleGeometry` (default spot, clamp, edge snap, tap versus drag) in `:core:domain` (`domain/avatar/floating`).
+- **Window adapter**: `FloatingAvatarWindow` in `:feature:avatar`. A `TYPE_APPLICATION_OVERLAY` window, wrap-sized, not focusable, translucent; holds a `VrmGlView` built with `EngineConfig.transparent` (alpha EGL config, translucent surface, clear to 0, premultiplied blending, solid passes write alpha 1; see `AlphaOutput`). Low quality preset, half texture budget, models from the ETC2 cache. Drag moves it (position remembered), tap opens the app, long press hides it until the app is opened again.
+- **Memory**: `AvatarSurfaces` lets the window call `VrmGlView.releaseGpuNow()` on the main view first, so only one copy of the model is on the GPU; `hide()` releases the bubble's view and EGL context completely.
+- **Wiring**: `FloatingAvatarController` (`:app`) combines the Settings switch (`SettingsRepository.floatingAvatar`, default on), `UiContext.visible/pip`, kill switch, safe mode and the active slot; `MainActivity.onStart/onStop` report visibility. `app_state` > screen says when the avatar is floating.
+- **Manual check**: grant "Display over other apps", open the avatar face, press Home: the avatar appears bottom right over the launcher with a see-through background; drag, tap (opens the app), long press (hides until reopened).
