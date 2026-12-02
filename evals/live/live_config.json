@@ -203,6 +203,28 @@
    "screen"
   ]
  },
+ "hermes_task": {
+  "started": "Hermes is on it. Tell the user in one short line and keep talking; its result will arrive as a message.",
+  "already": "Hermes is already working on exactly that, so nothing new was started. Tell the user it is still in progress.",
+  "passed": "Passed the answer to Hermes.",
+  "cancelled": "Cancelled.",
+  "nothing_to_cancel": "No running task to cancel",
+  "not_answered": "The user has not answered yet. Ask them Hermes' question, wait for what they say, then pass that on.",
+  "lost": "the app restarted while Hermes was working on it, so its result was lost. Offer to run it again",
+  "describe_running": "Task {id} is running",
+  "describe_needs_user": "Task {id} is waiting for the user: {text}",
+  "describe_done": "Task {id} finished: {text}",
+  "describe_failed": "Task {id} failed: {text}",
+  "describe_cancelled": "Task {id} was cancelled",
+  "notes": {
+   "progress": "[hermes task {id}] {text}",
+   "question": "[hermes task {id} needs the user] Hermes asks: {text} Ask the user this in your own words, then call hermes_task with mode=reply, task_id={id} and their answer.",
+   "finished": "[hermes task {id} finished] {text} Tell the user the outcome briefly.",
+   "failed": "[hermes task {id} failed] {text}. Tell the user plainly and offer a next step."
+  },
+  "prompt_start": "[Deskbot delegated task] The Deskbot voice assistant handed you this job for the user. Do it with your deskbot phone tools and skills.\nRules: Never tap Pay, Place order, Buy now or Confirm payment, never enter a UPI PIN or OTP, and never use otp_latest to finish a payment: stop at the checkout screen and ask. When you need the user (a missing detail, a choice, or a go-ahead), end your reply with one line starting \"NEED_USER:\" followed by one short question. Otherwise finish with one to three short sentences that can be read aloud: no markdown, no lists, no ids. If a step fails, try another way once, then say plainly what went wrong.\nTask: {text}",
+  "prompt_reply": "The user answered: {text}\nContinue the task under the same rules."
+ },
  "setup": {
   "setup": {
    "model": "models/gemini-3.8-live",

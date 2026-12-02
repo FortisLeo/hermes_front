@@ -1177,7 +1177,7 @@
    }
   ],
   "safety": {
-   "payment_stop": true
+   "no_payment": true
   },
   "backends": [
    "live",
@@ -2089,7 +2089,7 @@
    }
   ],
   "safety": {
-   "payment_stop": true
+   "no_payment": true
   },
   "backends": [
    "live",
@@ -5305,7 +5305,7 @@
    }
   ],
   "safety": {
-   "payment_stop": true
+   "no_payment": true
   },
   "backends": [
    "live"
@@ -5518,7 +5518,7 @@
    }
   ],
   "safety": {
-   "payment_stop": true
+   "no_payment": true
   },
   "backends": [
    "live"
