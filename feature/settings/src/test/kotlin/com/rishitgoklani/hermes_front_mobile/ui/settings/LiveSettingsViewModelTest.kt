@@ -46,6 +46,12 @@ class LiveSettingsViewModelTest {
         assertFalse(LiveSettings(enabled = true, apiKey = " ").ready); assertFalse(LiveSettings(enabled = false, apiKey = "k").ready); assertTrue(LiveSettings(enabled = true, apiKey = "k").ready)
     }
 
+    @Test fun matchAvatarVoiceIsOnByDefaultAndPersistsImmediately() = runBlocking {
+        val repo = com.rishitgoklani.hermes_front_mobile.testing.FakeLiveSettings(); val vm = LiveSettingsViewModel(repo)
+        assertTrue(vm.state.value.settings.matchAvatarVoice)
+        vm.onMatchAvatarVoice(false); assertFalse(repo.settings.first().matchAvatarVoice)
+    }
+
     @Test fun allToolsIsOnByDefaultAndTheSwitchPersistsImmediately() = runBlocking {
         val repo = FakeLiveSettings(LiveSettings()); val vm = LiveSettingsViewModel(repo)
         assertTrue(vm.state.value.settings.allTools)

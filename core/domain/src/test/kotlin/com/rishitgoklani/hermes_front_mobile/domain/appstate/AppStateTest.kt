@@ -89,3 +89,13 @@ class AppStateTest {
         assertNotNull(s["a2ui_surfaces"])
     }
 }
+
+class VoiceStyleStateTest {
+    @Test fun reportsTheFacesVoiceOrTheSettingsVoice() = runTest {
+        val heavy = com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceProfiles.of(com.rishitgoklani.hermes_front_mobile.domain.avatar.voice.VoiceArchetype.HeavyCharacter, "a", "Kore")
+        val on = VoiceStyleStateProvider { heavy }.snapshot()
+        assertEquals("big_character", on["archetype"]?.jsonPrimitive?.content); assertTrue(on["voice_matches_avatar"]!!.jsonPrimitive.boolean)
+        val off = VoiceStyleStateProvider { null }.snapshot()
+        assertEquals("settings_voice", off["archetype"]?.jsonPrimitive?.content)
+    }
+}
