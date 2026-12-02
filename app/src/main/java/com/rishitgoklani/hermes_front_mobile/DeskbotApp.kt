@@ -190,6 +190,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     init { scope.launch { liveSettings.settings.map { it.ready }.distinctUntilChanged().drop(1).collect { if (wake.enabled.value) { wake.stop(); wake.start() } } } }
     init { scope.launch { wake.events.collect { e -> if (e is com.rishitgoklani.hermes_front_mobile.domain.VoiceEvent.Expression) face.apply(e.expr) } } }
     fun showWhenLocked(): Boolean = prefs.getBoolean("show_locked", false)
+    fun wakeWanted(): Boolean = prefs.getBoolean("wake", false) && !kill.isActive() && !safeMode.value
     fun resumeWakeIfEnabled() { if (prefs.getBoolean("wake", false) && !kill.isActive() && !safeMode.value) wake.start(save = false) }
 
     // Event routines, motion, ambient light

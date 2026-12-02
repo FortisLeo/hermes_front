@@ -292,6 +292,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        BotService.start(this)   // re-promotes the service with the microphone type now that the app is visible (a boot start cannot get it)
         refreshPermissions()
         container.pipRequest = { runCatching { enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(1, 1)).build()) }.getOrDefault(false) }
         val locked = container.showWhenLocked()
