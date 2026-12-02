@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class OnboardingStep { Welcome, Permissions, Connection }
+enum class OnboardingStep { Welcome, Permissions, Access, Connection }
 
 /** The permissions already declared in the manifest, grouped the way a person thinks about them. */
 enum class PermissionGroup(val title: String, val why: String) {
@@ -76,7 +76,7 @@ class OnboardingViewModel(private val settings: SettingsRepository, private val 
         viewModelScope.launch {
             val result = try {
                 val s = debug.snapshot()
-                if (s.hermesHealthy) ConnectionStatus.Ok(s.hermesVersion) else ConnectionStatus.Failed(s.note.ifBlank { "Hermes did not answer. Is it running in Termux?" })
+                if (s.hermesHealthy) ConnectionStatus.Ok(s.hermesVersion) else ConnectionStatus.Failed(s.note.ifBlank { "Hermes did not answer. Check that it is running and that the address and key are right." })
             } catch (e: CancellationException) { throw e } catch (e: Exception) { ConnectionStatus.Failed(e.message ?: "Hermes did not answer") }
             _state.update { it.copy(connection = result) }
         }

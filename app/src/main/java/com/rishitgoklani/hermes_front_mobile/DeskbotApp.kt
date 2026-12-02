@@ -455,6 +455,8 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         DebugSnapshot(health != null, version, advertised.list().size, tail, if (bridgeToken.isEmpty()) "bridge token not set" else "")
     } }
 
+    val phoneAccess = com.rishitgoklani.hermes_front_mobile.data.setup.AndroidPhoneAccess(app)
+    fun phoneSetupViewModel(owner: ViewModelStoreOwner): com.rishitgoklani.hermes_front_mobile.ui.setup.PhoneSetupViewModel = vm(owner) { com.rishitgoklani.hermes_front_mobile.ui.setup.PhoneSetupViewModel(phoneAccess, rootAccess) }
     fun voiceViewModel(owner: ViewModelStoreOwner): VoiceViewModel = vm(owner) { VoiceViewModel(runVoiceTurn, face::apply) }
     fun chatViewModel(owner: ViewModelStoreOwner): ChatViewModel = vm(owner) { ChatViewModel(hermes, face::apply) }
     fun liveSettingsViewModel(owner: ViewModelStoreOwner): com.rishitgoklani.hermes_front_mobile.ui.settings.LiveSettingsViewModel = vm(owner) { com.rishitgoklani.hermes_front_mobile.ui.settings.LiveSettingsViewModel(liveSettings) }

@@ -74,7 +74,7 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 /** Everything lives on the face. Chat, voice, debug and settings sit in a hidden drawer (swipe in from the left edge). */
-private enum class Section(val label: String) { Chat("Chat"), Voice("Voice"), Debug("Debug"), Settings("Settings"), Avatar("Avatars") }
+private enum class Section(val label: String) { Chat("Chat"), Voice("Voice"), Debug("Debug"), Settings("Settings"), Setup("Phone setup"), Avatar("Avatars") }
 
 class MainActivity : ComponentActivity() {
     private val container by lazy { (application as DeskbotApp).container }
@@ -90,6 +90,9 @@ class MainActivity : ComponentActivity() {
 
     private val onboarding by lazy { container.onboardingViewModel(this) }
     private val permissionsAsked = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { refreshPermissions() }
+    private val phoneSetup by lazy { container.phoneSetupViewModel(this) }
+    private fun setupActions() = com.rishitgoklani.hermes_front_mobile.ui.setup.PhoneSetupActions(
+        onAllow = { item -> phoneSetup.allow(item) { permissions -> permissionsAsked.launch(permissions.toTypedArray()) } }, onAppInfo = phoneSetup::openAppInfo, onRecheckRoot = phoneSetup::recheckRoot)
 
     private fun androidPermission(g: PermissionGroup): String? = when (g) {
         PermissionGroup.Microphone -> android.Manifest.permission.RECORD_AUDIO
@@ -97,7 +100,7 @@ class MainActivity : ComponentActivity() {
         PermissionGroup.Notifications -> if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.POST_NOTIFICATIONS else null
     }
     private fun isGranted(g: PermissionGroup) = androidPermission(g)?.let { checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED } ?: true
-    private fun refreshPermissions() = onboarding.setPermissions(PermissionGroup.entries.associateWith(::isGranted))
+    private fun refreshPermissions() { onboarding.setPermissions(PermissionGroup.entries.associateWith(::isGranted)); phoneSetup.refresh() }
     /** Asks only for what is still missing, and only the groups the intro explained. */
     private fun requestMissingPermissions() { val missing = PermissionGroup.entries.filter { !isGranted(it) }.mapNotNull(::androidPermission); if (missing.isNotEmpty()) permissionsAsked.launch(missing.toTypedArray()) }
 
@@ -253,6 +256,7 @@ class MainActivity : ComponentActivity() {
                                             onCopyCrash = { text -> (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Deskbot crash report", text)) }, onClearCrash = debug::clearCrash,
                                             onApiFilter = debug::setApiFilter, onClearApiLog = debug::clearApiLog,
                                             onCopyApiLog = { text -> (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Deskbot API calls", text)) }) }
+                                    Section.Setup -> { val st by phoneSetup.state.collectAsStateWithLifecycle(); com.rishitgoklani.hermes_front_mobile.ui.setup.PhoneSetupScreen(st, setupActions()) }
                                     Section.Avatar -> { val lib by library.state.collectAsStateWithLifecycle()
                                         LaunchedEffect(lib.message) { if (lib.message != null && !lib.messageIsError) { kotlinx.coroutines.delay(6000); library.consumeMessage() } }
                                         com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarLibraryScreen(lib, onUse = { slot -> library.use(slot); section = null }, onRetry = library::retry, onRemove = library::removeAvatar, onUpload = { pickVrm.launch(arrayOf("*/*")) },
@@ -276,7 +280,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         val intro by onboarding.state.collectAsStateWithLifecycle()
-        if (intro.visible) OnboardingScreen(intro, onNext = onboarding::next, onBack = onboarding::back, onSkip = onboarding::skip, onRequestPermissions = ::requestMissingPermissions, onTestConnection = onboarding::testConnection)
+        val setupState by phoneSetup.state.collectAsStateWithLifecycle()
+        if (intro.visible) OnboardingScreen(intro, onNext = onboarding::next, onBack = onboarding::back, onSkip = onboarding::skip, onRequestPermissions = ::requestMissingPermissions, onTestConnection = onboarding::testConnection,
+            access = { com.rishitgoklani.hermes_front_mobile.ui.setup.PhoneSetupList(setupState, setupActions()) })
     }
 
     /** Hide status and navigation bars; they reappear transiently on an edge swipe and hide again. */
