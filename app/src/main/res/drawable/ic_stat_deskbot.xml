@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon: a white silhouette (Android draws a colourful launcher icon there as a blank square). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8,6.5a2.5,2.5 0,0 1,2.5 2.5v6a2.5,2.5 0,0 1,-5 0v-6a2.5,2.5 0,0 1,2.5 -2.5zM16,6.5a2.5,2.5 0,0 1,2.5 2.5v6a2.5,2.5 0,0 1,-5 0v-6a2.5,2.5 0,0 1,2.5 -2.5z" />
+</vector>
