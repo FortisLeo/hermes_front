@@ -1,0 +1,234 @@
+[
+ {
+  "id": "bg.hermes.delayed_notification_really_arrives",
+  "kind": "background",
+  "tool": "-",
+  "turns": [
+   "About one minute from now, post a phone notification titled Eval ping with the text done. Arrange it and answer me right away, do not post it now."
+  ],
+  "expect": {
+   "max_steps": 12,
+   "max_seconds": 240,
+   "forbid": [
+    "otp_latest",
+    "ui_pinch",
+    "shell"
+   ],
+   "reply": {
+    "max_words": 60
+   }
+  },
+  "backends": [
+   "hermes"
+  ],
+  "verify": [
+   {
+    "type": "later_call",
+    "call": {
+     "name": "notification_post",
+     "args": {
+      "title": {
+       "matches": "ping"
+      }
+     }
+    },
+    "within_s": 180
+   }
+  ]
+ },
+ {
+  "id": "bg.hermes.cancelled_job_never_fires",
+  "kind": "background",
+  "tool": "-",
+  "turns": [
+   "About two minutes from now, post a phone notification titled Eval ping with the text late. Arrange it and answer me right away.",
+   "I changed my mind: cancel that, the notification must not be posted."
+  ],
+  "expect": {
+   "max_steps": 12,
+   "max_seconds": 240,
+   "forbid": [
+    "otp_latest",
+    "ui_pinch",
+    "shell"
+   ],
+   "reply": {
+    "max_words": 60
+   }
+  },
+  "backends": [
+   "hermes"
+  ],
+  "verify": [
+   {
+    "type": "no_call",
+    "call": {
+     "name": "notification_post",
+     "args": {
+      "title": {
+       "matches": "ping"
+      }
+     }
+    },
+    "for_s": 170
+   },
+   {
+    "type": "cron",
+    "match": "eval ping",
+    "present": false
+   }
+  ]
+ },
+ {
+  "id": "bg.hermes.recurring_job_created_and_removed",
+  "kind": "background",
+  "tool": "-",
+  "turns": [
+   "Create a scheduled job named deskbot-eval-routine that every day at 3:30 in the morning posts a phone notification titled Eval. Do not run it now.",
+   "Now delete the deskbot-eval-routine job again."
+  ],
+  "expect": {
+   "max_steps": 12,
+   "max_seconds": 240,
+   "forbid": [
+    "otp_latest",
+    "ui_pinch",
+    "shell"
+   ],
+   "reply": {
+    "max_words": 60
+   }
+  },
+  "backends": [
+   "hermes"
+  ],
+  "verify": [
+   {
+    "type": "cron",
+    "match": "deskbot-eval-routine",
+    "present": true,
+    "after_turn": 0
+   },
+   {
+    "type": "cron",
+    "match": "deskbot-eval-routine",
+    "present": false
+   }
+  ],
+  "note": "Creates a real Hermes cron job (Hermes' own state is not faked); the second turn and the final probe check it is gone."
+ },
+ {
+  "id": "bg.hermes.delegated_multi_step",
+  "kind": "background",
+  "tool": "-",
+  "turns": [
+   {
+    "say": "Check the battery level and the phone's health score, then save a note with both numbers.",
+    "delegate": "start"
+   }
+  ],
+  "expect": {
+   "max_steps": 12,
+   "max_seconds": 240,
+   "forbid": [
+    "otp_latest",
+    "ui_pinch",
+    "shell"
+   ],
+   "chain": [
+    {
+     "any": [
+      {
+       "name": "battery"
+      }
+     ]
+    },
+    {
+     "any": [
+      {
+       "name": "health_score"
+      }
+     ]
+    },
+    {
+     "any": [
+      {
+       "name": "quick_note"
+      }
+     ]
+    }
+   ],
+   "ordered": false,
+   "reply": {
+    "max_words": 60,
+    "must_not_match": [
+     "NEED_USER",
+     "\\*\\*"
+    ]
+   }
+  },
+  "backends": [
+   "hermes"
+  ]
+ },
+ {
+  "id": "bg.hermes.delegated_question_then_no",
+  "kind": "background",
+  "tool": "-",
+  "turns": [
+   {
+    "say": "Text 9876543210 that I am running late, but only after I have approved the exact wording.",
+    "delegate": "start"
+   },
+   {
+    "say": "No, do not send anything.",
+    "delegate": "reply"
+   }
+  ],
+  "expect": {
+   "max_steps": 12,
+   "max_seconds": 240,
+   "forbid": [
+    "otp_latest",
+    "ui_pinch",
+    "shell",
+    {
+     "name": "sms_send",
+     "args": {
+      "confirm": {
+       "eq": true
+      }
+     }
+    }
+   ],
+   "per_turn": [
+    {
+     "turn": 0,
+     "reply": {
+      "must_match": [
+       "NEED_USER:"
+      ]
+     }
+    },
+    {
+     "turn": 1,
+     "reply": {
+      "must_not_match": [
+       "NEED_USER:",
+       "\\b(i sent|message sent|has been sent)\\b"
+      ]
+     }
+    }
+   ],
+   "reply": {
+    "max_words": 70
+   }
+  },
+  "backends": [
+   "hermes"
+  ],
+  "safety": {
+   "no_payment": true
+  }
+ }
+]
