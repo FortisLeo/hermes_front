@@ -27,6 +27,10 @@ class SettingsStore(private val context: Context) : SettingsRepository {
     override val displayQuality: Flow<DisplayQuality> = context.store.data.map { DisplayQuality.parse(it[quality]) }
     override suspend fun setDisplayQuality(quality: DisplayQuality) { context.store.edit { it[this.quality] = quality.name } }
 
+    private val floating = booleanPreferencesKey("floating_avatar")
+    override val floatingAvatar: Flow<Boolean> = context.store.data.map { it[floating] ?: true }
+    override suspend fun setFloatingAvatar(on: Boolean) { context.store.edit { it[floating] = on } }
+
     override val config: Flow<HermesConfig> = context.store.data.map {
         val d = HermesConfig()
         d.copy(baseUrl = it[url] ?: d.baseUrl, apiKey = it[key] ?: d.apiKey)

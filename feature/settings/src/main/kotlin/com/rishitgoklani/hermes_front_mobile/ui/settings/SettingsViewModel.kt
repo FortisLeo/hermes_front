@@ -19,6 +19,7 @@ data class SettingsUiState(
     val saved: Boolean = false,
     val displayQuality: DisplayQuality = DisplayQuality.Auto,
     val about: AboutInfo = AboutInfo(),
+    val floatingAvatar: Boolean = true,
 )
 
 class SettingsViewModel(private val repo: SettingsRepository, about: AboutInfo = AboutInfo()) : ViewModel() {
@@ -31,6 +32,13 @@ class SettingsViewModel(private val repo: SettingsRepository, about: AboutInfo =
             _state.update { it.copy(baseUrl = c.baseUrl, apiKey = c.apiKey) }
         }
         viewModelScope.launch { repo.displayQuality.collect { q -> _state.update { it.copy(displayQuality = q) } } }
+    }
+
+    init { viewModelScope.launch { repo.floatingAvatar.collect { on -> _state.update { it.copy(floatingAvatar = on) } } } }
+
+    fun onFloatingAvatar(on: Boolean) {
+        _state.update { it.copy(floatingAvatar = on) }
+        viewModelScope.launch { repo.setFloatingAvatar(on) }
     }
 
     fun onBaseUrl(v: String) { _state.update { it.copy(baseUrl = v, saved = false) } }

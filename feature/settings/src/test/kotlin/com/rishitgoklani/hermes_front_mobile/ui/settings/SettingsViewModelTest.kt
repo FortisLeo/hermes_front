@@ -39,6 +39,13 @@ class SettingsViewModelTest {
         assertEquals("http://y", repo.config.first().baseUrl)
     }
 
+    @Test fun floatingAvatarIsOnByDefaultAndPersisted() = runBlocking {
+        val repo = FakeSettingsRepository(); val vm = SettingsViewModel(repo)
+        assertTrue(vm.state.value.floatingAvatar)
+        vm.onFloatingAvatar(false)
+        assertFalse(vm.state.value.floatingAvatar); assertFalse(repo.floatingAvatar.first())
+    }
+
     @Test fun displayQualityDefaultsToAuto() { assertEquals(DisplayQuality.Auto, SettingsViewModel(FakeSettingsRepository()).state.value.displayQuality) }
 
     @Test fun displayQualityIsPersistedAndExposed() = runBlocking {
