@@ -88,7 +88,7 @@ fun messagingCapabilities(context: Context): List<Capability> = listOf(
         fun name(f: Int) = when (f) { NotificationManager.INTERRUPTION_FILTER_ALL -> "off"; NotificationManager.INTERRUPTION_FILTER_PRIORITY -> "priority"; NotificationManager.INTERRUPTION_FILTER_ALARMS -> "alarms"; NotificationManager.INTERRUPTION_FILTER_NONE -> "silence"; else -> "unknown" }
         val target = when (a.str("mode")) { "off" -> NotificationManager.INTERRUPTION_FILTER_ALL; "priority" -> NotificationManager.INTERRUPTION_FILTER_PRIORITY; "alarms" -> NotificationManager.INTERRUPTION_FILTER_ALARMS; "silence" -> NotificationManager.INTERRUPTION_FILTER_NONE; else -> null }
         if (target == null) return@Capability ActionResult.completed("Do Not Disturb: ${name(nm.currentInterruptionFilter)}")
-        if (!nm.isNotificationPolicyAccessGranted) return@Capability ActionResult.failed("Do Not Disturb access not granted (run grant_all.sh)")
+        if (!nm.isNotificationPolicyAccessGranted) return@Capability ActionResult.failed("Allow Do Not Disturb access for Deskbot first: open Phone setup in the app.")
         nm.setInterruptionFilter(target); ActionResult.completed("Do Not Disturb: ${name(nm.currentInterruptionFilter)}")
     },
     Capability("app_usage", "Screen time per app for the last `hours` (default 24), top `limit` (default 10). Use for \"how much screen time\" or \"what do I use most\". Say the top three with times in plain words.",
@@ -96,7 +96,7 @@ fun messagingCapabilities(context: Context): List<Capability> = listOf(
         val end = System.currentTimeMillis(); val start = end - (a.int("hours") ?: 24).coerceIn(1, 168) * 3_600_000L
         val stats = runCatching { context.getSystemService(UsageStatsManager::class.java).queryUsageStats(UsageStatsManager.INTERVAL_BEST, start, end) }.getOrNull().orEmpty()
             .filter { it.totalTimeInForeground > 0 }.sortedByDescending { it.totalTimeInForeground }.take((a.int("limit") ?: 10).coerceIn(1, 30))
-        if (stats.isEmpty()) ActionResult.failed("No usage data (grant usage access: appops set PACKAGE_USAGE_STATS allow)")
+        if (stats.isEmpty()) ActionResult.failed("No usage data. Allow usage access for Deskbot in Phone setup in the app.")
         else ActionResult.completed(stats.joinToString("\n") { "${it.packageName}: ${it.totalTimeInForeground / 60_000} min" })
     },
 )

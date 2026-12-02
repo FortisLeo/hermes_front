@@ -29,7 +29,7 @@ fun brightnessCapability(context: Context) = Capability(
 ) { args ->
     val resolver = context.contentResolver
     Percent.arg(args, "level")?.let {
-        if (!Settings.System.canWrite(context)) return@Capability ActionResult.failed("WRITE_SETTINGS not granted")
+        if (!Settings.System.canWrite(context)) return@Capability ActionResult.failed("Allow Modify system settings for Deskbot first: open Phone setup in the app.")
         Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
         Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, Percent.toRange(it, 255, 1))
     }

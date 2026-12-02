@@ -72,6 +72,10 @@ import kotlinx.coroutines.launch
 
 /** Everything the tool catalog needs from the container (keeps [CapabilityCatalog.build] readable). */
 class CatalogDeps(
+    /** Whether the phone gives root: decides which tools are offered and which way each takes. */
+    val root: com.rishitgoklani.hermes_front_mobile.domain.root.RootAccess,
+    /** True when Android will let the app open a settings page right now. */
+    val canOpenPages: () -> Boolean = { true },
     val app: Application, val tts: SpeechSynthesizer, val scope: CoroutineScope, val audit: AuditLog, val auditFile: File, val face: FaceController,
     val personas: PersonaRepository, val quickActions: QuickActionsRepository, val onPersona: suspend (Persona) -> Unit,
     val wake: WakeController, val modelReady: () -> Boolean, val camera: CameraPort, val faceCounter: FaceCounter, val kill: KillSwitch,
@@ -129,12 +133,20 @@ object CapabilityCatalog {
         val timers = TimerScheduler { delayMs, action -> val job = d.scope.launch { delay(delayMs); action() }; ({ job.cancel() }) }
         val sandbox = FileSandbox(listOfNotNull(app.filesDir, app.cacheDir, android.os.Environment.getExternalStorageDirectory(), app.getExternalFilesDir(null)))
         val sensorLogger = com.rishitgoklani.hermes_front_mobile.data.capabilities.SensorLogger(app, d.scope) { name -> sensorCapabilities(app).first { it.name == "sensor_read" }.executor.execute(kotlinx.serialization.json.buildJsonObject { put("name", kotlinx.serialization.json.JsonPrimitive(name)) }).let { r -> if (r.status == "completed") r.message else null } }
-        val deskbotDir = File(android.os.Environment.getExternalStorageDirectory(), "Deskbot")
+        // Shared storage needs All files access on Android 11+; without it the same files live in the app's own external folder.
+        val sharedAllowed = android.os.Build.VERSION.SDK_INT < 30 || android.os.Environment.isExternalStorageManager()
+        val deskbotDir = if (sharedAllowed) File(android.os.Environment.getExternalStorageDirectory(), "Deskbot") else File(app.getExternalFilesDir(null) ?: app.filesDir, "Deskbot")
+        // Every root command goes through this: on a phone without root `su` is never started.
+        val runner = com.rishitgoklani.hermes_front_mobile.domain.root.RootGatedCommandRunner(ProcessCommandRunner(), d.root)
+        fun stage(dir: File, name: String) = com.rishitgoklani.hermes_front_mobile.domain.root.StageSourceFile(
+            direct = { src -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { File(src).takeIf { it.isFile && it.canRead() && it.length() <= com.rishitgoklani.hermes_front_mobile.domain.avatar.VrmLicense.MAX_BYTES }?.readBytes() }.getOrNull() } },
+            viaRoot = { src -> dir.mkdirs(); val tmp = File(dir, name); val r = runner.run("cp '${src.replace("'", "")}' '${tmp.path}' && chmod 644 '${tmp.path}'", root = true); if (r.exitCode == 0 && tmp.isFile) tmp.readBytes().also { tmp.delete() } else null },
+            root = d.root)
         val raw = buildList {
             add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.timeNowCapability()); add(ttsSayCapability(d.tts)); add(batteryCapability(app)); add(appOpenCapability(app)); add(deviceInfoCapability())
             add(cameraCaptureCapability(d.camera) { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) })
             add(volumeCapability(app)); add(brightnessCapability(app)); add(torchCapability(app))
-            addAll(uiCapabilities(ui) { x1, y1, x2, y2 -> ProcessCommandRunner().run("input draganddrop $x1 $y1 $x2 $y2 800", root = true).exitCode == 0 }); addAll(settingsCapabilities(app)); addAll(appCapabilities(app)); addAll(clipboardCapabilities(app))
+            addAll(uiCapabilities(ui) { x1, y1, x2, y2 -> if (!d.root.isRooted()) null else runner.run("input draganddrop $x1 $y1 $x2 $y2 800", root = true).exitCode == 0 }); addAll(settingsCapabilities(app)); addAll(appCapabilities(app)); addAll(clipboardCapabilities(app))
             addAll(sensorCapabilities(app)); add(locationCapability(app)); add(networkInfoCapability(app))
             addAll(mediaCapabilities(app)); add(hapticsCapability(app)); add(alarmCapability(app)); addAll(overlayCapabilities(app, overlay))
             add(highlightCapability(app, HighlightOverlay(app), ui))
@@ -144,14 +156,14 @@ object CapabilityCatalog {
             })
             add(com.rishitgoklani.hermes_front_mobile.data.capabilities.drawOverlayCapability(app, com.rishitgoklani.hermes_front_mobile.data.capabilities.DrawOverlay(app)))
             add(com.rishitgoklani.hermes_front_mobile.data.capabilities.faceBubbleCapability(com.rishitgoklani.hermes_front_mobile.data.capabilities.FaceBubble(app, d.face, d.scope, android.content.Intent(app, MainActivity::class.java))))
-            addAll(calendarCapabilities(app)); addAll(contactCapabilities(app)); addAll(messagingCapabilities(app)); addAll(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.diagnosticsCapabilities(ProcessCommandRunner())); addAll(fileCapabilities(sandbox)); add(httpRequestCapability())
+            addAll(calendarCapabilities(app)); addAll(contactCapabilities(app)); addAll(messagingCapabilities(app)); addAll(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.diagnosticsCapabilities(runner)); addAll(fileCapabilities(sandbox)); add(httpRequestCapability())
             addAll(timerCapabilities(TimerBook(), timers) { name -> d.tts.enqueue("Your $name timer is done."); poster.post("Timer done", name) })
             addAll(notificationCapabilities(notifications, history, poster))
             addAll(faceCapabilities(d.face, d.personas, d.onPersona)); add(quickActionsCapability(d.quickActions, d.registry))
             d.avatar?.let { add(com.rishitgoklani.hermes_front_mobile.domain.avatar.avatarModeCapability(it)); add(com.rishitgoklani.hermes_front_mobile.domain.avatar.avatarPoseCapability(it)); add(com.rishitgoklani.hermes_front_mobile.domain.avatar.avatarAnimateCapability(it)); add(com.rishitgoklani.hermes_front_mobile.domain.avatar.avatarBonesCapability(it))
                 val dir = File(d.app.filesDir, "avatar")
                 add(com.rishitgoklani.hermes_front_mobile.domain.avatar.avatarImportCapability(
-                    stage = { src -> dir.mkdirs(); val tmp = File(dir, "incoming.vrm"); val r = ProcessCommandRunner().run("cp '${src.replace("'", "")}' '${tmp.path}' && chmod 644 '${tmp.path}'", root = true); if (r.exitCode == 0 && tmp.isFile) tmp.readBytes().also { tmp.delete() } else null },
+                    stage = { src -> stage(dir, "incoming.vrm")(src) },
                     install = { b -> (d.avatarInstaller!!.install(b, enforceLicense = false, source = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.AvatarSource.AGENT) as? com.rishitgoklani.hermes_front_mobile.domain.avatar.InstallResult.Rejected)?.let { error(it.reason) } }))
                 d.avatarLibraryTool?.let { add(it) }
                 if (d.avatarCatalog != null && d.avatarInstaller != null) { add(com.rishitgoklani.hermes_front_mobile.domain.avatar.avatarCatalogCapability(d.avatarCatalog)); add(com.rishitgoklani.hermes_front_mobile.domain.avatar.avatarDownloadCapability(d.avatarCatalog, d.avatarInstaller)) }
@@ -159,13 +171,13 @@ object CapabilityCatalog {
                 val clips = { clipDir.listFiles { f -> f.extension == "vrma" }?.map { it.nameWithoutExtension }?.sorted().orEmpty() }
                 add(com.rishitgoklani.hermes_front_mobile.domain.avatar.avatarClipCapability(it, clips))
                 add(com.rishitgoklani.hermes_front_mobile.domain.avatar.avatarImportClipCapability(
-                    stage = { src -> dir.mkdirs(); val tmp = File(dir, "incoming.vrma"); val r = ProcessCommandRunner().run("cp '${src.replace("'", "")}' '${tmp.path}' && chmod 644 '${tmp.path}'", root = true); if (r.exitCode == 0 && tmp.isFile) tmp.readBytes().also { tmp.delete() } else null },
+                    stage = { src -> stage(dir, "incoming.vrma")(src) },
                     install = { n, b -> clipDir.mkdirs(); File(clipDir, "$n.vrma").writeBytes(b) })) }; add(wakeCapability(d.wake, d.modelReady)); add(presenceCapability(d.camera, d.faceCounter, com.rishitgoklani.hermes_front_mobile.data.capabilities.AndroidFaceLocator()) { x, y -> d.face.look(x, y); d.onFaceSeen() }); add(killSwitchCapability(d.kill))
             add(ambientCapability(d.ambient)); add(auditLogCapability(d.auditFile)); addAll(routineCapabilities(d.routines, d.registry))
             addAll(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.placeCapabilities(d.places) { locationOnce(app) })
             add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.safeModeCapability(d.isSafeMode)); add(com.rishitgoklani.hermes_front_mobile.data.capabilities.soundLevelCapability())
             add(selfTestCapability(d.selfChecks)); addAll(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.a2uiCapabilities(d.a2ui, d.tts, d.onScreenShown))
-            add(shellCapability(ProcessCommandRunner(), DenyList(), d.audit))
+            add(shellCapability(runner, DenyList(), d.audit))
             addAll(com.rishitgoklani.hermes_front_mobile.data.net.netCapabilities(sandbox, { wifiSubnet(app) }))
             addAll(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.toolboxCapabilities(sandbox, File(deskbotDir, "notes.md")) { f, algo -> com.rishitgoklani.hermes_front_mobile.data.net.Downloads.hash(f, algo) })
             add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.healthScoreCapability { healthInput(app, d.kill, File(app.filesDir, "audit.log")) })
@@ -177,7 +189,15 @@ object CapabilityCatalog {
             add(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.visualWatchCapability(d.visualWatcher)); addAll(visionCapabilities(d, ui, deskbotDir)); add(com.rishitgoklani.hermes_front_mobile.data.capabilities.soundWatchCapability(d.soundWatcher))
             addAll(d.extra)
         }
-        return CapabilityRegistry(raw.map { d.wrap(it.recorded(d.macros)) })
+        val settingsPut = raw.first { it.name == "settings_put" }.executor
+        val rules = com.rishitgoklani.hermes_front_mobile.domain.root.RootRules(d.root, mapOf(
+            "system_report" to com.rishitgoklani.hermes_front_mobile.domain.root.UnrootedSystemReport(com.rishitgoklani.hermes_front_mobile.data.root.AndroidDeviceReport(app)),
+            "package_info" to com.rishitgoklani.hermes_front_mobile.domain.root.UnrootedPackageInfo(com.rishitgoklani.hermes_front_mobile.data.root.AndroidPackageInfo(app)),
+            "device_logs" to com.rishitgoklani.hermes_front_mobile.domain.root.UnrootedDeviceLogs(runner),
+            "radio" to com.rishitgoklani.hermes_front_mobile.domain.root.UnrootedRadio(com.rishitgoklani.hermes_front_mobile.data.root.AndroidRadios(app, d.canOpenPages)),
+            "settings_put" to com.rishitgoklani.hermes_front_mobile.domain.root.UnrootedSettingsPut(settingsPut) { android.provider.Settings.System.canWrite(app) },
+        ))
+        return CapabilityRegistry(raw.map { d.wrap(rules.apply(it.recorded(d.macros))) })
     }
 }
 

@@ -30,8 +30,8 @@ private inline fun guarded(block: () -> ActionResult): ActionResult = try { bloc
 
 private const val SCHEMA_QUERY = """"text":{"type":"string"},"exact":{"type":"boolean"},"id":{"type":"string","description":"resource id suffix"},"desc":{"type":"string"},"index":{"type":"integer"}"""
 
-/** [dragViaShell] performs a press-hold-drag with the OS `input draganddrop` (root); without it ui_drag falls back to a slow single-finger swipe. */
-fun uiCapabilities(ui: UiAutomation, dragViaShell: (suspend (Int, Int, Int, Int) -> Boolean)? = null): List<Capability> = listOf(
+/** [dragViaShell] performs a press-hold-drag with the OS `input draganddrop` (root); without it, or when it answers null (no root), ui_drag falls back to a slow single-finger swipe. */
+fun uiCapabilities(ui: UiAutomation, dragViaShell: (suspend (Int, Int, Int, Int) -> Boolean?)? = null): List<Capability> = listOf(
     Capability("ui_tree", "Dump the current screen as compact lines (label, id, centre x,y, click/edit/scroll flags). Read the screen with this before ui_click, ui_type or ui_swipe, and again after the screen changes. Prefer it to screenshot, which you cannot see.",
         """{"type":"object","properties":{"max_nodes":{"type":"integer"}}}""") { a ->
         guarded {

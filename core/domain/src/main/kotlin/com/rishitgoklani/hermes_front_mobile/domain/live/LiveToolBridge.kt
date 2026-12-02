@@ -33,6 +33,8 @@ class LiveToolBridge(
     private val exclude: Set<String> = DEFAULT_EXCLUDED,
     /** Bigger result caps for tools whose answer is the point (a screen tree), keyed by tool name; everything else uses [maxResultChars]. */
     private val resultCaps: Map<String, Int> = UI_RESULT_CAPS,
+    /** Why a registered tool is not offered on this phone (it needs root, say), or null when it is. Such a tool is not declared and a call to it answers with the reason. */
+    private val unavailable: (String) -> String? = { null },
 ) {
     private val localByName = local.associateBy { it.decl.name }
     @Volatile private var allowed: Set<String> = essential
@@ -40,7 +42,7 @@ class LiveToolBridge(
     @Volatile private var jsonStrings: Map<String, Set<String>> = emptyMap()
 
     fun declarations(all: Boolean = true): List<LiveToolDecl> {
-        val caps = registry.list().filter { it.name !in localByName && it.name !in exclude && (all || it.name in essential) }
+        val caps = registry.list().filter { it.name !in localByName && it.name !in exclude && unavailable(it.name) == null && (all || it.name in essential) }
         allowed = caps.map { it.name }.toSet()
         val prepared = caps.associate { it.name to prepare(it.inputSchemaJson) }
         jsonStrings = prepared.mapValues { it.value.second }
@@ -51,6 +53,7 @@ class LiveToolBridge(
         denied()?.let { return reply(call, ActionResult(ActionResult.DENIED, it), maxResultChars) }
         if (call.name in FRAME_TOOLS && call.name in allowed) return screenFrame(call)
         val tool = localByName[call.name]
+        if (tool == null) registry.get(call.name)?.let { c -> unavailable(c.name)?.let { return reply(call, ActionResult.failed(it), maxResultChars) } }
         val result = tool?.let {
             try { it.handler(call.args) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { ActionResult.failed(e.message ?: "failed") }
         } ?: if (call.name in allowed) kotlinx.coroutines.withContext(com.rishitgoklani.hermes_front_mobile.domain.eval.CallSource(com.rishitgoklani.hermes_front_mobile.domain.eval.CallSource.LIVE)) { run(call.name, coerce(call.args, jsonStrings[call.name].orEmpty())) } else ActionResult(ActionResult.UNKNOWN_TOOL, "No tool ${call.name}")

@@ -6,7 +6,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.TimeUnit
 
 /** Runs commands through `sh -c` (or `su -c` for root) with a hard timeout. [shell]/[su] are injectable for tests. */
@@ -22,15 +21,15 @@ class ProcessCommandRunner(
             return@withContext CommandResult(127, "", e.message ?: "cannot start process")
         }
         coroutineScope {
-            val out = async { process.inputStream.bufferedReader().readText() }
-            val err = async { process.errorStream.bufferedReader().readText() }
-            val finished = withTimeoutOrNull(TimeUnit.SECONDS.toMillis(timeoutSeconds)) {
-                withContext(Dispatchers.IO) { process.waitFor() }
-            }
-            if (finished == null) {
+            // A killed command can leave children holding the pipes; closing the streams then ends these reads.
+            val out = async { runCatching { process.inputStream.bufferedReader().readText() }.getOrDefault("") }
+            val err = async { runCatching { process.errorStream.bufferedReader().readText() }.getOrDefault("") }
+            // The timed waitFor: a plain waitFor() blocks its thread and cannot be cancelled by a coroutine timeout.
+            if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
                 process.destroyForcibly()
+                runCatching { process.inputStream.close() }; runCatching { process.errorStream.close() }
                 CommandResult(124, out.await(), "timed out after ${timeoutSeconds}s")
-            } else CommandResult(finished, out.await(), err.await())
+            } else CommandResult(process.exitValue(), out.await(), err.await())
         }
     }
 }

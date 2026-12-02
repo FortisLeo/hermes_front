@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
 /** Keeps the process (bridge server, audio pipeline) alive. specialUse so it may also start at boot. */
@@ -25,10 +26,10 @@ class BotService : Service() {
         var gotMic = micGranted
         try {
             // Microphone type is refused when the service is started from the background (e.g. boot); fall back to specialUse only.
-            startForeground(NOTIFICATION_ID, notification(this), ForegroundTypes.types(micGranted))
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(this), ForegroundTypes.types(micGranted))
         } catch (e: SecurityException) {
             gotMic = false
-            startForeground(NOTIFICATION_ID, notification(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         }
         val container = (application as DeskbotApp).container
         if (ForegroundTypes.needsReArm(micGranted, gotMic, container.wakeWanted())) {

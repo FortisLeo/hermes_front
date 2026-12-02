@@ -1,6 +1,7 @@
 package com.rishitgoklani.hermes_front_mobile.data.bridge
 
 import com.rishitgoklani.hermes_front_mobile.domain.bridge.ActionResult
+import com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability
 import com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry
 import com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiLog
 import com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiSource
@@ -29,6 +30,8 @@ class BridgeProtocol(
     private val log: ApiLog? = null,
     /** Told about every call Hermes makes (tool name, arguments) before it runs, so a delegated task can show progress. */
     private val onCall: (String, JsonObject) -> Unit = { _, _ -> },
+    /** The tools offered on this phone (root-only ones are left out without root). Defaults to everything registered. */
+    private val advertised: suspend () -> List<Capability> = { registry.list() },
     private val token: () -> String,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -37,19 +40,23 @@ class BridgeProtocol(
         val request = runCatching { json.parseToJsonElement(line).jsonObject }.getOrNull()
             ?: return error("bad_request", "Invalid JSON").also { log?.record(ApiSource.Bridge, "bad request", "", "Invalid JSON", ApiStatus.Error) }
         val expected = token()
-        if (expected.isEmpty() || request["token"]?.jsonPrimitive?.contentOrNull != expected) {
+        if (expected.isEmpty() || !sameToken((request["token"] as? JsonPrimitive)?.contentOrNull, expected)) {
             return error(ActionResult.DENIED, "Unauthorized").also { log?.record(ApiSource.Bridge, "unauthorized ${request["method"]?.jsonPrimitive?.contentOrNull.orEmpty()}", "", "Unauthorized", ApiStatus.Error) }
         }
         return when (request["method"]?.jsonPrimitive?.contentOrNull) {
-            "list" -> list().also { log?.record(ApiSource.Bridge, "list", "", "${registry.list().size} tools", ApiStatus.Ok) }
+            "list" -> advertised().let { tools -> list(tools).also { log?.record(ApiSource.Bridge, "list", "", "${tools.size} tools", ApiStatus.Ok) } }
             "call" -> if (isKilled()) error(ActionResult.DENIED, "Kill switch active: reset it on the phone").also { log?.record(ApiSource.Bridge, "call ${request["name"]?.jsonPrimitive?.contentOrNull.orEmpty()}", request["arguments"]?.toString().orEmpty(), "Kill switch active", ApiStatus.Error) } else call(request)
             else -> error("bad_request", "Unknown method")
         }
     }
 
-    private fun list(): String = buildJsonObject {
+    /** Constant-time comparison: the same protocol is also served to a remote relay. */
+    private fun sameToken(given: String?, expected: String): Boolean =
+        given != null && java.security.MessageDigest.isEqual(given.toByteArray(), expected.toByteArray())
+
+    private fun list(tools: List<Capability>): String = buildJsonObject {
         put("tools", buildJsonArray {
-            registry.list().forEach { c ->
+            tools.forEach { c ->
                 add(buildJsonObject {
                     put("name", c.name)
                     put("description", c.description)

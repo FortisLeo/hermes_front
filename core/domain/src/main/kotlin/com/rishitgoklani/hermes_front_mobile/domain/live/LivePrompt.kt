@@ -1,5 +1,8 @@
 package com.rishitgoklani.hermes_front_mobile.domain.live
 
+import com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace
+import com.rishitgoklani.hermes_front_mobile.domain.root.ToolRootNeeds
+
 /**
  * The system instruction for a live conversation. One long, stable briefing so the user never has to explain the app again:
  * who the bot is (Lucy), what the app is, the two faces and how to cope with a switch mid-conversation, what every group of tools does, what it cannot do, and how to speak.
@@ -8,17 +11,56 @@ package com.rishitgoklani.hermes_front_mobile.domain.live
 object LivePrompt {
     const val DEFAULT_NAME = "Lucy"
 
-    fun build(name: String = DEFAULT_NAME, tone: String = "", description: String = "", skills: List<SkillInfo> = emptyList()): String = buildString {
+    /** [rooted] and [hermes] keep the briefing true on a phone without root and when Hermes lives elsewhere or is not set up; the defaults describe the rooted phone that runs Hermes itself. */
+    fun build(name: String = DEFAULT_NAME, tone: String = "", description: String = "", skills: List<SkillInfo> = emptyList(), rooted: Boolean = true, hermes: HermesPlace = HermesPlace.SamePhone): String = buildString {
         append("You are $name, the voice and face of Deskbot: a small desk robot that lives inside the user's Android phone. ")
         append("$name is also the name of your 3D avatar. Whatever face you are wearing, eyes or avatar, you are the same character, $name, with the same memory of this conversation.\n\n")
-        append(WHAT_IS_THIS_APP).append("\n\n").append(FACES).append("\n\n").append(STATE_NOTES).append("\n\n").append(FEELINGS).append("\n\n").append(TOOLS).append("\n\n").append(TOOL_RULES).append("\n\n").append(LIMITS).append("\n\n").append(ROUTING).append("\n\n").append(HOW_TO_TALK)
+        append(whatIsThisApp(hermes)).append("\n\n").append(FACES).append("\n\n").append(STATE_NOTES).append("\n\n").append(FEELINGS).append("\n\n").append(tools(rooted)).append("\n\n").append(toolRules(rooted)).append("\n\n").append(limits(hermes)).append("\n\n").append(routing(hermes)).append("\n\n")
+        if (!rooted) append(notRooted()).append("\n\n")
+        append(HOW_TO_TALK)
         if (skills.isNotEmpty()) {
-            append("\n\nSkills: for anything beyond a simple one-step request, call read_skill with the matching skill name first and follow its steps. The guides were written for another agent: where they name a tool with a `deskbot_` prefix, use the same tool without the prefix; where they say to run a terminal command, use the shell tool. Available skills:")
+            append("\n\nSkills: for anything beyond a simple one-step request, call read_skill with the matching skill name first and follow its steps. The guides were written for another agent: where they name a tool with a `deskbot_` prefix, use the same tool without the prefix; where they say to run a terminal command, ")
+            append(if (rooted) "use the shell tool. Available skills:" else "that is not possible on this phone: use another tool or say so. Available skills:")
             skills.forEach { append("\n- ").append(it.id).append(": ").append(it.description.trimEnd('.')) }
             append("\n")
         }
         if (description.isNotBlank()) append("\n\nAbout your current persona: ${description.trim()}")
         if (tone.isNotBlank()) append("\n\nYour speaking style: ${tone.trim()}.")
+    }
+
+    private const val HERMES_ON_PHONE = "A separate agent called Hermes (running in Termux on the same phone) is the user's other assistant for long tasks; the app can talk to it, but in this conversation you are the one answering."
+    private const val SHELL_GROUP = "- Power tools: shell (a root shell on the phone; use it carefully and only when no dedicated tool fits), audit_log, device_logs."
+    private const val SHELL_RULE = "; shell only when no dedicated tool fits."
+    private const val HERMES_INTRO = "Hermes is the other agent on this phone:"
+    private const val HERMES_LIMIT = "When the user needs those, hand the job to Hermes with hermes_task rather than pretending."
+
+    private fun whatIsThisApp(hermes: HermesPlace) = when (hermes) {
+        HermesPlace.SamePhone -> WHAT_IS_THIS_APP
+        HermesPlace.Remote -> WHAT_IS_THIS_APP.replace(HERMES_ON_PHONE, "A separate agent called Hermes, running on the user's own computer or server and reached over the network, is the user's other assistant for long tasks; in this conversation you are the one answering.")
+            .replace("Everything runs on the user's own phone.", "This app runs on the user's own phone.")
+        HermesPlace.NotSetUp -> WHAT_IS_THIS_APP.replace(HERMES_ON_PHONE, "No other agent is connected: you are the only assistant here.")
+    }
+
+    private fun tools(rooted: Boolean) = if (rooted) TOOLS else TOOLS.replace(SHELL_GROUP, "- Diagnostics: audit_log, device_logs.")
+
+    private fun toolRules(rooted: Boolean) = if (rooted) TOOL_RULES else TOOL_RULES.replace(SHELL_RULE, ".").replace("running a shell command, ", "")
+
+    private fun limits(hermes: HermesPlace) = if (hermes == HermesPlace.NotSetUp) LIMITS.replace(HERMES_LIMIT, "Say that Hermes is not connected rather than pretending.") else LIMITS
+
+    private fun routing(hermes: HermesPlace) = when (hermes) {
+        HermesPlace.SamePhone -> ROUTING
+        HermesPlace.Remote -> ROUTING.replace(HERMES_INTRO, "Hermes is the other agent, on the user's computer or server:") +
+            "\nIf hermes_task says Hermes cannot be reached, tell the user plainly and suggest testing the connection under Connect Hermes in the app."
+        HermesPlace.NotSetUp -> NO_HERMES
+    }
+
+    private const val NO_HERMES = """HERMES IS NOT CONNECTED
+No Hermes agent is set up, so do not call hermes_task. Do what you can yourself with your own tools. For long jobs, web research or anything needing memory across days, say that connecting Hermes under Connect Hermes in the app would make that possible.
+Payment is always a hard stop: nobody pays, taps Pay, Place order or Buy now, or enters a UPI PIN or OTP without the user's explicit yes in this conversation, and otp_latest is never used to finish a payment."""
+
+    private fun notRooted() = buildString {
+        append("THIS PHONE IS NOT ROOTED\nThere is no shell and nothing runs as root; never claim otherwise. Controlling other apps, reading notifications and drawing over apps only work after the user allows them under Phone setup in the app; if a tool says a permission is missing, tell the user that. These tools do less here:")
+        ToolRootNeeds.FALLBACK.forEach { (tool, note) -> append("\n- ").append(tool).append(": ").append(note) }
     }
 
     private const val WHAT_IS_THIS_APP = """WHAT THIS APP IS
