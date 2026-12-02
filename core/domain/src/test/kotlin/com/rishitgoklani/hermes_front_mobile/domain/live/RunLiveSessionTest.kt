@@ -201,9 +201,28 @@ class RunLiveSessionTest {
 
     @Test fun anErrorCloseBeyondTheBudgetSurfacesTheServersReasonToo() = runTest {
         val r = Rig(this).also { it.start() }
-        repeat(5) { drop(r, "quota exceeded", error = true) }
-        assertEquals("quota exceeded", r.failure?.message); assertEquals("Stopped: quota exceeded", r.run.notice.value!!.text)
+        repeat(5) { drop(r, "server exploded", error = true) }
+        assertEquals("server exploded", r.failure?.message); assertEquals("Stopped: server exploded", r.run.notice.value!!.text)
         assertEquals("failed", r.audit.entries.single().third)
+    }
+
+    @Test fun aQuotaErrorStopsAtOnceWithAClearNoticeInsteadOfRetrying() = runTest {
+        val r = Rig(this).also { it.start() }
+        drop(r, "HTTP 429 RESOURCE_EXHAUSTED", error = true)
+        assertEquals(1, r.session.opened.size); assertTrue(r.job.isCompleted)
+        assertTrue("quota" in r.run.notice.value!!.text.lowercase())
+    }
+
+    @Test fun aRejectedKeyStopsAtOnceAndPointsAtSettings() = runTest {
+        val r = Rig(this).also { it.start() }
+        drop(r, "API key not valid", error = true)
+        assertEquals(1, r.session.opened.size); assertTrue("Settings" in r.run.notice.value!!.text)
+    }
+
+    @Test fun aNetworkDropIsStillRetried() = runTest {
+        val r = Rig(this).also { it.start() }
+        drop(r, "Unable to resolve host", error = true)
+        assertEquals(2, r.session.opened.size); assertTrue(r.job.isActive)
     }
 
     @Test fun aMicrophoneTakenAwayBrieflyIsReopenedAndTheConversationContinues() = runTest {

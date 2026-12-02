@@ -129,7 +129,7 @@ class RunLiveSession(
                     speaker.flush(); session.close()
                     val failed = failure
                     val reason = state.endReason ?: failed?.let { "error: ${it.message}" } ?: "cancelled"
-                    if (failed != null) note("Stopped: ${failed.message ?: "connection problem"}")
+                    if (failed != null) note(LiveFailure.classify(failed.message).notice)
                     log?.record(ApiSource.GeminiLive, "session ended", "", reason, if (failed != null) ApiStatus.Error else ApiStatus.Ok)
                     audit?.record("live_session", """{"turns":${state.turns},"reconnects":${state.reconnects},"end":"${reason.replace('"', '\'')}"}""", if (failed != null) "failed" else "ok")
                 }
@@ -209,6 +209,7 @@ class RunLiveSession(
                 if (clock() - t.openedAt > STABLE_MS) t.reconnects = 0 // a long healthy stretch earns a fresh budget of retries
                 when {
                     t.ending || finished.isCompleted -> { if (t.ending) t.endReason = "goodbye"; finished.complete(Unit) }
+                    e.error && !LiveFailure.classify(e.reason).kind.retryable -> throw java.io.IOException(e.reason)
                     t.reconnects < maxReconnects -> {
                         // Resume with the handle when the server gave one; otherwise start a fresh session (the conversation so far is lost, but listening continues).
                         t.reconnects++
