@@ -16,7 +16,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 fun calendarCapabilities(context: Context): List<Capability> = listOf(
-    Capability("calendar_events", "List calendar events from now for `days` days (default 1).",
+    Capability("calendar_events", "List calendar events starting now for `days` days (default 1; pass 7 for \"this week\"), each with an id. Use for \"what's on today\" or \"am I free at 4\". Say the first few events with their times; do not read ids.",
         """{"type":"object","properties":{"days":{"type":"integer"},"from_ms":{"type":"integer"}}}""") { a ->
         val start = a.long("from_ms") ?: System.currentTimeMillis(); val end = start + (a.int("days") ?: 1) * 86_400_000L
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { ContentUris.appendId(it, start); ContentUris.appendId(it, end) }.build()
@@ -29,7 +29,7 @@ fun calendarCapabilities(context: Context): List<Capability> = listOf(
         }.onFailure { return@Capability ActionResult.failed("Calendar read failed: ${it.message}") }
         ActionResult.completed(if (rows.isEmpty()) "No events" else rows.joinToString("\n"), buildJsonObject { put("count", rows.size) })
     },
-    Capability("calendar_add_event", "Create an event in the first writable calendar.",
+    Capability("calendar_add_event", "Create a calendar event: title and start_ms (epoch milliseconds; work it out from time_now) plus optional duration_min and location. Use for \"put the dentist on my calendar tomorrow at 4\". Confirm the title and time back in one short sentence.",
         """{"type":"object","properties":{"title":{"type":"string"},"start_ms":{"type":"integer"},"duration_min":{"type":"integer"},"location":{"type":"string"}},"required":["title","start_ms"]}""") { a ->
         val calId = context.contentResolver.query(CalendarContract.Calendars.CONTENT_URI, arrayOf(CalendarContract.Calendars._ID), "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL}>=?", arrayOf(CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR.toString()), null)?.use { if (it.moveToFirst()) it.getLong(0) else null }
             ?: return@Capability ActionResult.failed("No writable calendar on this phone")
@@ -44,7 +44,7 @@ fun calendarCapabilities(context: Context): List<Capability> = listOf(
 )
 
 fun contactCapabilities(context: Context): List<Capability> = listOf(
-    Capability("contacts_search", "Search contacts by name or number.", """{"type":"object","properties":{"query":{"type":"string"},"limit":{"type":"integer"}},"required":["query"]}""") { a ->
+    Capability("contacts_search", "Search contacts by name or number (query). Use before calling or texting someone to get the number. Say the name and number in plain digits, in groups.", """{"type":"object","properties":{"query":{"type":"string"},"limit":{"type":"integer"}},"required":["query"]}""") { a ->
         val q = a.str("query").orEmpty(); val rows = mutableListOf<String>()
         runCatching {
             context.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
@@ -54,7 +54,7 @@ fun contactCapabilities(context: Context): List<Capability> = listOf(
         }.onFailure { return@Capability ActionResult.failed("Contacts read failed: ${it.message}") }
         ActionResult.completed(if (rows.isEmpty()) "No contacts" else rows.distinct().joinToString("\n"))
     },
-    Capability("contacts_add", "Add a contact with name and optional phone/email.", """{"type":"object","properties":{"name":{"type":"string"},"phone":{"type":"string"},"email":{"type":"string"}},"required":["name"]}""") { a ->
+    Capability("contacts_add", "Add a contact: name plus optional phone and email. Read the name and number back and ask the user first if you heard them by voice, since it is easy to mishear digits.", """{"type":"object","properties":{"name":{"type":"string"},"phone":{"type":"string"},"email":{"type":"string"}},"required":["name"]}""") { a ->
         val ops = arrayListOf(android.content.ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI).withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null).withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null).build(),
             android.content.ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI).withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0).withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE).withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, a.str("name")).build())
         a.str("phone")?.let { ops += android.content.ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI).withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0).withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE).withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, it).build() }

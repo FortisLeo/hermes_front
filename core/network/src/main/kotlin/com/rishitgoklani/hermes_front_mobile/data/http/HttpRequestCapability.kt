@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit
 private const val MAX_BODY = 64_000
 
 fun httpRequestCapability(client: OkHttpClient = OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build()) = Capability(
-    "http_request", "HTTP(S) request (GET/POST/PUT/DELETE/PATCH/HEAD) with headers and body; retries on connection errors. Returns status and first 64 KB of the body.",
+    "http_request", "Make an HTTP(S) request to `url` (method GET/POST/PUT/DELETE/PATCH/HEAD, headers as a JSON object, body, retries); returns status and the first 64 KB. Use for web APIs. It is not a browser: summarise the answer in a sentence and never read raw JSON aloud.",
     """{"type":"object","properties":{"url":{"type":"string"},"method":{"type":"string"},"headers":{"type":"object"},"body":{"type":"string"},"retries":{"type":"integer"}},"required":["url"]}""",
 ) { a ->
     val url = a["url"]?.jsonPrimitive?.contentOrNull.orEmpty()

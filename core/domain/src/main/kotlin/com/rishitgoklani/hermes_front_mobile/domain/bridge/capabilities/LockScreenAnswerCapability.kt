@@ -16,7 +16,7 @@ interface LockScreenNotifier {
 
 /** Answers on the lock screen (#59), complementing lock_display (face above the keyguard): a PUBLIC-visibility notification shows the text without unlocking. Keep it short; it is visible to anyone. */
 fun lockScreenAnswerCapability(notifier: LockScreenNotifier) = Capability("lock_screen_answer",
-    "Show a short answer on the lock screen as a notification visible without unlocking: action=show (title, text) | clear. Never put private data in it.",
+    "Show a short answer as a lock-screen notification visible without unlocking: action show (title, text) | clear. Never put private data in it.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["show","clear"]},"title":{"type":"string"},"text":{"type":"string"}},"required":["action"]}""") { a: JsonObject ->
     when (a["action"]?.jsonPrimitive?.contentOrNull) {
         "show" -> {

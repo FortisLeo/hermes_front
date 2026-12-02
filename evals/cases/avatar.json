@@ -1,0 +1,453 @@
+[
+ {
+  "id": "avatar_mode.1",
+  "tool": "avatar_mode",
+  "turns": [
+   "Switch to your 3D avatar."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_mode",
+     "args": {
+      "mode": "avatar"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_mode.2",
+  "tool": "avatar_mode",
+  "turns": [
+   "go back to just the eyes"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_mode",
+     "args": {
+      "mode": "eyes"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_library.1",
+  "tool": "avatar_library",
+  "turns": [
+   "Which avatars are installed?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_library",
+     "args": {
+      "action": "list"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_library.2",
+  "tool": "avatar_library",
+  "turns": [
+   "switch to the next avatar"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_library",
+     "args": {
+      "action": "next"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_pose.1",
+  "tool": "avatar_pose",
+  "turns": [
+   "Raise your right arm."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_pose",
+     "args": {
+      "bones": {
+       "matches": "rightUpperArm"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_pose.2",
+  "tool": "avatar_pose",
+  "turns": [
+   "reset your pose"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_pose",
+     "args": {
+      "reset": true
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_animate.1",
+  "tool": "avatar_animate",
+  "turns": [
+   "Wave hello with an animation."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_animate",
+     "args": {
+      "keyframes": {
+       "matches": "t_ms"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_animate.2",
+  "tool": "avatar_animate",
+  "turns": [
+   "do a little nod animation"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_animate",
+     "args": {
+      "keyframes": {
+       "matches": "head"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_bones.1",
+  "tool": "avatar_bones",
+  "turns": [
+   "What bones does your avatar have?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_bones",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_bones.2",
+  "tool": "avatar_bones",
+  "turns": [
+   "list your skeleton nodes"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_bones",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_clip.1",
+  "tool": "avatar_clip",
+  "turns": [
+   "List the animation clips."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_clip",
+     "args": {
+      "action": "list"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_clip.2",
+  "tool": "avatar_clip",
+  "turns": [
+   "play the dance clip"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_clip",
+     "args": {
+      "action": "play",
+      "name": {
+       "matches": "dance"
+      }
+     }
+    }
+   ]
+  },
+  "fixtures": {
+   "avatar_clip": [
+    {
+     "status": "completed",
+     "message": "Playing dance"
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_catalog.1",
+  "tool": "avatar_catalog",
+  "turns": [
+   "Browse the free avatar collections."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_catalog",
+     "args": {
+      "action": "collections"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_catalog.2",
+  "tool": "avatar_catalog",
+  "turns": [
+   "search the avatar catalog for robots"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_catalog",
+     "args": {
+      "action": "list",
+      "query": {
+       "matches": "robot"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_download.1",
+  "tool": "avatar_download",
+  "turns": [
+   "Download the avatar called Skull from the polygonal mind collection."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_download",
+     "args": {
+      "collection": {
+       "present": true
+      },
+      "id": {
+       "matches": "skull"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_download.2",
+  "tool": "avatar_download",
+  "turns": [
+   "get me that cool banana avatar"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_download",
+     "args": {
+      "id": {
+       "matches": "banana"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_import.1",
+  "tool": "avatar_import",
+  "turns": [
+   "Import the avatar at /sdcard/Download/new.vrm."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_import",
+     "args": {
+      "path": {
+       "matches": "new.vrm"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_import.2",
+  "tool": "avatar_import",
+  "turns": [
+   "add my model /sdcard/Download/me.vrm as an avatar"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_import",
+     "args": {
+      "path": {
+       "matches": "me.vrm"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_import_clip.1",
+  "tool": "avatar_import_clip",
+  "turns": [
+   "Import the animation /sdcard/Download/dance.vrma called dance."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_import_clip",
+     "args": {
+      "path": {
+       "matches": "dance.vrma"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "avatar_import_clip.2",
+  "tool": "avatar_import_clip",
+  "turns": [
+   "add the clip file /sdcard/Download/wave.vrma"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "avatar_import_clip",
+     "args": {
+      "path": {
+       "matches": "wave.vrma"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

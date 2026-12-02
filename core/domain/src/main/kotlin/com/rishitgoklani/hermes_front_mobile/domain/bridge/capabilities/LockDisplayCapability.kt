@@ -9,7 +9,7 @@ import kotlinx.serialization.json.put
 
 /** Lock-screen display (#59): let the face/answers show above the keyguard and wake the screen. [apply] brings the activity forward so it takes effect. */
 fun lockDisplayCapability(get: () -> Boolean, set: (Boolean) -> Unit, apply: () -> Unit) = Capability("lock_display",
-    "Show the Deskbot face and answers on the lock screen: action=on|off|status. Only enable on a dedicated device without private data.",
+    "Show the Deskbot face and answers on the lock screen: action=on|off|status. Only enable on a dedicated device without private data; ask the user first when turning it on.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["on","off","status"]}},"required":["action"]}""") { a ->
     when (a["action"]?.jsonPrimitive?.contentOrNull) {
         "on" -> { set(true); apply(); ActionResult.completed("Face shows above the lock screen", buildJsonObject { put("enabled", true) }) }

@@ -1,0 +1,465 @@
+[
+ {
+  "id": "routine_add.1",
+  "tool": "routine_add",
+  "turns": [
+   "When the charger connects, dim the screen to 30 percent."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "routine_add",
+     "args": {
+      "routine": {
+       "matches": "charger_connected"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "routine_add.2",
+  "tool": "routine_add",
+  "turns": [
+   "every time I join home wifi, turn the volume down"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "routine_add",
+     "args": {
+      "routine": {
+       "matches": "wifi_connected"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "routine_list.1",
+  "tool": "routine_list",
+  "turns": [
+   "What routines do I have?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "routine_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "routine_list.2",
+  "tool": "routine_list",
+  "turns": [
+   "list my automations"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "routine_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "routine_template_list.1",
+  "tool": "routine_template_list",
+  "turns": [
+   "Which routine templates are there?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "routine_template_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "routine_template_list.2",
+  "tool": "routine_template_list",
+  "turns": [
+   "what built-in routines can you run"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "routine_template_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "routine_template_run.1",
+  "tool": "routine_template_run",
+  "turns": [
+   "Start the bedtime routine."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "routine_template_run",
+     "args": {
+      "id": "bedtime"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "routine_template_run.2",
+  "tool": "routine_template_run",
+  "turns": [
+   "do a 45 minute focus session"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "routine_template_run",
+     "args": {
+      "id": "focus",
+      "params": {
+       "matches": "45"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "routine_template_cancel.1",
+  "tool": "routine_template_cancel",
+  "turns": [
+   "Stop the bedtime routine."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "routine_template_cancel",
+     "args": {
+      "id": "bedtime"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "routine_template_cancel.2",
+  "tool": "routine_template_cancel",
+  "turns": [
+   "cancel the running focus session"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "routine_template_cancel",
+     "args": {
+      "id": "focus"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "routine_suggest.1",
+  "tool": "routine_suggest",
+  "turns": [
+   "Suggest routines based on what I do."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "routine_suggest",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "routine_suggest.2",
+  "tool": "routine_suggest",
+  "turns": [
+   "what do I repeat every day that you could automate"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "routine_suggest",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "macro_record.1",
+  "tool": "macro_record",
+  "turns": [
+   "Start recording a macro called morning."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "macro_record",
+     "args": {
+      "action": "start",
+      "name": {
+       "matches": "morning"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "macro_record.2",
+  "tool": "macro_record",
+  "turns": [
+   "stop recording the macro"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "macro_record",
+     "args": {
+      "action": "stop"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "macro_list.1",
+  "tool": "macro_list",
+  "turns": [
+   "What macros do I have?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "macro_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "macro_list.2",
+  "tool": "macro_list",
+  "turns": [
+   "list saved macros"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "macro_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "place_add.1",
+  "tool": "place_add",
+  "turns": [
+   "Save here as home."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "place_add",
+     "args": {
+      "name": {
+       "matches": "home"
+      },
+      "here": true
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "place_add.2",
+  "tool": "place_add",
+  "turns": [
+   "remember my office is at 12.97, 77.59"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "place_add",
+     "args": {
+      "name": {
+       "matches": "office"
+      },
+      "lat": {
+       "range": [
+        12,
+        13
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "place_list.1",
+  "tool": "place_list",
+  "turns": [
+   "Which places have I saved?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "place_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "place_list.2",
+  "tool": "place_list",
+  "turns": [
+   "list my saved locations"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "place_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "task.1",
+  "tool": "task",
+  "turns": [
+   "Run these steps as a task: check battery, then get the time."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "task",
+     "args": {
+      "action": "start"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "task.2",
+  "tool": "task",
+  "turns": [
+   "what's the status of the task"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "task",
+     "args": {
+      "action": "status"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

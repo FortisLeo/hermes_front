@@ -32,14 +32,14 @@ private const val SCHEMA_QUERY = """"text":{"type":"string"},"exact":{"type":"bo
 
 /** [dragViaShell] performs a press-hold-drag with the OS `input draganddrop` (root); without it ui_drag falls back to a slow single-finger swipe. */
 fun uiCapabilities(ui: UiAutomation, dragViaShell: (suspend (Int, Int, Int, Int) -> Boolean)? = null): List<Capability> = listOf(
-    Capability("ui_tree", "Dump the current screen as compact lines (label, id, centre coords, click/edit/scroll flags). Use before ui_click.",
+    Capability("ui_tree", "Dump the current screen as compact lines (label, id, centre x,y, click/edit/scroll flags). Read the screen with this before ui_click, ui_type or ui_swipe, and again after the screen changes. Prefer it to screenshot, which you cannot see.",
         """{"type":"object","properties":{"max_nodes":{"type":"integer"}}}""") { a ->
         guarded {
             val root = ui.tree() ?: return@guarded ActionResult.failed("No active window")
             ActionResult.completed(UiTree.compact(root, a.int("max_nodes") ?: 120), buildJsonObject { put("package", root.pkg) })
         }
     },
-    Capability("ui_click", "Tap an element found by text/id/desc (preferred), or tap raw x,y. Set long=true for long press.",
+    Capability("ui_click", "Tap an element found by text, desc or id (preferred; set index to pick the nth match), or tap raw x,y from ui_tree. long=true for a long press. Read the screen with ui_tree first and check the result. Never tap Pay, Place order or Buy now without the user's yes.",
         """{"type":"object","properties":{$SCHEMA_QUERY,"x":{"type":"integer"},"y":{"type":"integer"},"long":{"type":"boolean"}}}""") { a ->
         guarded {
             val long = a.bool("long") ?: false
@@ -55,7 +55,7 @@ fun uiCapabilities(ui: UiAutomation, dragViaShell: (suspend (Int, Int, Int, Int)
             if (ok) ActionResult.completed("Clicked \"${hit.label.take(40)}\"") else ActionResult.failed("Click failed")
         }
     },
-    Capability("ui_swipe", "Swipe by direction (scrolls content the opposite way) or explicit coordinates.",
+    Capability("ui_swipe", "Swipe by direction up|down|left|right (direction=up scrolls the content down) or between explicit x1,y1,x2,y2 points. Use to scroll lists and pages; read the screen again after.",
         """{"type":"object","properties":{"direction":{"type":"string","enum":["up","down","left","right"]},"x1":{"type":"integer"},"y1":{"type":"integer"},"x2":{"type":"integer"},"y2":{"type":"integer"},"duration_ms":{"type":"integer"}}}""") { a ->
         guarded {
             val dur = (a.int("duration_ms") ?: 300).toLong()
@@ -65,14 +65,14 @@ fun uiCapabilities(ui: UiAutomation, dragViaShell: (suspend (Int, Int, Int, Int)
             if (ui.swipe(coords[0], coords[1], coords[2], coords[3], dur)) ActionResult.completed("Swiped") else ActionResult.failed("Swipe failed")
         }
     },
-    Capability("ui_pinch", "Two-finger pinch/zoom around x,y: scale>1 zooms in, <1 zooms out (default centre of screen).",
+    Capability("ui_pinch", "Two-finger pinch around x,y (default centre): scale>1 zooms in, <1 zooms out.",
         """{"type":"object","properties":{"x":{"type":"integer"},"y":{"type":"integer"},"scale":{"type":"number"},"span":{"type":"integer"}}}""") { a ->
         guarded {
             val (w, h) = ui.screenSize(); val scale = (a["scale"]?.jsonPrimitive?.contentOrNull?.toFloatOrNull()) ?: 2f
             if (ui.gesture(GesturePlanner.pinch(a.int("x") ?: (w / 2), a.int("y") ?: (h / 2), scale, a.int("span") ?: 200, screenW = w))) ActionResult.completed("Pinch x$scale") else ActionResult.failed("Gesture failed")
         }
     },
-    Capability("ui_drag", "Long-press at x1,y1 then drag to x2,y2 (drag-and-drop, reorder).",
+    Capability("ui_drag", "Long-press at x1,y1 and drag to x2,y2: reorder items or move icons. Needs the coordinates from ui_tree.",
         """{"type":"object","properties":{"x1":{"type":"integer"},"y1":{"type":"integer"},"x2":{"type":"integer"},"y2":{"type":"integer"}},"required":["x1","y1","x2","y2"]}""") { a ->
         guarded {
             val c = listOf("x1", "y1", "x2", "y2").map { a.int(it) ?: return@guarded ActionResult.failed("$it required") }
@@ -80,21 +80,21 @@ fun uiCapabilities(ui: UiAutomation, dragViaShell: (suspend (Int, Int, Int, Int)
             if (ok) ActionResult.completed("Dragged") else ActionResult.failed("Drag failed")
         }
     },
-    Capability("ui_type", "Type text into the focused input field (replaces its content).",
+    Capability("ui_type", "Type text into the focused input field, replacing its content. Tap the field with ui_click first. Never type passwords, PINs or one-time codes the user did not read out to you.",
         """{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}""") { a ->
         guarded {
             val t = a.str("text") ?: return@guarded ActionResult.failed("text required")
             if (ui.setText(t)) ActionResult.completed("Typed ${t.length} chars") else ActionResult.failed("No focused editable field")
         }
     },
-    Capability("ui_global", "System navigation: back, home, recents, notifications, quick_settings, lock, power_dialog.",
+    Capability("ui_global", "System navigation: action back, home, recents, notifications, quick_settings, lock or power_dialog. Use for \"go home\", \"go back\", \"open recents\".",
         """{"type":"object","properties":{"action":{"type":"string","enum":["back","home","recents","notifications","quick_settings","lock","power_dialog"]}},"required":["action"]}""") { a ->
         guarded {
             val act = parseGlobal(a.str("action")) ?: return@guarded ActionResult.failed("unknown action")
             if (ui.global(act)) ActionResult.completed(act.name.lowercase()) else ActionResult.failed("Action refused")
         }
     },
-    Capability("ui_wait_for", "Wait until text appears on screen (or gone=true: disappears). Returns when found or after timeout_ms (default 8000).",
+    Capability("ui_wait_for", "Wait until `text` appears on screen (gone=true: until it disappears), up to timeout_ms (default 8000). Use after a tap that loads something, instead of guessing how long it takes.",
         """{"type":"object","properties":{"text":{"type":"string"},"gone":{"type":"boolean"},"timeout_ms":{"type":"integer"}},"required":["text"]}""") { a ->
         guarded {
             val text = a.str("text") ?: return@guarded ActionResult.failed("text required")
@@ -109,7 +109,7 @@ fun uiCapabilities(ui: UiAutomation, dragViaShell: (suspend (Int, Int, Int, Int)
             ActionResult.failed("timeout waiting for '$text'")
         }
     },
-    Capability("screen_state", "Foreground app package, whether a keyboard looks open, and screen size.") {
+    Capability("screen_state", "Which app is in the foreground, whether the keyboard looks open, and the screen size. Use for \"which app am I in\" and to check an app really opened.") {
         guarded {
             val root = ui.tree()
             val (w, h) = ui.screenSize()
@@ -118,7 +118,7 @@ fun uiCapabilities(ui: UiAutomation, dragViaShell: (suspend (Int, Int, Int, Int)
             })
         }
     },
-    Capability("screenshot", "Capture the screen as base64 JPEG (data.image_base64).") {
+    Capability("screenshot", "Capture the screen as a base64 JPEG in data.image_base64. You usually cannot see it: to understand a screen use ui_tree or ocr, and only use screenshot to save or send a picture of the screen.") {
         guarded {
             val bytes = ui.screenshot() ?: return@guarded ActionResult.failed("Screenshot unavailable")
             ActionResult.completed("Screenshot ${bytes.size / 1024} KB", buildJsonObject {

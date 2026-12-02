@@ -87,13 +87,13 @@ class AmbientController(private val context: Context, private val scope: Corouti
     fun stop() { job?.cancel(); job = null }
 }
 
-fun ambientCapability(ambient: AmbientController) = Capability("ambient_mode", "Auto-adjust screen brightness from the light sensor (action=on|off|status).",
+fun ambientCapability(ambient: AmbientController) = Capability("ambient_mode", "Auto-adjust screen brightness from the light sensor: action on|off|status.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["on","off","status"]}},"required":["action"]}""") { a ->
     when (a.str("action")) { "on" -> { ambient.start(); ActionResult.completed("Ambient brightness on") }; "off" -> { ambient.stop(); ActionResult.completed("Ambient brightness off") }
         "status" -> ActionResult.completed(if (ambient.enabled) "on" else "off", buildJsonObject { put("enabled", ambient.enabled) }); else -> ActionResult.failed("action must be on, off or status") }
 }
 
-fun auditLogCapability(file: File) = Capability("audit_log", "Tail of the tool-call audit log (tab-separated: time, tool, status, args). lines default 30, max 200.",
+fun auditLogCapability(file: File) = Capability("audit_log", "Tail of the tool-call audit log (time, tool, status, args); lines default 30, max 200, optional tool filter. Use for \"what have you done\". Summarise in a sentence.",
     """{"type":"object","properties":{"lines":{"type":"integer"},"tool":{"type":"string"}}}""") { a ->
     val n = (a.int("lines") ?: 30).coerceIn(1, 200); val tool = a.str("tool")
     val lines = com.rishitgoklani.hermes_front_mobile.data.shell.TailLines.readRotated(file, if (tool == null) n else 2_000).filter { tool == null || it.split('\t').getOrNull(1) == tool }.takeLast(n)
@@ -118,7 +118,7 @@ class HighlightOverlay(private val context: Context) {
 }
 
 fun highlightCapability(context: Context, highlight: HighlightOverlay, ui: UiAutomation) = Capability("overlay_highlight",
-    "Draw a highlight box on screen around the element matching text/desc, or around x,y,w,h, for duration_ms (default 4000) to guide the user.",
+    "Draw a highlight box around the element matching text or desc, or around x,y,w,h, for duration_ms (default 4000). Use to point at something on screen while you explain it.",
     """{"type":"object","properties":{"text":{"type":"string"},"desc":{"type":"string"},"x":{"type":"integer"},"y":{"type":"integer"},"w":{"type":"integer"},"h":{"type":"integer"},"duration_ms":{"type":"integer"}}}""") { a ->
     if (!Settings.canDrawOverlays(context)) return@Capability ActionResult.failed("Overlay permission not granted")
     val dur = a.long("duration_ms") ?: 4000
@@ -142,7 +142,7 @@ object SoundMath {
 }
 
 @android.annotation.SuppressLint("MissingPermission")
-fun soundLevelCapability() = Capability("sound_level", "Measure the room's sound level for duration_ms (default 1000, max 5000): dBFS and a label (silent/quiet/moderate/loud). Audio is analysed and discarded.",
+fun soundLevelCapability() = Capability("sound_level", "Measure the room's noise for duration_ms (default 1000, max 5000): dBFS and a label silent/quiet/moderate/loud. Audio is analysed and discarded. Say the label in plain words.",
     """{"type":"object","properties":{"duration_ms":{"type":"integer"}}}""") { a ->
     val ms = (a.long("duration_ms") ?: 1000).coerceIn(200, 5000)
     val rate = 16_000; val min = android.media.AudioRecord.getMinBufferSize(rate, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT)
@@ -177,7 +177,7 @@ class SoundWatcher(private val scope: CoroutineScope, private val measure: suspe
     fun stop() { job?.cancel(); job = null }
 }
 
-fun soundWatchCapability(w: SoundWatcher) = Capability("sound_watch", "Listen for sudden loud sounds (doorbell, clap): action=start|stop|status, period_s (default 15). Spikes fire routine event 'sound'. Audio is never stored.",
+fun soundWatchCapability(w: SoundWatcher) = Capability("sound_watch", "Listen for sudden loud sounds such as a doorbell or clap: action=start|stop|status, period_s (default 15). Spikes fire the routine event 'sound'. Audio is never stored.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["start","stop","status"]},"period_s":{"type":"integer"}},"required":["action"]}""") { a ->
     when (a.str("action")) { "start" -> { w.start((a.int("period_s") ?: 15).coerceIn(5, 300)); ActionResult.completed("Listening for loud sounds") }; "stop" -> { w.stop(); ActionResult.completed("Stopped") }
         "status" -> ActionResult.completed(if (w.running) "listening" else "stopped"); else -> ActionResult.failed("action must be start, stop or status") }

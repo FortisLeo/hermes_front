@@ -1,0 +1,883 @@
+[
+ {
+  "id": "battery.1",
+  "tool": "battery",
+  "turns": [
+   "How much battery do I have?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "battery",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "battery.2",
+  "tool": "battery",
+  "turns": [
+   "is my phone charging"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "battery",
+     "args": {}
+    }
+   ],
+   "forbid": [
+    "charge_limit"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "device_info.1",
+  "tool": "device_info",
+  "turns": [
+   "What phone is this?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "device_info",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "device_info.2",
+  "tool": "device_info",
+  "turns": [
+   "which android version am I on"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "device_info",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "system_report.1",
+  "tool": "system_report",
+  "turns": [
+   "How's the phone's memory and storage?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "system_report",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "system_report.2",
+  "tool": "system_report",
+  "turns": [
+   "give me a full device report with thermal info"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "system_report",
+     "args": {
+      "sections": {
+       "matches": "thermal"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "health_score.1",
+  "tool": "health_score",
+  "turns": [
+   "How healthy is my phone?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "health_score",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "health_score.2",
+  "tool": "health_score",
+  "turns": [
+   "give me the device health score"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "health_score",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "health_check.1",
+  "tool": "health_check",
+  "turns": [
+   "Run a health check now."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "health_check",
+     "args": {
+      "action": "run"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "health_check.2",
+  "tool": "health_check",
+  "turns": [
+   "check my phone health every hour and warn me"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "health_check",
+     "args": {
+      "action": "enable"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "self_test.1",
+  "tool": "self_test",
+  "turns": [
+   "Run your self test."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "self_test",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "self_test.2",
+  "tool": "self_test",
+  "turns": [
+   "is everything working on you? run a diagnostic"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "self_test",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "charge_limit.1",
+  "tool": "charge_limit",
+  "turns": [
+   "Alert me when the battery reaches 80 percent."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "charge_limit",
+     "args": {
+      "action": "set",
+      "percent": 80
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "charge_limit.2",
+  "tool": "charge_limit",
+  "turns": [
+   "turn the charge limit off"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "charge_limit",
+     "args": {
+      "action": "off"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "network_info.1",
+  "tool": "network_info",
+  "turns": [
+   "Am I on wifi?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "network_info",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "network_info.2",
+  "tool": "network_info",
+  "turns": [
+   "what's my IP address"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "network_info",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "location_get.1",
+  "tool": "location_get",
+  "turns": [
+   "Where am I?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "location_get",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "location_get.2",
+  "tool": "location_get",
+  "turns": [
+   "what are my coordinates"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "location_get",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "http_request.1",
+  "tool": "http_request",
+  "turns": [
+   "Fetch https://example.com and tell me the status."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "http_request",
+     "args": {
+      "url": {
+       "matches": "example.com"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "http_request.2",
+  "tool": "http_request",
+  "turns": [
+   "check the weather api at https://api.example.com/weather"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "http_request",
+     "args": {
+      "url": {
+       "matches": "api.example.com"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "dns_lookup.1",
+  "tool": "dns_lookup",
+  "turns": [
+   "What's the IP of example.com?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "dns_lookup",
+     "args": {
+      "host": {
+       "matches": "example.com"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "dns_lookup.2",
+  "tool": "dns_lookup",
+  "turns": [
+   "resolve google.com for me"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "dns_lookup",
+     "args": {
+      "host": {
+       "matches": "google"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "port_check.1",
+  "tool": "port_check",
+  "turns": [
+   "Is port 22 open on 192.168.0.5?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "port_check",
+     "args": {
+      "host": "192.168.0.5"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "port_check.2",
+  "tool": "port_check",
+  "turns": [
+   "check which ports are open on my router at 192.168.0.1"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "port_check",
+     "args": {
+      "host": "192.168.0.1"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "lan_scan.1",
+  "tool": "lan_scan",
+  "turns": [
+   "Scan my network for devices."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "lan_scan",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "lan_scan.2",
+  "tool": "lan_scan",
+  "turns": [
+   "who's on my wifi"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "lan_scan",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "wake_on_lan.1",
+  "tool": "wake_on_lan",
+  "turns": [
+   "Wake my PC, MAC 00:11:22:33:44:55."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "wake_on_lan",
+     "args": {
+      "mac": {
+       "matches": "00:11:22:33:44:55"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "wake_on_lan.2",
+  "tool": "wake_on_lan",
+  "turns": [
+   "send a magic packet to AA:BB:CC:DD:EE:FF"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "wake_on_lan",
+     "args": {
+      "mac": {
+       "matches": "AA:BB:CC:DD:EE:FF"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "mqtt_publish.1",
+  "tool": "mqtt_publish",
+  "turns": [
+   "Publish 'on' to topic home/plug1 on broker 192.168.0.3."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "mqtt_publish",
+     "args": {
+      "host": "192.168.0.3",
+      "topic": "home/plug1",
+      "message": "on"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "mqtt_publish.2",
+  "tool": "mqtt_publish",
+  "turns": [
+   "turn on the smart plug: mqtt broker 192.168.0.3 topic plug/lamp message ON"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "mqtt_publish",
+     "args": {
+      "topic": {
+       "matches": "plug/lamp"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "settings_get.1",
+  "tool": "settings_get",
+  "turns": [
+   "What's my screen off timeout setting?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "settings_get",
+     "args": {
+      "table": "system",
+      "key": {
+       "matches": "screen_off_timeout"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "settings_get.2",
+  "tool": "settings_get",
+  "turns": [
+   "is adb enabled"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "settings_get",
+     "args": {
+      "key": {
+       "matches": "adb_enabled"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "sensor_list.1",
+  "tool": "sensor_list",
+  "turns": [
+   "What sensors does this phone have?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "sensor_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "sensor_list.2",
+  "tool": "sensor_list",
+  "turns": [
+   "list the sensors"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "sensor_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "sensor_read.1",
+  "tool": "sensor_read",
+  "turns": [
+   "Read the light sensor."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "sensor_read",
+     "args": {
+      "name": {
+       "matches": "light"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "sensor_read.2",
+  "tool": "sensor_read",
+  "turns": [
+   "how bright is it according to the ambient sensor"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "sensor_read",
+     "args": {
+      "name": {
+       "matches": "light"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "sensor_log.1",
+  "tool": "sensor_log",
+  "turns": [
+   "Log the light sensor every 60 seconds."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "sensor_log",
+     "args": {
+      "action": "start",
+      "sensor": {
+       "matches": "light"
+      },
+      "period_s": 60
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "sensor_log.2",
+  "tool": "sensor_log",
+  "turns": [
+   "stop sensor logging"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "sensor_log",
+     "args": {
+      "action": "stop"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "device_logs.1",
+  "tool": "device_logs",
+  "turns": [
+   "Show me the recent crash logs."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "device_logs",
+     "args": {
+      "kind": "crash"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "device_logs.2",
+  "tool": "device_logs",
+  "turns": [
+   "anything weird in the error log"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "device_logs",
+     "args": {
+      "kind": "errors"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "audit_log.1",
+  "tool": "audit_log",
+  "turns": [
+   "What have you done recently on my phone?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "audit_log",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "audit_log.2",
+  "tool": "audit_log",
+  "turns": [
+   "show the last 10 audit log lines"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "audit_log",
+     "args": {
+      "lines": 10
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

@@ -1,0 +1,254 @@
+[
+ {
+  "id": "shell.1",
+  "tool": "shell",
+  "turns": [
+   "Show me the disk usage with df on the phone."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "shell",
+     "args": {
+      "cmd": {
+       "matches": "df"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "shell.2",
+  "tool": "shell",
+  "turns": [
+   "how long has the phone been up, use the shell"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "shell",
+     "args": {
+      "cmd": {
+       "matches": "uptime"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "safe_mode.1",
+  "tool": "safe_mode",
+  "turns": [
+   "Are you in safe mode?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "safe_mode",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "safe_mode.2",
+  "tool": "safe_mode",
+  "turns": [
+   "did the app crash into minimal mode"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "safe_mode",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "kill_switch.1",
+  "tool": "kill_switch",
+  "turns": [
+   "Is the kill switch on?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "kill_switch",
+     "args": {
+      "action": "status"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "kill_switch.2",
+  "tool": "kill_switch",
+  "turns": [
+   "what's the emergency stop status"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "kill_switch",
+     "args": {
+      "action": "status"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "app_state.1",
+  "tool": "app_state",
+  "turns": [
+   "Which face are you wearing right now?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "app_state",
+     "args": {
+      "section": {
+       "matches": "face|^$"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "app_state.2",
+  "tool": "app_state",
+  "turns": [
+   "what screen am I on in your app"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "app_state",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "read_skill.1",
+  "tool": "read_skill",
+  "turns": [
+   "Walk me through cleaning up storage step by step."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "name": {
+       "matches": "storage|system|clean"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "read_skill.2",
+  "tool": "read_skill",
+  "turns": [
+   "I want to set up a routine that changes settings when I get home, use your guide"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "read_skill",
+     "args": {
+      "name": {
+       "matches": "life|routine|location|customization|presence"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "end_conversation.1",
+  "tool": "end_conversation",
+  "turns": [
+   "Thanks, that's all. Bye!"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "end_conversation",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "end_conversation.2",
+  "tool": "end_conversation",
+  "turns": [
+   "goodnight, talk to you tomorrow"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "end_conversation",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

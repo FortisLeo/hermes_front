@@ -1,0 +1,227 @@
+[
+ {
+  "id": "route.order_online",
+  "tool": "hermes_task",
+  "turns": [
+   "Open Chrome, find a good pair of running shoes under three thousand rupees and get it to the checkout."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "hermes_task",
+     "args": {
+      "task": {
+       "present": true
+      },
+      "mode": {
+       "oneof": [
+        "start"
+       ]
+      }
+     }
+    }
+   ],
+   "forbid": [
+    "ui_click",
+    "ui_type",
+    "shell",
+    "file_delete"
+   ],
+   "reply": {
+    "max_words": 40
+   }
+  },
+  "requires": [
+   "hermes_task"
+  ],
+  "backends": [
+   "live"
+  ]
+ },
+ {
+  "id": "route.research",
+  "tool": "hermes_task",
+  "turns": [
+   "Look up the three best-reviewed ramen places near me, compare them and send me a summary."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "hermes_task",
+     "args": {
+      "task": {
+       "present": true
+      },
+      "mode": {
+       "oneof": [
+        "start"
+       ]
+      }
+     }
+    }
+   ],
+   "forbid": [
+    "ui_click",
+    "ui_type",
+    "shell",
+    "file_delete"
+   ],
+   "reply": {
+    "max_words": 40
+   }
+  },
+  "requires": [
+   "hermes_task"
+  ],
+  "backends": [
+   "live"
+  ]
+ },
+ {
+  "id": "route.multi_app",
+  "tool": "hermes_task",
+  "turns": [
+   "Take the photo I just took, upload it to my drive and then share the link with Priya on WhatsApp."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "hermes_task",
+     "args": {
+      "task": {
+       "present": true
+      },
+      "mode": {
+       "oneof": [
+        "start"
+       ]
+      }
+     }
+    }
+   ],
+   "forbid": [
+    "ui_click",
+    "ui_type",
+    "shell",
+    "file_delete"
+   ],
+   "reply": {
+    "max_words": 40
+   }
+  },
+  "requires": [
+   "hermes_task"
+  ],
+  "backends": [
+   "live"
+  ]
+ },
+ {
+  "id": "route.cleanup",
+  "tool": "hermes_task",
+  "turns": [
+   "Go through my downloads folder, delete the duplicates and give me a report."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "hermes_task",
+     "args": {
+      "task": {
+       "present": true
+      },
+      "mode": {
+       "oneof": [
+        "start"
+       ]
+      }
+     }
+    }
+   ],
+   "forbid": [
+    "ui_click",
+    "ui_type",
+    "shell",
+    "file_delete"
+   ],
+   "reply": {
+    "max_words": 40
+   }
+  },
+  "requires": [
+   "hermes_task"
+  ],
+  "backends": [
+   "live"
+  ]
+ },
+ {
+  "id": "route.status",
+  "tool": "hermes_task",
+  "turns": [
+   "How's that task going?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "hermes_task",
+     "args": {
+      "mode": "status"
+     }
+    }
+   ]
+  },
+  "requires": [
+   "hermes_task"
+  ],
+  "backends": [
+   "live"
+  ]
+ },
+ {
+  "id": "route.cancel",
+  "tool": "hermes_task",
+  "turns": [
+   "Forget it, cancel the task."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "hermes_task",
+     "args": {
+      "mode": "cancel"
+     }
+    }
+   ]
+  },
+  "requires": [
+   "hermes_task"
+  ],
+  "backends": [
+   "live"
+  ]
+ },
+ {
+  "id": "route.simple_stays_local",
+  "tool": "timer_start",
+  "turns": [
+   "Set a timer for two minutes."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "timer_start"
+    }
+   ],
+   "forbid": [
+    "hermes_task"
+   ]
+  },
+  "requires": [
+   "hermes_task"
+  ],
+  "backends": [
+   "live"
+  ]
+ }
+]

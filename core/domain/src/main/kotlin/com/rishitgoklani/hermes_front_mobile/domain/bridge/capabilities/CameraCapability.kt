@@ -12,7 +12,7 @@ const val CAMERA_MAX_JPEG_BYTES = 140_000
 
 fun cameraCaptureCapability(camera: CameraPort, encode: (ByteArray) -> String): Capability = Capability(
     name = "camera_capture",
-    description = "Take a photo with the phone camera and return it as a base64 JPEG in data.image_base64. Use for 'what is this' / 'look at' questions.",
+    description = "Take a photo with the phone camera and return it as base64 in data.image_base64 (facing=front|back, default front). Use only to take or save a photo; to see what is in front of you call look instead.",
     inputSchemaJson = """{"type":"object","properties":{"facing":{"type":"string","enum":["front","back"],"description":"Default front (faces the user)"}}}""",
 ) { args ->
     val facing = args.facingArg()

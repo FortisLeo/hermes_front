@@ -1,0 +1,705 @@
+[
+ {
+  "id": "volume.1",
+  "tool": "volume",
+  "turns": [
+   "Set the volume to 30 percent."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "volume",
+     "args": {
+      "level": 30
+     }
+    }
+   ],
+   "forbid": [
+    "stream_volume"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "volume.2",
+  "tool": "volume",
+  "turns": [
+   "how loud is the music right now"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "volume",
+     "args": {
+      "level": {
+       "present": false
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "stream_volume.1",
+  "tool": "stream_volume",
+  "turns": [
+   "Turn the ringer down to 20 percent."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "stream_volume",
+     "args": {
+      "stream": "ring",
+      "level": 20
+     }
+    }
+   ],
+   "forbid": [
+    "volume"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "stream_volume.2",
+  "tool": "stream_volume",
+  "turns": [
+   "mute my notification sounds"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "stream_volume",
+     "args": {
+      "stream": "notification",
+      "mute": true
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "brightness.1",
+  "tool": "brightness",
+  "turns": [
+   "Make the screen brighter, like 80 percent."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "brightness",
+     "args": {
+      "level": 80
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "brightness.2",
+  "tool": "brightness",
+  "turns": [
+   "what's my brightness set to"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "brightness",
+     "args": {
+      "level": {
+       "present": false
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "screen_dim.1",
+  "tool": "screen_dim",
+  "turns": [
+   "Dim the screen to 60 percent with a warm tint."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "screen_dim",
+     "args": {
+      "percent": 60
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "screen_dim.2",
+  "tool": "screen_dim",
+  "turns": [
+   "it's too bright in here, dim it a lot"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "screen_dim",
+     "args": {
+      "percent": {
+       "range": [
+        40,
+        90
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "torch.1",
+  "tool": "torch",
+  "turns": [
+   "Turn on the flashlight."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "torch",
+     "args": {
+      "on": true
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "torch.2",
+  "tool": "torch",
+  "turns": [
+   "lights off on the torch please"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "torch",
+     "args": {
+      "on": false
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "vibrate.1",
+  "tool": "vibrate",
+  "turns": [
+   "Buzz the phone once."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "vibrate",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "vibrate.2",
+  "tool": "vibrate",
+  "turns": [
+   "make it vibrate a bit so I can find it"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "vibrate",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "mic_mute.1",
+  "tool": "mic_mute",
+  "turns": [
+   "Mute the microphone."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "mic_mute",
+     "args": {
+      "mute": true
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "mic_mute.2",
+  "tool": "mic_mute",
+  "turns": [
+   "unmute my mic"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "mic_mute",
+     "args": {
+      "mute": false
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "media_key.1",
+  "tool": "media_key",
+  "turns": [
+   "Skip this song."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "media_key",
+     "args": {
+      "action": "next"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "media_key.2",
+  "tool": "media_key",
+  "turns": [
+   "pause the music"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "media_key",
+     "args": {
+      "action": {
+       "matches": "pause|play_pause"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "now_playing.1",
+  "tool": "now_playing",
+  "turns": [
+   "What song is this?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "now_playing",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "now_playing.2",
+  "tool": "now_playing",
+  "turns": [
+   "who sings the thing that's playing"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "now_playing",
+     "args": {}
+    }
+   ],
+   "forbid": [
+    "media_key"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "radio.1",
+  "tool": "radio",
+  "turns": [
+   "Turn off wifi."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "radio",
+     "args": {
+      "name": "wifi",
+      "state": "off"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "radio.2",
+  "tool": "radio",
+  "turns": [
+   "is bluetooth on?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "radio",
+     "args": {
+      "name": "bluetooth",
+      "state": "get"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "audio_route.1",
+  "tool": "audio_route",
+  "turns": [
+   "Play sound through the speaker."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "audio_route",
+     "args": {
+      "action": "speaker"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "audio_route.2",
+  "tool": "audio_route",
+  "turns": [
+   "which audio outputs do I have"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "audio_route",
+     "args": {
+      "action": "list"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "lock_display.1",
+  "tool": "lock_display",
+  "turns": [
+   "Show your face on the lock screen."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "lock_display",
+     "args": {
+      "action": "on"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "lock_display.2",
+  "tool": "lock_display",
+  "turns": [
+   "is the lock screen face on"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "lock_display",
+     "args": {
+      "action": "status"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "sound_level.1",
+  "tool": "sound_level",
+  "turns": [
+   "How noisy is it in here?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "sound_level",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "sound_level.2",
+  "tool": "sound_level",
+  "turns": [
+   "measure the room volume for two seconds"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "sound_level",
+     "args": {
+      "duration_ms": {
+       "range": [
+        1500,
+        2500
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "sound_watch.1",
+  "tool": "sound_watch",
+  "turns": [
+   "Listen for loud sounds like the doorbell."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "sound_watch",
+     "args": {
+      "action": "start"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "sound_watch.2",
+  "tool": "sound_watch",
+  "turns": [
+   "stop watching for noises"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "sound_watch",
+     "args": {
+      "action": "stop"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "audio_record.1",
+  "tool": "audio_record",
+  "turns": [
+   "Record ten seconds of audio."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "audio_record",
+     "args": {
+      "seconds": {
+       "range": [
+        8,
+        12
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "audio_record.2",
+  "tool": "audio_record",
+  "turns": [
+   "record me for half a minute"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "audio_record",
+     "args": {
+      "seconds": {
+       "range": [
+        25,
+        35
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "dnd.1",
+  "tool": "dnd",
+  "turns": [
+   "Turn on do not disturb, priority only."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "dnd",
+     "args": {
+      "mode": "priority"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "dnd.2",
+  "tool": "dnd",
+  "turns": [
+   "silence everything, I'm sleeping"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "dnd",
+     "args": {
+      "mode": {
+       "matches": "silence|alarms"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

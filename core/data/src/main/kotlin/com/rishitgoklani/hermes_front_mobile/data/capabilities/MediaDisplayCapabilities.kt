@@ -36,13 +36,13 @@ object MediaKeys {
 fun mediaCapabilities(context: Context): List<Capability> {
     val audio = context.getSystemService(AudioManager::class.java)
     return listOf(
-        Capability("media_key", "Control playback in whichever app is playing: play_pause, play, pause, next, previous, stop, rewind, forward.",
+        Capability("media_key", "Control playback in whichever app is playing: action play_pause, play, pause, next, previous, stop, rewind or forward. Use for \"skip this\", \"pause\". It does not search for songs.",
             """{"type":"object","properties":{"action":{"type":"string"}},"required":["action"]}""") { a ->
             val code = MediaKeys.code(a.str("action").orEmpty()) ?: return@Capability ActionResult.failed("unknown action")
             audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code)); audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
             ActionResult.completed(a.str("action").orEmpty())
         },
-        Capability("stream_volume", "Get/set volume percent for a stream: music, ring, alarm, notification, system, call. mute=true/false toggles mute.",
+        Capability("stream_volume", "Get or set the volume of one stream (ring, alarm, notification, system, call, music) as a percent, or mute=true/false it. For plain \"turn the music down\" use volume. Say what changed in a few words.",
             """{"type":"object","properties":{"stream":{"type":"string"},"level":{"type":"integer"},"mute":{"type":"boolean"}},"required":["stream"]}""") { a ->
             val s = MediaKeys.stream(a.str("stream").orEmpty()) ?: return@Capability ActionResult.failed("unknown stream")
             val max = audio.getStreamMaxVolume(s)
@@ -51,13 +51,13 @@ fun mediaCapabilities(context: Context): List<Capability> {
             val now = Percent.fromRange(audio.getStreamVolume(s), max)
             ActionResult.completed("${a.str("stream")} $now%", buildJsonObject { put("level", now); put("muted", audio.isStreamMute(s)) })
         },
-        Capability("mic_mute", "Mute or unmute the microphone (mute=true/false).", """{"type":"object","properties":{"mute":{"type":"boolean"}},"required":["mute"]}""") { a ->
+        Capability("mic_mute", "Mute or unmute the phone's microphone (mute=true|false). While muted the user cannot talk to you, so say that it is muted and how to unmute.", """{"type":"object","properties":{"mute":{"type":"boolean"}},"required":["mute"]}""") { a ->
             audio.isMicrophoneMute = a.bool("mute") ?: false; ActionResult.completed("Mic muted=${audio.isMicrophoneMute}")
         },
     )
 }
 
-fun hapticsCapability(context: Context) = Capability("vibrate", "Vibrate for duration_ms (default 200) or a pattern like [0,100,50,100].",
+fun hapticsCapability(context: Context) = Capability("vibrate", "Buzz the phone for duration_ms (default 200) or a pattern like [0,100,50,100]. Use for \"buzz me\" or \"help me find the phone\".",
     """{"type":"object","properties":{"duration_ms":{"type":"integer"},"pattern":{"type":"array","items":{"type":"integer"}}}}""") { a ->
     val vib = context.getSystemService(VibratorManager::class.java).defaultVibrator
     val pattern = (a["pattern"] as? kotlinx.serialization.json.JsonArray)?.map { (it as kotlinx.serialization.json.JsonPrimitive).content.toLong() }?.toLongArray()
@@ -65,7 +65,7 @@ fun hapticsCapability(context: Context) = Capability("vibrate", "Vibrate for dur
     ActionResult.completed("Vibrating")
 }
 
-fun alarmCapability(context: Context) = Capability("alarm_set", "Set a clock alarm at hour:minute (24h) with optional label and repeat days (1=Sun..7=Sat).",
+fun alarmCapability(context: Context) = Capability("alarm_set", "Set a clock alarm at a time of day: hour in 24h (7 pm = 19) and minute, optional label and repeat days (1=Sun..7=Sat). Use for \"wake me at 6:30\"; for \"in 20 minutes\" use timer_start, and for \"when I get home\" use reminder_when.",
     """{"type":"object","properties":{"hour":{"type":"integer"},"minute":{"type":"integer"},"label":{"type":"string"},"days":{"type":"array","items":{"type":"integer"}}},"required":["hour","minute"]}""") { a ->
     val h = a.int("hour") ?: return@Capability ActionResult.failed("hour required"); val m = a.int("minute") ?: return@Capability ActionResult.failed("minute required")
     if (h !in 0..23 || m !in 0..59) return@Capability ActionResult.failed("invalid time")
@@ -111,16 +111,16 @@ class OverlayManager(private val context: Context) {
 }
 
 fun overlayCapabilities(context: Context, overlay: OverlayManager): List<Capability> = listOf(
-    Capability("overlay_text", "Show a caption over any app (click-through). duration_ms 0 = until overlay_clear.",
+    Capability("overlay_text", "Show a caption over any app (click-through) at position top|bottom for duration_ms (0 = until overlay_clear). Pass the caption as `text`. Use for \"put the words ... on screen\".",
         """{"type":"object","properties":{"text":{"type":"string"},"duration_ms":{"type":"integer"},"position":{"type":"string","enum":["top","bottom"]}},"required":["text"]}""") { a ->
         if (!android.provider.Settings.canDrawOverlays(context)) return@Capability ActionResult.failed("Overlay permission not granted")
         overlay.showText(a.str("text").orEmpty(), a.long("duration_ms") ?: 5000, a.str("position") != "bottom"); ActionResult.completed("Shown")
     },
-    Capability("screen_dim", "Dim the screen with a dark overlay (percent 0-90; 0 removes). Optional tint hex like 'FF8800' for a warm night filter.",
+    Capability("screen_dim", "Dim the screen with a dark overlay on top of the brightness: percent 0-90 (0 removes it), optional warm tint hex like 'FF8800' for a night filter. Use when the screen is still too bright at minimum brightness or the user wants a night filter.",
         """{"type":"object","properties":{"percent":{"type":"integer"},"tint":{"type":"string"}},"required":["percent"]}""") { a ->
         if (!android.provider.Settings.canDrawOverlays(context)) return@Capability ActionResult.failed("Overlay permission not granted")
         val tint = a.str("tint")?.let { runCatching { Color.parseColor("#" + it.trimStart('#')) }.getOrNull() } ?: Color.BLACK
         overlay.dim(a.int("percent") ?: 0, tint); ActionResult.completed("Dim ${a.int("percent")}%")
     },
-    Capability("overlay_clear", "Remove all Deskbot overlays.") { overlay.clearAll(); ActionResult.completed("Cleared") },
+    Capability("overlay_clear", "Remove every Deskbot overlay (captions, highlights, drawings). Use for \"clear that\" after overlay_text, overlay_highlight or overlay_draw.") { overlay.clearAll(); ActionResult.completed("Cleared") },
 )

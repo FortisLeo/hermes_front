@@ -39,7 +39,7 @@ class FocusNotificationGuard(private val filter: FocusFilter, private val source
 }
 
 fun focusFilterCapability(filter: FocusFilter) = Capability("focus_filter",
-    "Focus notification filter: action=on (minutes 1-180, allow = app names that may still notify) | off | status. While on, notifications from other apps are dismissed.",
+    "Focus notification filter: action on (minutes 1-180, allow = apps that may still notify) | off | status. While on, other apps' notifications are dismissed. For a whole routine with Do Not Disturb use routine_template_run id=focus.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["on","off","status"]},"minutes":{"type":"integer"},"allow":{"type":"array","items":{"type":"string"}}},"required":["action"]}""") { a: JsonObject ->
     fun status(msg: String) = ActionResult.completed(msg, buildJsonObject { put("active", filter.active()); put("allow", filter.state().allow.joinToString()) })
     when (a["action"]?.jsonPrimitive?.contentOrNull) {

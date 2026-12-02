@@ -1,0 +1,536 @@
+[
+ {
+  "id": "quick_note.1",
+  "tool": "quick_note",
+  "turns": [
+   "Note that the router admin page is 192.168.0.1."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "quick_note",
+     "args": {
+      "text": {
+       "matches": "192.168.0.1"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "quick_note.2",
+  "tool": "quick_note",
+  "turns": [
+   "remember I need oat milk, tag it shopping"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "quick_note",
+     "args": {
+      "text": {
+       "matches": "oat milk"
+      },
+      "tag": {
+       "matches": "shopping"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notes_search.1",
+  "tool": "notes_search",
+  "turns": [
+   "What did I note about the router?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notes_search",
+     "args": {
+      "query": {
+       "matches": "router"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "notes_search.2",
+  "tool": "notes_search",
+  "turns": [
+   "find my notes about milk"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "notes_search",
+     "args": {
+      "query": {
+       "matches": "milk"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "file_list.1",
+  "tool": "file_list",
+  "turns": [
+   "What's in my Documents folder?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "file_list",
+     "args": {
+      "path": {
+       "matches": "documents"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "file_list.2",
+  "tool": "file_list",
+  "turns": [
+   "list the files in the Deskbot folder"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "file_list",
+     "args": {
+      "path": {
+       "matches": "deskbot"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "file_read.1",
+  "tool": "file_read",
+  "turns": [
+   "Read /sdcard/Documents/todo.txt."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "file_read",
+     "args": {
+      "path": {
+       "matches": "todo.txt"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "file_read.2",
+  "tool": "file_read",
+  "turns": [
+   "what does my notes.md say"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "file_read",
+     "args": {
+      "path": {
+       "matches": "notes.md"
+      }
+     }
+    }
+   ]
+  },
+  "fixtures": {
+   "file_search": {
+    "status": "completed",
+    "message": "/sdcard/Deskbot/notes.md"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "file_write.1",
+  "tool": "file_write",
+  "turns": [
+   "Write 'buy eggs' into /sdcard/Documents/list.txt."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "file_write",
+     "args": {
+      "path": {
+       "matches": "list.txt"
+      },
+      "content": {
+       "matches": "buy eggs"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "file_write.2",
+  "tool": "file_write",
+  "turns": [
+   "append 'call plumber' to /sdcard/Documents/list.txt"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "file_write",
+     "args": {
+      "path": {
+       "matches": "list.txt"
+      },
+      "append": true
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "file_search.1",
+  "tool": "file_search",
+  "turns": [
+   "Find my invoice PDF."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "file_search",
+     "args": {
+      "name": {
+       "matches": "invoice"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "file_search.2",
+  "tool": "file_search",
+  "turns": [
+   "where did I save that resume file"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "file_search",
+     "args": {
+      "name": {
+       "matches": "resume"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "file_move.1",
+  "tool": "file_move",
+  "turns": [
+   "Rename /sdcard/Documents/a.txt to /sdcard/Documents/b.txt."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "file_move",
+     "args": {
+      "from": {
+       "matches": "a.txt"
+      },
+      "to": {
+       "matches": "b.txt"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "file_move.2",
+  "tool": "file_move",
+  "turns": [
+   "move the invoice into my Documents folder"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "file_move",
+     "args": {
+      "to": {
+       "matches": "documents"
+      }
+     }
+    }
+   ]
+  },
+  "fixtures": {
+   "file_search": {
+    "status": "completed",
+    "message": "/sdcard/Download/invoice.pdf"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "file_hash.1",
+  "tool": "file_hash",
+  "turns": [
+   "Give me the sha256 of /sdcard/Download/app.apk."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "file_hash",
+     "args": {
+      "path": {
+       "matches": "app.apk"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "file_hash.2",
+  "tool": "file_hash",
+  "turns": [
+   "checksum the download file with md5"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "file_hash",
+     "args": {
+      "algo": "md5"
+     }
+    }
+   ]
+  },
+  "fixtures": {
+   "file_search": {
+    "status": "completed",
+    "message": "/sdcard/Download/a.zip"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "archive_zip.1",
+  "tool": "archive_zip",
+  "turns": [
+   "Zip /sdcard/Documents/project into /sdcard/Documents/project.zip."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "archive_zip",
+     "args": {
+      "source": {
+       "matches": "project"
+      },
+      "dest": {
+       "matches": "project"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "archive_zip.2",
+  "tool": "archive_zip",
+  "turns": [
+   "compress my photos folder into photos.zip"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "archive_zip",
+     "args": {
+      "dest": {
+       "matches": "photos"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "download_file.1",
+  "tool": "download_file",
+  "turns": [
+   "Download https://example.com/a.zip into /sdcard/Download/a.zip."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "download_file",
+     "args": {
+      "url": {
+       "matches": "example.com/a.zip"
+      },
+      "dest": {
+       "matches": "a.zip"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "download_file.2",
+  "tool": "download_file",
+  "turns": [
+   "save this file https://example.com/guide.pdf to my downloads"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "download_file",
+     "args": {
+      "url": {
+       "matches": "guide.pdf"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "serve_folder.1",
+  "tool": "serve_folder",
+  "turns": [
+   "Share my Documents folder over wifi."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "serve_folder",
+     "args": {
+      "action": "start"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "serve_folder.2",
+  "tool": "serve_folder",
+  "turns": [
+   "stop sharing the folder"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "serve_folder",
+     "args": {
+      "action": "stop"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

@@ -28,7 +28,7 @@ private fun JsonObject.flag(k: String) = this[k]?.jsonPrimitive?.contentOrNull.e
 
 /** #43 OCR of text in the screen or a camera frame. Works where the accessibility tree is empty (games, images, video frames). */
 fun ocrCapability(frames: VisionFrames, reader: ImageTextReader) = Capability(
-    "ocr", "Read the text in the current screen (default) or a camera frame (source=camera, facing=front|back) with on-device OCR. Returns data.text and line boxes.",
+    "ocr", "Read the text on the current screen (default) or from a camera frame (source=camera, facing=front|back) with on-device OCR; returns data.text. Use for \"read my screen\" or \"what does this sign say\". For a general look at something use look.",
     """{"type":"object","properties":{$SOURCE_PROPS}}""",
 ) { a ->
     when (val f = frames.grab(a, defaultSource = "screen")) {
@@ -46,7 +46,7 @@ fun ocrCapability(frames: VisionFrames, reader: ImageTextReader) = Capability(
 
 /** #47 Table on screen or in front of the camera to CSV. For charts it returns the axis/label text; add include_image=true to look at the chart itself. */
 fun tableToCsvCapability(frames: VisionFrames, reader: ImageTextReader, encode: (ByteArray) -> String) = Capability(
-    "table_to_csv", "Read a table on the screen (default) or camera and return it as CSV in data.csv (rows and columns rebuilt from text positions). For charts, data.text holds labels/axis values; set include_image=true to also get the picture in data.image_base64 to describe it.",
+    "table_to_csv", "Read a table or chart on the screen (default) or camera and return CSV in data.csv (data.text has chart labels). Use for \"turn this table into a spreadsheet\".",
     """{"type":"object","properties":{$SOURCE_PROPS,"include_image":{"type":"boolean"}}}""",
 ) { a ->
     when (val f = frames.grab(a, defaultSource = "screen")) {
@@ -65,7 +65,7 @@ fun tableToCsvCapability(frames: VisionFrames, reader: ImageTextReader, encode: 
 
 /** #114 QR / barcodes. Retries a few frames (people are slow to hold a code still) before giving up. */
 fun scanCodeCapability(frames: VisionFrames, scanner: CodeScanner, retryDelayMs: Long = 400) = Capability(
-    "scan_code", "Scan QR codes and barcodes from the camera (default, facing=front|back) or the screen. Tries up to attempts (default 3, max 6) frames. Returns data.codes [{format,text,kind}].",
+    "scan_code", "Scan QR codes and barcodes from the camera (facing=front|back) or the screen (source=screen); tries `attempts` frames (default 3). Returns data.codes [{format,text,kind}]. Say what the code contains, not the format.",
     """{"type":"object","properties":{$SOURCE_PROPS,"attempts":{"type":"integer"}}}""",
 ) { a ->
     val attempts = (a.int("attempts") ?: 3).coerceIn(1, 6)
@@ -88,7 +88,7 @@ fun scanCodeCapability(frames: VisionFrames, scanner: CodeScanner, retryDelayMs:
 
 /** #114 Document scanner: high-resolution frame, OCR text, and the image saved to the scans folder. */
 fun scanDocumentCapability(frames: VisionFrames, reader: ImageTextReader, sink: FrameSink, clock: () -> Long = System::currentTimeMillis) = Capability(
-    "scan_document", "Scan a document: capture a high-resolution frame from the camera (default front; use facing=back for a page on the desk) or screen, OCR it, save the JPEG. Returns data.text and data.path.",
+    "scan_document", "Scan a document: capture a high-resolution frame from the camera (facing=back for a page on the desk) or the screen, OCR it and save the JPEG; returns data.text and data.path.",
     """{"type":"object","properties":{$SOURCE_PROPS}}""",
 ) { a ->
     when (val f = frames.grab(a, defaultSource = "camera")) {
@@ -104,7 +104,7 @@ fun scanDocumentCapability(frames: VisionFrames, reader: ImageTextReader, sink: 
 
 /** #115 Count things: detected objects grouped by label, plus whole-frame labels (plants, devices, furniture). */
 fun countObjectsCapability(frames: VisionFrames, recognizer: ObjectRecognizer) = Capability(
-    "count_objects", "Recognise and count objects in a camera frame (default front, facing=back for the desk) or the screen. Optional label filters the count. Returns data.total, data.counts, data.labels.",
+    "count_objects", "Recognise and count objects in a camera frame (facing=back for the desk) or the screen; optional label filters the count. Returns data.total and data.counts. Say the count in words.",
     """{"type":"object","properties":{$SOURCE_PROPS,"label":{"type":"string"}}}""",
 ) { a ->
     when (val f = frames.grab(a, defaultSource = "camera")) {

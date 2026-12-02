@@ -54,7 +54,7 @@ class DrawOverlay(private val context: Context) {
 }
 
 fun drawOverlayCapability(context: Context, overlay: DrawOverlay) = Capability(
-    "overlay_draw", "Draw annotations over any app for duration_ms (default 5000, max 30000): shapes = [{type: circle|rect|line|arrow|text, x, y, r|w,h|x2,y2|text, color #RRGGBB}].",
+    "overlay_draw", "Draw annotations over any app for duration_ms (default 5000, max 30000): shapes=[{type circle|rect|line|arrow|text, x, y, r|w,h|x2,y2|text, color #RRGGBB}] as JSON. Use to circle or underline things on screen.",
     """{"type":"object","properties":{"shapes":{"type":"array","items":{"type":"object"}},"duration_ms":{"type":"integer"}},"required":["shapes"]}""",
 ) { a ->
     if (!Settings.canDrawOverlays(context)) return@Capability ActionResult.failed("Overlay permission not granted")

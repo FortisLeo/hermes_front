@@ -19,7 +19,7 @@ import kotlinx.serialization.json.put
 
 /** Is someone in front of the camera? Counts faces only; never identifies anyone and never stores the frame. */
 fun presenceCapability(camera: CameraPort, counter: FaceCounter, locator: FaceLocator? = null, onGaze: (Float, Float) -> Unit = { _, _ -> }) = Capability(
-    "presence_check", "Check whether a person is in front of the camera (default front; facing=back for the rear camera). Face count only, no identity, frame discarded.",
+    "presence_check", "Check whether a person is in front of the camera (facing=front|back): face count only, no identity, the frame is discarded. Use for \"is anyone there\". To see what something is, use look.",
     """{"type":"object","properties":{"facing":{"type":"string","enum":["front","back"],"description":"Default front"}}}""",
 ) { a ->
     val jpeg = camera.capture(a.facingArg(), 80_000)
@@ -30,7 +30,7 @@ fun presenceCapability(camera: CameraPort, counter: FaceCounter, locator: FaceLo
 
 /** Kill switch from the Hermes side: status and trigger only. Reset is deliberately local-only. */
 fun killSwitchCapability(kill: KillSwitch) = Capability(
-    "kill_switch", "Emergency stop status or trigger (action=status|trigger). Only the user can reset it, on the phone.",
+    "kill_switch", "Emergency stop: action status | trigger. Triggering halts voice and refuses every phone action until the user resets it on the phone, so only trigger when asked, and ask the user first once to make sure.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["status","trigger"]}},"required":["action"]}""",
 ) { a ->
     when (a["action"]?.jsonPrimitive?.contentOrNull) {
@@ -44,7 +44,7 @@ data class SelfCheck(val name: String, val run: suspend () -> String?)  // null 
 
 /** Post-update health check (#404): runs every check with a timeout and reports pass/fail per check. */
 fun selfTestCapability(checks: List<SelfCheck>, timeoutMs: Long = 8000) = Capability(
-    "self_test", "Run the app self-test: bridge, speech, accessibility, notification access, camera, Hermes link. Returns pass/fail per check.",
+    "self_test", "Run the app's self-test: bridge, speech, accessibility, notification access, camera, Hermes link. Say which checks failed in plain words, or that all passed.",
 ) {
     val results = checks.map { c ->
         val failure: String? = try { withTimeout(timeoutMs) { c.run() } }

@@ -68,7 +68,7 @@ class ContextReminderEngine(private val book: ContextReminderBook, private val p
 }
 
 fun contextReminderCapability(book: ContextReminderBook) = Capability("reminder_when",
-    "Reminders that wait for a condition and nag until done: action=add (text, when=place|charger, place name for when=place, nag_every_min default 10) | list | done (id or text) | remove (id). Timed reminders use Hermes cron instead.",
+    "Reminders that wait for a place or the charger and nag until done: action=add (text, when=place with place name, or when=charger, nag_every_min default 10) | list | done | remove. For \"remind me in 20 minutes\" use timer_start, and for a clock time use alarm_set.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["add","list","done","remove"]},"text":{"type":"string"},"when":{"type":"string","enum":["place","charger"]},"place":{"type":"string"},"nag_every_min":{"type":"integer"},"id":{"type":"string"}},"required":["action"]}""") { a: JsonObject ->
     fun s(k: String) = a[k]?.jsonPrimitive?.contentOrNull
     when (s("action")) {

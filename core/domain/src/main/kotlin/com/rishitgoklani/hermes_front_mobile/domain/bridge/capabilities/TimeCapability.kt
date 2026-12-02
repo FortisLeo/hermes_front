@@ -20,7 +20,7 @@ object LocalTime {
 }
 
 /** Gives Hermes the phone's local date, time, zone and part of day. [now] is injectable for tests. */
-fun timeNowCapability(now: () -> ZonedDateTime = { ZonedDateTime.now() }) = Capability("time_now", "The phone's current local date, time, weekday, time zone and part of day. Use for anything relative to now (reminders, 'tonight', schedules).") {
+fun timeNowCapability(now: () -> ZonedDateTime = { ZonedDateTime.now() }) = Capability("time_now", "The phone's current local date, time, weekday, time zone and part of day. Call it for any question about now, today, tonight or how long until something; never guess the date or time. Say it the way a person would (\"a quarter to seven\").") {
     val t = now()
     ActionResult.completed(LocalTime.describe(t), buildJsonObject {
         put("iso", t.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)); put("date", t.toLocalDate().toString()); put("time", t.format(DateTimeFormatter.ofPattern("HH:mm:ss")))

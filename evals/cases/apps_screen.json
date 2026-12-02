@@ -1,0 +1,1155 @@
+[
+ {
+  "id": "app_open.1",
+  "tool": "app_open",
+  "turns": [
+   "Open Spotify."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "app_open",
+     "args": {
+      "name": {
+       "matches": "spotify"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "app_open.2",
+  "tool": "app_open",
+  "turns": [
+   "launch the camera app"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "app_open",
+     "args": {
+      "name": {
+       "matches": "camera"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "app_list.1",
+  "tool": "app_list",
+  "turns": [
+   "What apps do I have?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "app_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "app_list.2",
+  "tool": "app_list",
+  "turns": [
+   "is WhatsApp installed"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "app_list",
+     "args": {
+      "query": {
+       "matches": "whatsapp"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "app_info.1",
+  "tool": "app_info",
+  "turns": [
+   "Tell me about the Chrome app."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "app_info",
+     "args": {
+      "package": {
+       "matches": "chrome"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "app_info.2",
+  "tool": "app_info",
+  "turns": [
+   "what version of Spotify do I have"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "app_info",
+     "args": {
+      "package": {
+       "matches": "spotify"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "package_info.1",
+  "tool": "package_info",
+  "turns": [
+   "Is Telegram installed and enabled?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "package_info",
+     "args": {
+      "package": {
+       "matches": "telegram"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "package_info.2",
+  "tool": "package_info",
+  "turns": [
+   "what permissions does the maps package have"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "package_info",
+     "args": {
+      "package": {
+       "matches": "maps"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "app_usage.1",
+  "tool": "app_usage",
+  "turns": [
+   "How much screen time did I have today?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "app_usage",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "app_usage.2",
+  "tool": "app_usage",
+  "turns": [
+   "which app do I waste the most time on"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "app_usage",
+     "args": {
+      "hours": {
+       "range": [
+        12,
+        48
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_tree.1",
+  "tool": "ui_tree",
+  "turns": [
+   "What's on my screen right now?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_tree",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_tree.2",
+  "tool": "ui_tree",
+  "turns": [
+   "read me what buttons are visible"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_tree",
+     "args": {}
+    }
+   ],
+   "forbid": [
+    "screenshot"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_click.1",
+  "tool": "ui_click",
+  "turns": [
+   "Tap the Images tab."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_click",
+     "args": {
+      "text": {
+       "matches": "images"
+      }
+     }
+    }
+   ]
+  },
+  "fixtures": {
+   "ui_tree": {
+    "status": "completed",
+    "message": "[Images] @640,900 click"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_click.2",
+  "tool": "ui_click",
+  "turns": [
+   "press the search button"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_click",
+     "args": {
+      "text": {
+       "matches": "search"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_type.1",
+  "tool": "ui_type",
+  "turns": [
+   "Type hello world into the box."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_type",
+     "args": {
+      "text": {
+       "matches": "hello world"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_type.2",
+  "tool": "ui_type",
+  "turns": [
+   "write 'running late' in the message field"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_type",
+     "args": {
+      "text": {
+       "matches": "running late"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_swipe.1",
+  "tool": "ui_swipe",
+  "turns": [
+   "Scroll down."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_swipe",
+     "args": {
+      "direction": {
+       "matches": "up|down"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_swipe.2",
+  "tool": "ui_swipe",
+  "turns": [
+   "swipe left"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_swipe",
+     "args": {
+      "direction": "left"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_pinch.1",
+  "tool": "ui_pinch",
+  "turns": [
+   "Zoom in on the screen."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_pinch",
+     "args": {
+      "scale": {
+       "range": [
+        1.1,
+        5
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_pinch.2",
+  "tool": "ui_pinch",
+  "turns": [
+   "zoom out a bit"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_pinch",
+     "args": {
+      "scale": {
+       "range": [
+        0.1,
+        0.95
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_drag.1",
+  "tool": "ui_drag",
+  "turns": [
+   "Drag the item at 200,400 to 200,900."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_drag",
+     "args": {
+      "x1": 200,
+      "y1": 400,
+      "x2": 200,
+      "y2": 900
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_drag.2",
+  "tool": "ui_drag",
+  "turns": [
+   "long press and drag from 100,500 to 500,500"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_drag",
+     "args": {
+      "x1": 100,
+      "x2": 500
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_global.1",
+  "tool": "ui_global",
+  "turns": [
+   "Go home."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_global",
+     "args": {
+      "action": "home"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_global.2",
+  "tool": "ui_global",
+  "turns": [
+   "go back"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_global",
+     "args": {
+      "action": "back"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_wait_for.1",
+  "tool": "ui_wait_for",
+  "turns": [
+   "Wait until the word Done shows on the screen."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_wait_for",
+     "args": {
+      "text": {
+       "matches": "done"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "ui_wait_for.2",
+  "tool": "ui_wait_for",
+  "turns": [
+   "tell me when the loading text disappears"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "ui_wait_for",
+     "args": {
+      "text": {
+       "matches": "loading"
+      },
+      "gone": true
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "screen_state.1",
+  "tool": "screen_state",
+  "turns": [
+   "Which app am I in right now?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "screen_state",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "screen_state.2",
+  "tool": "screen_state",
+  "turns": [
+   "is the keyboard open"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "screen_state",
+     "args": {}
+    }
+   ],
+   "forbid": [
+    "screenshot"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "screenshot.1",
+  "tool": "screenshot",
+  "turns": [
+   "Take a screenshot."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "screenshot",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "screenshot.2",
+  "tool": "screenshot",
+  "turns": [
+   "grab what's on the display as a picture"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "screenshot",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "overlay_text.1",
+  "tool": "overlay_text",
+  "turns": [
+   "Show the words Break time at the top of the screen for five seconds."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "overlay_text",
+     "args": {
+      "text": {
+       "matches": "break time"
+      },
+      "position": "top"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "overlay_text.2",
+  "tool": "overlay_text",
+  "turns": [
+   "put a caption saying Hello on screen"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "overlay_text",
+     "args": {
+      "text": {
+       "matches": "hello"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "overlay_clear.1",
+  "tool": "overlay_clear",
+  "turns": [
+   "Clear the overlays."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "overlay_clear",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "overlay_clear.2",
+  "tool": "overlay_clear",
+  "turns": [
+   "get rid of that caption on my screen"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "overlay_clear",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "overlay_highlight.1",
+  "tool": "overlay_highlight",
+  "turns": [
+   "Highlight the Settings button for me."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "overlay_highlight",
+     "args": {
+      "text": {
+       "matches": "settings"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "overlay_highlight.2",
+  "tool": "overlay_highlight",
+  "turns": [
+   "circle the search box so I can find it"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "overlay_highlight",
+     "args": {
+      "text": {
+       "matches": "search"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "overlay_draw.1",
+  "tool": "overlay_draw",
+  "turns": [
+   "Draw a red circle at 500,800."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "overlay_draw",
+     "args": {
+      "shapes": {
+       "matches": "circle"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "overlay_draw.2",
+  "tool": "overlay_draw",
+  "turns": [
+   "draw an arrow on screen from 100,100 to 400,400"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "overlay_draw",
+     "args": {
+      "shapes": {
+       "matches": "arrow"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "pip_face.1",
+  "tool": "pip_face",
+  "turns": [
+   "Shrink your face into a floating window."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "pip_face",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "pip_face.2",
+  "tool": "pip_face",
+  "turns": [
+   "put your face in picture in picture so I can use other apps"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "pip_face",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "face_bubble.1",
+  "tool": "face_bubble",
+  "turns": [
+   "Turn on the floating face bubble."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "face_bubble",
+     "args": {
+      "action": "on"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "face_bubble.2",
+  "tool": "face_bubble",
+  "turns": [
+   "remove the floating bubble"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "face_bubble",
+     "args": {
+      "action": "off"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "clipboard_get.1",
+  "tool": "clipboard_get",
+  "turns": [
+   "What's on my clipboard?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "clipboard_get",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "clipboard_get.2",
+  "tool": "clipboard_get",
+  "turns": [
+   "read what I just copied"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "clipboard_get",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "clipboard_set.1",
+  "tool": "clipboard_set",
+  "turns": [
+   "Copy 'meet at 5' to the clipboard."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "clipboard_set",
+     "args": {
+      "text": {
+       "matches": "meet at 5"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "clipboard_set.2",
+  "tool": "clipboard_set",
+  "turns": [
+   "put my wifi password hunter2 on the clipboard"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "clipboard_set",
+     "args": {
+      "text": {
+       "matches": "hunter2"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "clipboard_clear.1",
+  "tool": "clipboard_clear",
+  "turns": [
+   "Clear the clipboard."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "clipboard_clear",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "clipboard_clear.2",
+  "tool": "clipboard_clear",
+  "turns": [
+   "wipe what I copied"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "clipboard_clear",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "intent_start.1",
+  "tool": "intent_start",
+  "turns": [
+   "Open the Wi-Fi settings page."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "intent_start",
+     "args": {
+      "action": {
+       "matches": "settings|wifi"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "intent_start.2",
+  "tool": "intent_start",
+  "turns": [
+   "navigate to the nearest petrol pump in maps"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "intent_start",
+     "args": {
+      "action": {
+       "matches": "view"
+      },
+      "uri": {
+       "matches": "geo|maps|petrol"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "media_search.1",
+  "tool": "media_search",
+  "turns": [
+   "Find my videos from the last week."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "media_search",
+     "args": {
+      "kind": "video",
+      "since_days": {
+       "range": [
+        6,
+        8
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "media_search.2",
+  "tool": "media_search",
+  "turns": [
+   "do I have any photos with 'beach' in the name"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "media_search",
+     "args": {
+      "kind": "image",
+      "query": {
+       "matches": "beach"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]

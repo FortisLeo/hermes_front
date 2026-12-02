@@ -33,7 +33,7 @@ object IntentRules {
 }
 
 fun intentCapability(context: Context) = Capability("intent_start",
-    "Start any Android intent: action (android.intent.action.VIEW/SEND/SENDTO/DIAL, android.settings.*, …), uri, mime type, package, extras {key:string}. Covers deep links, share to a named app, mailto drafts, navigation, settings pages.",
+    "Start any Android intent: action (android.intent.action.VIEW/SEND/SENDTO/DIAL, android.settings.*), uri, mime type, package, extras {key:string}. Covers deep links, maps navigation, mailto drafts, share to an app, settings pages. Never dial or send for the user without asking first; prefer app_open for plain launches.",
     """{"type":"object","properties":{"action":{"type":"string"},"uri":{"type":"string"},"type":{"type":"string"},"package":{"type":"string"},"extras":{"type":"object"}},"required":["action"]}""") { a ->
     val action = a.str("action").orEmpty(); if (!IntentRules.actionAllowed(action)) return@Capability ActionResult(ActionResult.DENIED, "action not allowed")
     IntentRules.uriProblem(a.str("uri"))?.let { return@Capability ActionResult(ActionResult.DENIED, it) }
@@ -47,7 +47,7 @@ fun intentCapability(context: Context) = Capability("intent_start",
 }
 
 fun mediaSearchCapability(context: Context) = Capability("media_search",
-    "Search photos/videos/audio on the phone by name text and/or age: kind=image|video|audio, query (file name contains), since_days. Returns path, size, date.",
+    "Find photos, videos or audio on the phone: kind=image|video|audio, query (name contains), since_days; returns path, size, date. Use for \"find my videos from last week\".",
     """{"type":"object","properties":{"kind":{"type":"string","enum":["image","video","audio"]},"query":{"type":"string"},"since_days":{"type":"integer"},"limit":{"type":"integer"}}}""") { a ->
     val uri = when (a.str("kind") ?: "image") { "video" -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI; "audio" -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI; else -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI }
     val sel = mutableListOf<String>(); val args = mutableListOf<String>()
@@ -64,7 +64,7 @@ fun mediaSearchCapability(context: Context) = Capability("media_search",
 
 @SuppressLint("MissingPermission")
 fun audioRecordCapability(context: Context, scope: CoroutineScope) = Capability("audio_record",
-    "Record microphone audio to an .m4a in Recordings for seconds (1-600, default 10); returns the file path. Blocks until finished.",
+    "Record the microphone to an .m4a for `seconds` (1-600, default 10); it blocks until finished and returns the file path. Tell the user you are recording before you call it, and say where the file is when done.",
     """{"type":"object","properties":{"seconds":{"type":"integer"},"name":{"type":"string"}}}""") { a ->
     val secs = (a.int("seconds") ?: 10).coerceIn(1, 600)
     val dir = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC), "DeskbotRecordings").also { it.mkdirs() }
@@ -77,7 +77,7 @@ fun audioRecordCapability(context: Context, scope: CoroutineScope) = Capability(
 }
 
 fun audioRouteCapability(context: Context) = Capability("audio_route",
-    "List or choose the audio output: action=list|speaker|bluetooth|wired|default. (Android 12+ communication device routing.)",
+    "List or choose the audio output: action=list|speaker|bluetooth|wired|default. Use when the user wants sound through the speaker or a headset.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["list","speaker","bluetooth","wired","default"]}},"required":["action"]}""") { a ->
     val am = context.getSystemService(AudioManager::class.java); val devs = am.availableCommunicationDevices
     fun name(d: AudioDeviceInfo) = when (d.type) { AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"; AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER -> "bluetooth"; AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET -> "wired"; AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "earpiece"; else -> "type${d.type}" }
@@ -101,7 +101,7 @@ class SensorLogger(private val context: Context, private val scope: CoroutineSco
 }
 
 fun sensorLogCapability(logger: SensorLogger, dir: File) = Capability("sensor_log",
-    "Log a sensor to CSV every period_s seconds: action=start sensor=light|accelerometer|… period_s=… | stop | status. File: sensor_<name>.csv in the Deskbot folder.",
+    "Log a sensor to CSV every period_s seconds: action start (sensor, period_s) | stop | status. The file is sensor_<name>.csv in the Deskbot folder. Say where the file is.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["start","stop","status"]},"sensor":{"type":"string"},"period_s":{"type":"integer"}},"required":["action"]}""") { a ->
     when (a.str("action")) {
         "start" -> { val s = a.str("sensor") ?: return@Capability ActionResult.failed("sensor required"); if (SensorNames.typeOf(s) == null) return@Capability ActionResult.failed("unknown sensor"); val f = File(dir, "sensor_${s.replace(' ', '_')}.csv"); logger.start(s, (a.int("period_s") ?: 30).coerceIn(2, 3600), f); ActionResult.completed("Logging $s to ${f.path}", buildJsonObject { put("path", f.path) }) }

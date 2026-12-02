@@ -16,7 +16,7 @@ private fun JsonObject.s(k: String) = this[k]?.jsonPrimitive?.contentOrNull
 
 /** [onShown] brings the app to the front / switches to the screens tab. [speaker] speaks the optional spoken line (voice first). */
 fun a2uiCapabilities(store: A2uiStore, speaker: SpeechSynthesizer, onShown: (Surface) -> Unit): List<Capability> = listOf(
-    Capability("ui_show", "Show an interactive native screen. Give `screen` (component tree, see generative-ui skill) or `template` (${A2uiTemplates.names.joinToString()}) with `data`. surface=desk|overlay|full. Always include `speak`. Components: ${A2uiCatalog.components.keys.joinToString()}.",
+    Capability("ui_show", "Show an interactive native card: give `screen` (a component tree, see the generative-ui skill) or `template` (${A2uiTemplates.names.joinToString()}) with `data`; surface desk|overlay|full. Always include `speak`. Use only when something is easier to see than to hear. Components: ${A2uiCatalog.components.keys.joinToString()}.",
         """{"type":"object","properties":{"surface":{"type":"string","enum":["desk","overlay","full"]},"screen":{"type":"object"},"template":{"type":"string"},"data":{"type":"object"},"speak":{"type":"string"},"ttl_s":{"type":"integer","description":"auto-hide after N seconds (default 90, 0 = never)"},"keep":{"type":"boolean","description":"keep showing after a button action (default false: hides)"}}}""") { a ->
         val surface = when (a.s("surface")?.lowercase()) { null, "desk" -> Surface.Desk; "overlay" -> Surface.Overlay; "full" -> Surface.Full; else -> return@Capability ActionResult.failed("surface must be desk, overlay or full") }
         val root: JsonObject = (a["screen"] as? JsonObject)
@@ -28,7 +28,7 @@ fun a2uiCapabilities(store: A2uiStore, speaker: SpeechSynthesizer, onShown: (Sur
         store.show(surface, root, a.s("speak").orEmpty(), ttl, a["keep"]?.jsonPrimitive?.contentOrNull == "true"); a.s("speak")?.takeIf { it.isNotBlank() }?.let { speaker.enqueue(it) }
         onShown(surface); ActionResult.completed("Showing on ${surface.name.lowercase()}")
     },
-    Capability("ui_clear", "Remove the screen from a surface (or all when surface is omitted).", """{"type":"object","properties":{"surface":{"type":"string"}}}""") { a ->
+    Capability("ui_clear", "Remove the card from a surface (or all of them when surface is omitted). Use for \"hide that\".", """{"type":"object","properties":{"surface":{"type":"string"}}}""") { a ->
         val s = a.s("surface")?.let { n -> Surface.entries.firstOrNull { it.name.equals(n, true) } }; store.clear(s); ActionResult.completed("Cleared")
     },
 )

@@ -23,13 +23,13 @@ private fun read(context: Context, table: String, key: String): String? = when (
 }
 
 fun settingsCapabilities(context: Context): List<Capability> = listOf(
-    Capability("settings_get", "Read a system/global/secure setting by key.",
+    Capability("settings_get", "Read one setting: table system|global|secure and key. Use to answer \"is X on\" before changing it.",
         """{"type":"object","properties":{"table":{"type":"string","enum":["system","global","secure"]},"key":{"type":"string"}},"required":["table","key"]}""") { a ->
         val t = a.str("table").orEmpty(); val k = a.str("key").orEmpty()
         if (t !in SettingsGuard.tables) return@Capability ActionResult.failed("table must be system, global or secure")
         ActionResult.completed(read(context, t, k) ?: "null", buildJsonObject { put("value", read(context, t, k)) })
     },
-    Capability("settings_put", "Write a setting and read it back to verify. Some provisioning keys are refused.",
+    Capability("settings_put", "Write a setting (table, key, value) and read it back. It changes how the phone behaves: read the current value first, tell the user what will change, and ask the user first.",
         """{"type":"object","properties":{"table":{"type":"string","enum":["system","global","secure"]},"key":{"type":"string"},"value":{"type":"string"}},"required":["table","key","value"]}""") { a ->
         val t = a.str("table").orEmpty(); val k = a.str("key").orEmpty(); val v = a.str("value").orEmpty()
         if (t !in SettingsGuard.tables) return@Capability ActionResult.failed("table must be system, global or secure")
@@ -47,7 +47,7 @@ fun settingsCapabilities(context: Context): List<Capability> = listOf(
 )
 
 fun appCapabilities(context: Context): List<Capability> = listOf(
-    Capability("app_list", "List installed apps: label, package, version; filter by text; user_only (default true) hides system apps.",
+    Capability("app_list", "List installed apps (label, package, version); filter with query, user_only (default true) hides system apps. Use for \"is X installed\" or to find a package. Say app names, never package names.",
         """{"type":"object","properties":{"query":{"type":"string"},"user_only":{"type":"boolean"},"limit":{"type":"integer"}}}""") { a ->
         val pm = context.packageManager
         val userOnly = a.bool("user_only") ?: true
@@ -57,7 +57,7 @@ fun appCapabilities(context: Context): List<Capability> = listOf(
             .filter { q == null || it.first.contains(q, true) || it.second.contains(q, true) }.sortedBy { it.first.lowercase() }.take(a.int("limit") ?: 80)
         ActionResult.completed(apps.joinToString("\n") { "${it.first} (${it.second}) ${it.third}" }, buildJsonObject { put("count", apps.size) })
     },
-    Capability("app_info", "Details for one package: version, install/update time, size of code, enabled state, permissions granted.",
+    Capability("app_info", "Details for one package: version, install/update time, code size, enabled state, granted permissions. Use for \"what version of X\". Find the package with app_list first if unsure.",
         """{"type":"object","properties":{"package":{"type":"string"}},"required":["package"]}""") { a ->
         val pm = context.packageManager; val pkg = a.str("package").orEmpty()
         val info = runCatching { pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS) }.getOrNull() ?: return@Capability ActionResult.failed("Not installed")
@@ -69,7 +69,7 @@ fun appCapabilities(context: Context): List<Capability> = listOf(
             put("granted", buildJsonArray { granted.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } })
         })
     },
-    Capability("app_stop", "Kill an app's background processes (soft stop). Use shell `am force-stop` for a hard stop.",
+    Capability("app_stop", "Kill an app's background processes (a soft stop; for a hard stop use shell `am force-stop`). Pass `package` (find it with app_list). Ask the user first, because unsaved work in that app can be lost.",
         """{"type":"object","properties":{"package":{"type":"string"}},"required":["package"]}""") { a ->
         context.getSystemService(ActivityManager::class.java).killBackgroundProcesses(a.str("package").orEmpty()); ActionResult.completed("Requested stop")
     },
@@ -78,13 +78,13 @@ fun appCapabilities(context: Context): List<Capability> = listOf(
 fun clipboardCapabilities(context: Context): List<Capability> {
     val cm = context.getSystemService(ClipboardManager::class.java)
     return listOf(
-        Capability("clipboard_get", "Read the clipboard text (Android may block background reads; works while the app/accessibility is active).") {
+        Capability("clipboard_get", "Read the clipboard text (Android may block background reads; it works while the app is active). Use for \"what did I copy\". Never read a copied password aloud.") {
             val t = withContext(Dispatchers.Main) { cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString() }
             if (t == null) ActionResult.failed("Clipboard empty or not readable") else ActionResult.completed(t, buildJsonObject { put("text", t) })
         },
-        Capability("clipboard_set", "Put text on the clipboard.", """{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}""") { a ->
+        Capability("clipboard_set", "Put text on the clipboard for the user to paste. Use for \"copy this\".", """{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}""") { a ->
             withContext(Dispatchers.Main) { cm.setPrimaryClip(ClipData.newPlainText("deskbot", a.str("text").orEmpty())) }; ActionResult.completed("Copied")
         },
-        Capability("clipboard_clear", "Clear the clipboard (hygiene).") { withContext(Dispatchers.Main) { cm.clearPrimaryClip() }; ActionResult.completed("Cleared") },
+        Capability("clipboard_clear", "Clear the clipboard. Use after the user copied something sensitive or says \"wipe the clipboard\".") { withContext(Dispatchers.Main) { cm.clearPrimaryClip() }; ActionResult.completed("Cleared") },
     )
 }

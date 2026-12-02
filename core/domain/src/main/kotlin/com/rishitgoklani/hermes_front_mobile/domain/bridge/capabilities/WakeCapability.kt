@@ -10,7 +10,7 @@ import kotlinx.serialization.json.put
 
 /** Turn the always-listening wake-word loop on/off or read its state. [modelReady] reports whether the speech model is installed. */
 fun wakeCapability(controller: WakeController, modelReady: () -> Boolean) = Capability(
-    "wake_control", "Always-listening wake word ('hey Lucy' or 'hey bot'): action=on|off|status.",
+    "wake_control", "The always-listening wake word ('hey Lucy' or 'hey bot'): action on|off|status. Turning it off means you only hear the user when they tap; say so.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["on","off","status"]}},"required":["action"]}""",
 ) { a ->
     when (a["action"]?.jsonPrimitive?.contentOrNull) {

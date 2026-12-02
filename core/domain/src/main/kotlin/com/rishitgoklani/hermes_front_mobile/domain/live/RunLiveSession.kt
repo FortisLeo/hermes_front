@@ -155,11 +155,7 @@ class RunLiveSession(
 
     private fun stateNote(section: String, text: String) = "[app state: $section] $text"
 
-    private fun extraDecls(): List<LiveToolDecl> = buildList {
-        add(LiveToolDecl(END_TOOL, "Call when the user says goodbye or the conversation is clearly over. Say a short goodbye first."))
-        if (frame != null) add(LiveToolDecl(LOOK_TOOL, "Look through the phone camera so you can see what the user shows you. Call it before answering questions about what is in front of you.",
-            """{"type":"object","properties":{"facing":{"type":"string","enum":["front","back"],"description":"front faces the user, back faces the room"}}}"""))
-    }
+    private fun extraDecls(): List<LiveToolDecl> = localDecls(hasCamera = frame != null)
 
     /** Mutable per-conversation bookkeeping, touched only from the event pump and the calls it launches. */
     private class Turn {
@@ -269,6 +265,12 @@ class RunLiveSession(
     private fun fail(call: LiveCall, message: String) = LiveResult(call.id, call.name, buildJsonObject { put("status", "failed"); put("message", message) })
 
     companion object {
+        /** The tools that exist only inside the live session (ending it, looking through the camera); also exported for the evals. */
+        fun localDecls(hasCamera: Boolean): List<LiveToolDecl> = buildList {
+            add(LiveToolDecl(END_TOOL, "Call when the user says goodbye or the conversation is clearly over. Say a short goodbye first."))
+            if (hasCamera) add(LiveToolDecl(LOOK_TOOL, "Look through the phone camera so you can see what the user shows you. Call it before answering questions about what is in front of you.",
+                """{"type":"object","properties":{"facing":{"type":"string","enum":["front","back"],"description":"front faces the user, back faces the room"}}}"""))
+        }
         const val END_TOOL = "end_conversation"
         const val LOOK_TOOL = "look"
         /** Speech through the phone mic is quiet (RMS ~0.02..0.15), so scale it up to fill the wave. */

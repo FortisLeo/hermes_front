@@ -34,11 +34,11 @@ object SensorNames {
 fun sensorCapabilities(context: Context): List<Capability> {
     val sm = context.getSystemService(SensorManager::class.java)
     return listOf(
-        Capability("sensor_list", "List available sensors (names usable with sensor_read).") {
+        Capability("sensor_list", "List the available sensors (names usable with sensor_read).") {
             val have = SensorNames.aliases.filter { sm.getDefaultSensor(it.value) != null }.keys
             ActionResult.completed(have.joinToString(", "), buildJsonObject { put("count", sm.getSensorList(Sensor.TYPE_ALL).size) })
         },
-        Capability("sensor_read", "Read one sample from a sensor (accelerometer, gyroscope, light, proximity, pressure, magnetometer, gravity, humidity, temperature, step_counter).",
+        Capability("sensor_read", "Read one sample from a sensor: accelerometer, gyroscope, light, proximity, pressure, magnetometer, gravity, humidity, temperature, step_counter. Pass the sensor `name` (call sensor_list if unsure). Say the value with its unit.",
             """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}""") { a ->
             val type = SensorNames.typeOf(a.str("name").orEmpty()) ?: return@Capability ActionResult.failed("Unknown sensor")
             val sensor = sm.getDefaultSensor(type) ?: return@Capability ActionResult.failed("Sensor not present")
@@ -58,7 +58,7 @@ fun sensorCapabilities(context: Context): List<Capability> {
 }
 
 @SuppressLint("MissingPermission")
-fun locationCapability(context: Context) = Capability("location_get", "Current location (lat, lon, accuracy). Uses last known if a fresh fix is not quickly available.") {
+fun locationCapability(context: Context) = Capability("location_get", "Current location (lat, lon, accuracy); uses the last known one if a fresh fix is slow. Use for \"where am I\" and as input to maps or weather. Do not read raw coordinates aloud; say the place or the area.") {
     val lm = context.getSystemService(LocationManager::class.java)
     val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.FUSED_PROVIDER).filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
     val fresh: Location? = withTimeoutOrNull(6000) {
@@ -75,7 +75,7 @@ fun locationCapability(context: Context) = Capability("location_get", "Current l
 
 @Suppress("DEPRECATION")
 @SuppressLint("MissingPermission", "HardwareIds")
-fun networkInfoCapability(context: Context) = Capability("network_info", "Connectivity: transport, Wi-Fi SSID/RSSI/IP, Bluetooth on/off, metered flag.") {
+fun networkInfoCapability(context: Context) = Capability("network_info", "Connectivity: transport, Wi-Fi name/signal/IP, Bluetooth on/off, metered flag. Use for \"am I online\" or \"what's my IP\". Say the Wi-Fi name and whether it is strong.") {
     val cm = context.getSystemService(ConnectivityManager::class.java)
     val caps = cm.getNetworkCapabilities(cm.activeNetwork)
     val transport = when {

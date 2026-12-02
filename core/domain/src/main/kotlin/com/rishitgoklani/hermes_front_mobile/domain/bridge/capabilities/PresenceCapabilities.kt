@@ -22,13 +22,13 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /** #333 Is the bot being held quiet right now, and why? (call, Do Not Disturb, sleep, focus) */
-fun quietStatusCapability(quiet: QuietContextPort, hub: BehaviorHub) = Capability("quiet_status", "Whether the bot is holding speech (in a call, Do Not Disturb, sleep hours, focus) and how many spoken notes are waiting.") {
+fun quietStatusCapability(quiet: QuietContextPort, hub: BehaviorHub) = Capability("quiet_status", "Whether the bot is holding speech back (in a call, Do Not Disturb, sleep hours, focus) and how many spoken notes are waiting. Use for \"are you being quiet\".") {
     val c = quiet.current()
     ActionResult.completed(if (c.quiet) "Quiet: ${c.reasons().joinToString()}" else "Not quiet", buildJsonObject { put("quiet", c.quiet); put("reasons", JsonArray(c.reasons().map { JsonPrimitive(it) })); put("held", hub.heldCount) })
 }
 
 /** #336 Raise, acknowledge or list escalating alerts (repeat louder until the user reacts). */
-fun alertCapability(escalation: Escalation, hub: BehaviorHub) = Capability("alert_escalate", "Important alert that repeats louder until acknowledged. action=raise (id,text) | ack (id optional) | status.",
+fun alertCapability(escalation: Escalation, hub: BehaviorHub) = Capability("alert_escalate", "An important alert that repeats louder until acknowledged: action=raise (id, text) | ack (stop it) | status. Use only when the user asks for an alert that must not be missed, or to silence one (\"stop beeping\" means ack).",
     """{"type":"object","properties":{"action":{"type":"string","enum":["raise","ack","status"]},"id":{"type":"string"},"text":{"type":"string"}},"required":["action"]}""") { a ->
     val id = a["id"]?.jsonPrimitive?.contentOrNull; val text = a["text"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
     when (a["action"]?.jsonPrimitive?.contentOrNull) {
@@ -40,7 +40,7 @@ fun alertCapability(escalation: Escalation, hub: BehaviorHub) = Capability("aler
 }
 
 /** #335 Run a list of tool calls as one pausable task: it pauses when the user speaks and resumes afterwards. */
-fun taskCapability(tasks: TaskSupervisor, registry: () -> CapabilityRegistry, run: () -> RunCapability) = Capability("task", "Run steps as an interruptible task (pauses when the user speaks, resumes after). action=start (name, steps:[{tool,args}], max 20) | status | cancel.",
+fun taskCapability(tasks: TaskSupervisor, registry: () -> CapabilityRegistry, run: () -> RunCapability) = Capability("task", "Run steps as an interruptible task that pauses when the user speaks: action start (name, steps:[{tool,args}], max 20) | status | cancel. Use for a fixed chain of tools the user wants run in the background.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["start","status","cancel"]},"name":{"type":"string"},"steps":{"type":"array","items":{"type":"object"}}},"required":["action"]}""") { a ->
     when (a["action"]?.jsonPrimitive?.contentOrNull) {
         "start" -> {
@@ -66,7 +66,7 @@ private fun describe(s: TaskState) = when (s) {
 }
 
 /** #338 Proposals mined from the audit log: repeated actions at a repeated time, with a cron expression Hermes can schedule. */
-fun routineSuggestCapability(source: AuditSource, miner: RoutineMiner = RoutineMiner(), utcOffsetMs: () -> Long = { 0L }) = Capability("routine_suggest", "Mine the audit log for actions the user repeats at about the same time on several days and propose automating them.") {
+fun routineSuggestCapability(source: AuditSource, miner: RoutineMiner = RoutineMiner(), utcOffsetMs: () -> Long = { 0L }) = Capability("routine_suggest", "Mine the audit log for actions the user repeats at about the same time on several days and propose automating them. Offer the best one and ask the user before creating it.") {
     val found = miner.mine(source.lines(), utcOffsetMs())
     ActionResult.completed(
         if (found.isEmpty()) "No repeated actions found" else found.joinToString("\n") { "${it.tool} ${it.args.take(80)} around ${it.time} on ${it.days} days (cron ${it.cron})" },

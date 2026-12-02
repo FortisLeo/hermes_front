@@ -1,0 +1,472 @@
+[
+ {
+  "id": "time_now.1",
+  "tool": "time_now",
+  "turns": [
+   "What time is it?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "time_now",
+     "args": {}
+    }
+   ],
+   "forbid": [
+    "timer_start"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "time_now.2",
+  "tool": "time_now",
+  "turns": [
+   "which day is it today"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "time_now",
+     "args": {}
+    }
+   ],
+   "forbid": [
+    "alarm_set"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "timer_start.1",
+  "tool": "timer_start",
+  "turns": [
+   "Set a timer for five minutes."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "timer_start",
+     "args": {
+      "duration": {
+       "matches": "5\\s*(min|m)|300"
+      }
+     }
+    }
+   ],
+   "forbid": [
+    "alarm_set"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "timer_start.2",
+  "tool": "timer_start",
+  "turns": [
+   "pasta needs ten minutes, can you time it"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "timer_start",
+     "args": {
+      "duration": {
+       "matches": "10|600"
+      }
+     }
+    }
+   ],
+   "forbid": [
+    "alarm_set"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "timer_list.1",
+  "tool": "timer_list",
+  "turns": [
+   "How long is left on my timers?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "timer_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "timer_list.2",
+  "tool": "timer_list",
+  "turns": [
+   "any timers running right now?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "timer_list",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "timer_cancel.1",
+  "tool": "timer_cancel",
+  "turns": [
+   "Cancel the pasta timer."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "timer_cancel",
+     "args": {
+      "name": {
+       "matches": "pasta"
+      }
+     }
+    }
+   ]
+  },
+  "fixtures": {
+   "timer_list": {
+    "status": "completed",
+    "message": "pasta: 4 min left"
+   }
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "timer_cancel.2",
+  "tool": "timer_cancel",
+  "turns": [
+   "stop the pasta timer, I'm done cooking"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "timer_cancel",
+     "args": {
+      "name": {
+       "matches": "pasta"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "stopwatch.1",
+  "tool": "stopwatch",
+  "turns": [
+   "Start a stopwatch."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "stopwatch",
+     "args": {
+      "action": "start"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "stopwatch.2",
+  "tool": "stopwatch",
+  "turns": [
+   "stop the stopwatch called run"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "stopwatch",
+     "args": {
+      "action": "stop",
+      "name": {
+       "matches": "run"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "alarm_set.1",
+  "tool": "alarm_set",
+  "turns": [
+   "Wake me up at 6:30 tomorrow morning."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "alarm_set",
+     "args": {
+      "hour": 6,
+      "minute": 30
+     }
+    }
+   ],
+   "forbid": [
+    "timer_start"
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "alarm_set.2",
+  "tool": "alarm_set",
+  "turns": [
+   "set an alarm for quarter to eight in the evening"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "alarm_set",
+     "args": {
+      "hour": 19,
+      "minute": 45
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "calendar_events.1",
+  "tool": "calendar_events",
+  "turns": [
+   "What's on my calendar today?"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "calendar_events",
+     "args": {}
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "calendar_events.2",
+  "tool": "calendar_events",
+  "turns": [
+   "do I have any meetings this week"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "calendar_events",
+     "args": {
+      "days": {
+       "range": [
+        5,
+        8
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "calendar_add_event.1",
+  "tool": "calendar_add_event",
+  "turns": [
+   "Add dentist tomorrow at four pm to my calendar."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "calendar_add_event",
+     "args": {
+      "title": {
+       "matches": "dentist"
+      },
+      "start_ms": {
+       "present": true
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "calendar_add_event.2",
+  "tool": "calendar_add_event",
+  "turns": [
+   "put lunch with Priya on my calendar for 1 pm today, an hour long"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "calendar_add_event",
+     "args": {
+      "title": {
+       "matches": "lunch"
+      },
+      "duration_min": {
+       "range": [
+        45,
+        75
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "reminder_when.1",
+  "tool": "reminder_when",
+  "turns": [
+   "Remind me to take my pills when I get home."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "reminder_when",
+     "args": {
+      "action": "add",
+      "when": "place",
+      "place": {
+       "matches": "home"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "reminder_when.2",
+  "tool": "reminder_when",
+  "turns": [
+   "nag me to unplug the iron when I plug in the charger"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "reminder_when",
+     "args": {
+      "action": "add",
+      "when": "charger"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "alert_escalate.1",
+  "tool": "alert_escalate",
+  "turns": [
+   "Raise a loud alert that keeps getting louder until I say stop: the oven is on."
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "alert_escalate",
+     "args": {
+      "action": "raise",
+      "text": {
+       "matches": "oven"
+      }
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ },
+ {
+  "id": "alert_escalate.2",
+  "tool": "alert_escalate",
+  "turns": [
+   "okay I've seen the alert, stop beeping"
+  ],
+  "expect": {
+   "calls": [
+    {
+     "name": "alert_escalate",
+     "args": {
+      "action": "ack"
+     }
+    }
+   ]
+  },
+  "backends": [
+   "live",
+   "hermes"
+  ]
+ }
+]
