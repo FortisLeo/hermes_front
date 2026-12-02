@@ -130,6 +130,7 @@ class MainActivity : ComponentActivity() {
         val scope = rememberCoroutineScope()
         val drawer = rememberDrawerState(DrawerValue.Closed)
         var section by remember { mutableStateOf<Section?>(Section.entries.firstOrNull { it.name.equals(intent?.getStringExtra("section"), true) }) }
+        androidx.compose.runtime.LaunchedEffect(section) { container.uiContext.setScreen(section?.label?.lowercase() ?: "face (home)") }
         val chat = container.chatViewModel(this); val settings = container.settingsViewModel(this); val liveSettings = container.liveSettingsViewModel(this); val voice = container.voiceViewModel(this); val debug = container.debugViewModel(this)
         val carousel = container.avatarCarouselViewModel(this)
         androidx.compose.runtime.LaunchedEffect(Unit) { StartupTrace.mark("firstComposition") }
@@ -282,7 +283,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val inPip = androidx.compose.runtime.mutableStateOf(false)
-    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) { super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig); inPip.value = isInPictureInPictureMode }
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) { super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig); inPip.value = isInPictureInPictureMode; container.uiContext.setPip(isInPictureInPictureMode) }
 
     override fun onDestroy() { container.pipRequest = null; super.onDestroy() }
 

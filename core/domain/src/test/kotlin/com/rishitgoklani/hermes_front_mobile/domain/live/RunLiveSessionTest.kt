@@ -32,14 +32,14 @@ private inline fun <reified T : Throwable> failsWith(block: () -> Unit): T { try
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RunLiveSessionTest {
-    private class Rig(val scope: TestScope, val settings: LiveSettings = LiveSettings(enabled = true, apiKey = "k", idleSeconds = 25), denied: () -> String? = { null }, camera: Boolean = true) {
+    private class Rig(val scope: TestScope, val settings: LiveSettings = LiveSettings(enabled = true, apiKey = "k", idleSeconds = 25), denied: () -> String? = { null }, camera: Boolean = true, appState: kotlinx.coroutines.flow.Flow<com.rishitgoklani.hermes_front_mobile.domain.appstate.StateUpdate>? = null) {
         val session = FakeLiveSession(); val mic = FakeLiveAudioIn(); val speaker = FakeLiveAudioOut(); val audit = com.rishitgoklani.hermes_front_mobile.testing.FakeAuditLog()
         private val registry = CapabilityRegistry(listOf(Capability("battery", "Battery", executor = { ActionResult.completed("85 percent") })))
         val tools = LiveToolBridge(registry, RunCapability(registry), setOf("battery"), denied = denied)
         val events = mutableListOf<VoiceEvent>()
         private val shot: suspend (CameraFacing) -> ByteArray = { f -> byteArrayOf((if (f == CameraFacing.Back) 9 else 1).toByte()) }
         val run = RunLiveSession(session, mic, speaker, tools, { settings }, { "be brief" },
-            frame = if (camera) shot else null, clock = { scope.testScheduler.currentTime }, audit = audit, halfDuplexTailMs = 350)
+            frame = if (camera) shot else null, clock = { scope.testScheduler.currentTime }, audit = audit, halfDuplexTailMs = 350, appState = appState)
         lateinit var job: Job
         var failure: Throwable? = null
         fun start(keepAlive: Boolean = false) { job = scope.backgroundScope.launch { try { run(keepAlive).collect { events += it } } catch (e: java.io.IOException) { failure = e } }; scope.testScheduler.runCurrent() }
@@ -55,6 +55,33 @@ class RunLiveSessionTest {
         assertEquals("gemini-3.8-live", cfg.model); assertEquals("Kore", cfg.voice); assertEquals("be brief", cfg.systemInstruction)
         assertEquals(setOf("battery", "end_conversation", "look"), cfg.tools.map { it.name }.toSet())
         assertEquals(listOf(BotState.Thinking, BotState.Listening), r.states)
+    }
+
+    private fun up(sec: String, t: String) = com.rishitgoklani.hermes_front_mobile.domain.appstate.StateUpdate(sec, t)
+
+    @Test fun appStateChangesAreSentToTheModelWithoutAskingForAReply() = runTest {
+        val state = kotlinx.coroutines.flow.MutableSharedFlow<com.rishitgoklani.hermes_front_mobile.domain.appstate.StateUpdate>(replay = 1)
+        state.tryEmit(up("face", "face is eyes"))
+        val r = Rig(this, appState = state).also { it.start() }
+        assertEquals(listOf("[app state: face] face is eyes"), r.session.contexts)
+        state.emit(up("face", "face is avatar")); runCurrent()
+        assertEquals(listOf("[app state: face] face is eyes", "[app state: face] face is avatar"), r.session.contexts)
+        assertTrue(r.session.texts.isEmpty())
+    }
+
+    @Test fun theLatestStateOfEverySectionIsResentAfterAReconnect() = runTest {
+        val r = Rig(this, appState = kotlinx.coroutines.flow.flowOf(up("face", "old"), up("face", "avatar"), up("screen", "home"))).also { it.start() }
+        r.session.contexts.clear()
+        r.session.emit(LiveEvent.Closed("drop", true)); advanceTimeBy(1_000); runCurrent()
+        assertEquals(2, r.session.opened.size)
+        assertEquals(listOf("[app state: face] avatar", "[app state: screen] home"), r.session.contexts)
+    }
+
+    @Test fun whatTheUserSaysNeverSetsTheFaceBehindTheModelsBack() = runTest {
+        val r = Rig(this).also { it.start() }
+        r.session.emit(LiveEvent.InputText("you messed up, bad bot")); runCurrent(); advanceTimeBy(300)
+        r.session.emit(LiveEvent.AudioOut(byteArrayOf(1)), LiveEvent.OutputText("Hmph.")); runCurrent()
+        assertTrue(r.events.none { it is VoiceEvent.Expression })
     }
 
     @Test fun withoutACameraThereIsNoLookTool() = runTest {

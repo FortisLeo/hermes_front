@@ -22,6 +22,7 @@ class FakeLiveSession : LiveSession {
     val audio = mutableListOf<ByteArray>()
     val frames = mutableListOf<ByteArray>()
     val texts = mutableListOf<String>()
+    val contexts = mutableListOf<String>()
     val toolResponses = mutableListOf<LiveResult>()
     var closes = 0
     suspend fun emit(vararg e: LiveEvent) = e.forEach { server.emit(it) }
@@ -29,6 +30,7 @@ class FakeLiveSession : LiveSession {
     override fun sendAudio(pcm: ByteArray) { audio += pcm }
     override fun sendFrame(jpeg: ByteArray) { frames += jpeg }
     override fun sendText(text: String) { texts += text }
+    override fun sendContext(text: String) { contexts += text }
     override fun audioStreamEnd() {}
     override fun sendToolResponses(responses: List<LiveResult>) { toolResponses += responses }
     override fun close() { closes++ }

@@ -8,7 +8,6 @@ import com.rishitgoklani.hermes_front_mobile.domain.bridge.shell.AuditLog
 import com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiLog
 import com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiSource
 import com.rishitgoklani.hermes_front_mobile.domain.diagnostics.ApiStatus
-import com.rishitgoklani.hermes_front_mobile.domain.face.EmotionHints
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -31,7 +30,7 @@ import kotlinx.serialization.json.put
  * Microphone audio goes up, speech comes back and plays as it arrives, tool calls run on the phone, and the user can interrupt at any time.
  * Ends on silence ([LiveSettings.idleSeconds], unless started with `keepAlive`), when the model calls [END_TOOL], when the connection cannot be re-established, or when cancelled.
  * A dropped connection or a microphone that stops is retried, so a hiccup does not end the conversation. Every end records why (audit, API log) and tells the user ([notice]).
- * Emits the same [VoiceEvent]s as the Hermes turn so the face and chat UI need no changes.
+ * Emits the same [VoiceEvent]s as the Hermes turn so the face and chat UI need no changes, except [VoiceEvent.Expression]: the model sets the face itself with `face_set`.
  */
 class RunLiveSession(
     private val session: LiveSession,
@@ -49,6 +48,8 @@ class RunLiveSession(
     private val halfDuplexTailMs: Long = 350,
     /** One entry per spoken exchange (what was heard, what was said) for the Debug screen. */
     private val log: ApiLog? = null,
+    /** What the app is doing right now, one short sentence per section (face, screen, safety...); every change is sent to the model, and the latest of each section is re-sent after a reconnect. */
+    private val appState: Flow<com.rishitgoklani.hermes_front_mobile.domain.appstate.StateUpdate>? = null,
 ) : LiveActivity {
     private val _active = kotlinx.coroutines.flow.MutableStateFlow(false)
     override val active: kotlinx.coroutines.flow.StateFlow<Boolean> = _active
@@ -81,6 +82,7 @@ class RunLiveSession(
                 _active.value = true; _notice.value = null
                 send(VoiceEvent.State(BotState.Listening))
                 state.activity = clock()
+                appState?.let { src -> launch { src.collect { u -> state.appState[u.section] = u.text; session.sendContext(stateNote(u.section, u.text)) } } }
                 val micJob = launch {
                     var silentUntil = 0L; var failures = 0
                     while (true) {
@@ -137,6 +139,8 @@ class RunLiveSession(
         send(VoiceEvent.State(BotState.Idle))
     }
 
+    private fun stateNote(section: String, text: String) = "[app state: $section] $text"
+
     private fun extraDecls(): List<LiveToolDecl> = buildList {
         add(LiveToolDecl(END_TOOL, "Call when the user says goodbye or the conversation is clearly over. Say a short goodbye first."))
         if (frame != null) add(LiveToolDecl(LOOK_TOOL, "Look through the phone camera so you can see what the user shows you. Call it before answering questions about what is in front of you.",
@@ -157,6 +161,7 @@ class RunLiveSession(
         var reconnects = 0
         var openedAt = 0L
         var endReason: String? = null
+        val appState = LinkedHashMap<String, String>()
         var turns = 0
         var entry: Long? = null
         val pendingCalls = HashMap<String, Job>()
@@ -168,7 +173,8 @@ class RunLiveSession(
             t.heard = true; t.turns++
             val text = t.input.toString().trim()
             t.entry = log?.begin(ApiSource.GeminiLive, "turn", text.ifEmpty { "(no transcript)" })
-            if (text.isNotEmpty()) { send(VoiceEvent.Heard(text)); EmotionHints.forUtterance(text)?.let { send(VoiceEvent.Expression(it)) } }
+            // The model owns the expression here (face_set, per the prompt): a keyword guess would flash a sad face at an insult the bot should be annoyed by.
+            if (text.isNotEmpty()) send(VoiceEvent.Heard(text))
             send(VoiceEvent.State(BotState.Thinking))
         }
         when (e) {
@@ -209,6 +215,7 @@ class RunLiveSession(
                         note(if (t.handle != null) "Connection dropped, reconnecting…" else "Connection dropped, starting a new session…")
                         delay(300L * t.reconnects)
                         session.open(config(t.handle)); t.openedAt = clock()
+                        t.appState.forEach { (sec, text) -> session.sendContext(stateNote(sec, text)) }
                     }
                     e.error -> throw java.io.IOException(e.reason)
                     else -> { t.endReason = "server closed: ${e.reason}"; finished.complete(Unit) }

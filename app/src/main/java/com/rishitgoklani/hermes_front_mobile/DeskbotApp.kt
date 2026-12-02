@@ -159,8 +159,9 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
             session = com.rishitgoklani.hermes_front_mobile.data.live.GeminiLiveClient(apiKey = { liveSettings.settings.first().apiKey }, log = apiLog),
             mic = com.rishitgoklani.hermes_front_mobile.data.live.AudioRecordLiveInput(), speaker = liveOut, tools = tools,
             settings = { liveSettings.settings.first() },
-            prompt = { all -> val p = activePersona; com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.build(p?.name ?: "Deskbot", p?.tone.orEmpty(), p?.description.orEmpty(), if (all) skillSource.list() else emptyList()) },
-            frame = { facing -> camera.capture(facing, 140_000) }, audit = audit, log = apiLog)
+            prompt = { all -> val p = activePersona; com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.build(com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt.DEFAULT_NAME, p?.tone.orEmpty(), p?.description.orEmpty(), if (all) skillSource.list() else emptyList()) },
+            frame = { facing -> camera.capture(facing, 140_000) }, audit = audit, log = apiLog,
+            appState = appState.updates())
     }
     /** What the bottom-right wave shows: whether a live conversation runs and how loud the user is (the microphone only). */
     val liveActivity: com.rishitgoklani.hermes_front_mobile.domain.live.LiveActivity get() = liveRun
@@ -221,6 +222,17 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     private val notificationPoster = com.rishitgoklani.hermes_front_mobile.data.notifications.AndroidNotificationPoster(app, R.mipmap.ic_launcher)
     private val extras = ExtraFeatures(app, scope, tts, kill, { runCapability }, notificationSource, com.rishitgoklani.hermes_front_mobile.data.notifications.AndroidNotificationPoster(app, R.mipmap.ic_launcher, 5000), File(app.filesDir, "audit.log"))
 
+    /** Where the user is in the app (the UI reports it). */
+    val uiContext = com.rishitgoklani.hermes_front_mobile.domain.appstate.UiContext()
+    /** Every slice of app state behind one door: the `app_state` tool reads it, the live session is pushed its changes. Add a provider here to teach the bot about something new. */
+    val appState = com.rishitgoklani.hermes_front_mobile.domain.appstate.AppStateRegistry(listOf(
+        com.rishitgoklani.hermes_front_mobile.domain.appstate.FaceStateProvider(avatarSlot, avatarLibrary, face),
+        com.rishitgoklani.hermes_front_mobile.domain.appstate.VoiceStateProvider(wake.state, wake.enabled, { liveRun }, liveReady),
+        com.rishitgoklani.hermes_front_mobile.domain.appstate.SafetyStateProvider(kill, safeMode),
+        com.rishitgoklani.hermes_front_mobile.domain.appstate.ScreenStateProvider(uiContext, a2ui),
+        com.rishitgoklani.hermes_front_mobile.domain.appstate.PersonaStateProvider({ activePersona?.name }, { activePersona?.tone }),
+        com.rishitgoklani.hermes_front_mobile.domain.appstate.LiveSettingsStateProvider(liveSettings),
+    ))
     val capabilities: com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = CapabilityCatalog.build(CatalogDeps(
         app, tts, scope, audit, File(app.filesDir, "audit.log"), face, personas, quickActions, ::applyPersona, wake, modelStore::isReady, camera,
         AndroidFaceCounter(), kill, routines, ambient, selfChecks, a2ui,
@@ -228,7 +240,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         Triple({ prefs.getBoolean("show_locked", false) }, { v: Boolean -> prefs.edit().putBoolean("show_locked", v).apply() }, { runCatching { app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }),
         macros, { runCapability }, { capabilitiesRef() }, onFaceSeen = { scope.launch { engine.onEvent(DeviceEvent.FaceSeen()) } }, avatar = avatar, pip = { pipRequest }, avatarCatalog = avatarCatalog, avatarInstaller = avatarInstaller,
         avatarLibraryTool = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.avatarLibraryCapability(avatarLibrary, avatarSlot, selectAvatar, cycleAvatar, removeAvatar),
-        notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities, video = camera))
+        notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState), video = camera))
     private fun capabilitiesRef(): com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = capabilities
     val runCapability: RunCapability = RunCapability(capabilities)
 

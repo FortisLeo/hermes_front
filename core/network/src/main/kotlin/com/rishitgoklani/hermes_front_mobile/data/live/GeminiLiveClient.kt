@@ -107,6 +107,7 @@ class GeminiLiveClient(
     override fun sendAudio(pcm: ByteArray) { upChunks.incrementAndGet(); upBytes.addAndGet(pcm.size.toLong()); flushAudioStats(); send(GeminiLiveProtocol.audio(pcm)) }
     override fun sendFrame(jpeg: ByteArray) { log?.record(ApiSource.GeminiLive, "camera frame", "image/jpeg, ${jpeg.size} bytes", "sent", ApiStatus.Ok); send(GeminiLiveProtocol.frame(jpeg)) }
     override fun sendText(text: String) { log?.record(ApiSource.GeminiLive, "text", text, "sent", ApiStatus.Ok); send(GeminiLiveProtocol.text(text)) }
+    override fun sendContext(text: String) { log?.record(ApiSource.GeminiLive, "app state", text, "sent", ApiStatus.Ok); send(GeminiLiveProtocol.context(text)) }
     override fun audioStreamEnd() = send(GeminiLiveProtocol.audioStreamEnd())
     override fun sendToolResponses(responses: List<LiveResult>) {
         responses.forEach { r ->

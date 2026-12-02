@@ -58,6 +58,13 @@ object GeminiLiveProtocol {
     fun audio(pcm16k: ByteArray): String = realtime("audio", pcm16k, INPUT_AUDIO_MIME)
     fun frame(jpeg: ByteArray): String = realtime("video", jpeg, "image/jpeg")
     fun text(text: String): String = buildJsonObject { putJsonObject("realtimeInput") { put("text", text) } }.toString()
+    /** A user-role note added to the conversation without ending the turn, so the model does not answer it. */
+    fun context(text: String): String = buildJsonObject {
+        putJsonObject("clientContent") {
+            putJsonArray("turns") { add(buildJsonObject { put("role", "user"); putJsonArray("parts") { add(buildJsonObject { put("text", text) }) } }) }
+            put("turnComplete", false)
+        }
+    }.toString()
     fun audioStreamEnd(): String = buildJsonObject { putJsonObject("realtimeInput") { put("audioStreamEnd", true) } }.toString()
 
     private fun realtime(key: String, bytes: ByteArray, mime: String) = buildJsonObject {

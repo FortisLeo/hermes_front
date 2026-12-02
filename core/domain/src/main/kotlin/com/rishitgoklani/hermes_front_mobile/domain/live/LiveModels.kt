@@ -52,6 +52,8 @@ interface LiveSession {
     /** One JPEG frame (at most about 1 per second). */
     fun sendFrame(jpeg: ByteArray)
     fun sendText(text: String)
+    /** Tells the model something about the app (a state change) without asking for a reply; it only reads it on its next turn. */
+    fun sendContext(text: String)
     /** Tells the server the microphone paused, so it can flush buffered speech. */
     fun audioStreamEnd()
     fun sendToolResponses(responses: List<LiveResult>)

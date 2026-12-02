@@ -65,6 +65,14 @@ class GeminiLiveProtocolTest {
         assertEquals("image/jpeg", obj(GeminiLiveProtocol.frame(byteArrayOf(7)))["realtimeInput"]!!.jsonObject["video"]!!.jsonObject["mimeType"]!!.jsonPrimitive.content)
     }
 
+    @Test fun contextIsAUserTurnThatDoesNotCompleteTheTurn() {
+        val c = obj(GeminiLiveProtocol.context("face is avatar"))["clientContent"]!!.jsonObject
+        assertEquals("false", c["turnComplete"]!!.jsonPrimitive.content)
+        val turn = c["turns"]!!.jsonArray[0].jsonObject
+        assertEquals("user", turn["role"]!!.jsonPrimitive.content)
+        assertEquals("face is avatar", turn["parts"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content)
+    }
+
     @Test fun toolResponsesCarryTheCallId() {
         val r = obj(GeminiLiveProtocol.toolResponses(listOf(LiveResult("c1", "torch", buildJsonObject { put("status", JsonPrimitive("completed")) }))))["toolResponse"]!!.jsonObject["functionResponses"]!!.jsonArray[0].jsonObject
         assertEquals("c1", r["id"]!!.jsonPrimitive.content); assertEquals("torch", r["name"]!!.jsonPrimitive.content)
