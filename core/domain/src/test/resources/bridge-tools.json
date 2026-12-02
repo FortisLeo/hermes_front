@@ -2211,7 +2211,7 @@
 "name": "health_score"
 },
 {
-"description": "Start any Android intent: action (android.intent.action.VIEW/SEND/SENDTO/DIAL, android.settings.*, \u2026), uri, mime type, package, extras {key:string}. Covers deep links, share to a named app, mailto drafts, navigation, settings pages.",
+"description": "Start any Android intent: action (android.intent.action.VIEW/SEND/SENDTO/DIAL, android.settings.*, …), uri, mime type, package, extras {key:string}. Covers deep links, share to a named app, mailto drafts, navigation, settings pages.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2301,7 +2301,7 @@
 "name": "audio_route"
 },
 {
-"description": "Log a sensor to CSV every period_s seconds: action=start sensor=light|accelerometer|\u2026 period_s=\u2026 | stop | status. File: sensor_<name>.csv in the Deskbot folder.",
+"description": "Log a sensor to CSV every period_s seconds: action=start sensor=light|accelerometer|… period_s=… | stop | status. File: sensor_<name>.csv in the Deskbot folder.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2327,7 +2327,7 @@
 "name": "sensor_log"
 },
 {
-"description": "Record the tool calls you make into a named macro: action=start name=\u2026 | stop.",
+"description": "Record the tool calls you make into a named macro: action=start name=… | stop.",
 "inputSchema": {
 "properties": {
 "action": {
@@ -2973,6 +2973,19 @@
 "type": "object"
 },
 "name": "routine_suggest"
+},
+{
+"description": "Read the live state of the whole app: face (eyes or 3D avatar, mood, installed avatars), voice, safety, screen, persona, live settings, overlays. Call it when unsure what is on screen or what mode you are in; pass section to read just one.",
+"inputSchema": {
+"properties": {
+"section": {
+"description": "optional: one of face, voice, safety, screen, persona, live_settings",
+"type": "string"
+}
+},
+"type": "object"
+},
+"name": "app_state"
 }
 ]
 }
