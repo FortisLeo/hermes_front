@@ -153,6 +153,14 @@ Every class, tool, skill, schema, and screen has a test, and the build fails whe
 - The self-update pipeline (plan section 13.2) runs the full unit, contract, and architecture suites before any install, and the on-device suite after.
 - Test doubles are shared from one `core:testing` module and one Python `fakes` package; tests never define their own copy of a fake.
 
+## Without root, and with a remote Hermes
+
+The same app runs on a stock phone; nothing below changes the rooted, all-on-one-phone setup.
+
+- **Root** is a domain port (`domain/root`): `RootAccess` probes once, caches and can re-check. `RootGatedCommandRunner` never starts `su` without it. `ToolRootNeeds` classifies every tool (a test fails on an unclassified one); `RootRules` applies the class at registration and `AdvertisedTools` filters what the bridge lists and Gemini declares. A new tool must be classified; one that can only work with root goes in `REQUIRED`, one with a second way gets a fallback executor.
+- **Remote Hermes** (`domain/remote`): `TransportPolicy` is the only rule for where keys and tokens may go (TLS; cleartext for loopback, and for literal private addresses only on the user's switch). `ReverseBridge` keeps an outbound `RelayConnector` alive and answers it with the same `BridgeProtocol` the local bridge uses. The network security config still allows cleartext for loopback only; the opted-in private case is routed by `SecureRoute` for that one request.
+- **Hermes side**: `hermes-plugins/deskbot_relay.py` and the `deskbot-remote` plugin. Wire format in `RelayProtocol`; both sides test against `hermes-plugins/fixtures/relay-protocol.json`.
+
 ## Floating avatar (minimised app)
 
 When the app is minimised the active 3D avatar sits at the bottom right over other apps, with no card or background.
