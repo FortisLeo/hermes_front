@@ -34,7 +34,7 @@ import com.rishitgoklani.hermes_front_mobile.domain.vscreen.vscreenCapabilities
 
 /** Wiring for the agent's virtual screen: the root host behind the ports, one session, its tools. */
 class VirtualScreenWiring(app: Application, scope: CoroutineScope, audit: AuditLog, kill: KillSwitch, voice: ProgressVoice) {
-    private val remote = RemoteVirtualScreen(SuHostLauncher({ app.applicationInfo.sourceDir }, VScreenHostMain::class.java.name), log = { android.util.Log.i("DeskbotVScreen", it) })
+    private val remote = RemoteVirtualScreen(log = { android.util.Log.i("DeskbotVScreen", it) }, launcher = SuHostLauncher({ app.applicationInfo.sourceDir }, VScreenHostMain::class.java.name))
     private val trees = VirtualTreeLadder(listOf(AccessibilityVirtualTree(), remote))
     private val safety = VScreenSafety(VScreenAppPolicy(app.packageName))
     private val viewer = AndroidScreenViewer(app)

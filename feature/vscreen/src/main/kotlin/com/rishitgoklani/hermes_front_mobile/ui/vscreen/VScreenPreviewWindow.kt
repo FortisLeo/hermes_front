@@ -122,7 +122,7 @@ class VScreenPreviewWindow(
 
     @SuppressLint("ClickableViewAccessibility")
     private fun button(which: PreviewButton) = Button(context).apply {
-        text = which.label; textSize = 11f; isAllCaps = false; minWidth = 0; minimumWidth = 0
+        text = which.label; textSize = 11f; isAllCaps = false; minWidth = 0; minimumWidth = 0; maxLines = 2; setPadding(dp(4), dp(4), dp(4), dp(4))
         var real = false
         setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN) real = fromTouchscreen(e); false }
         // Giving the screen to the agent is the one thing an agent must not do for the user. Everything else only takes power away from it.
@@ -160,7 +160,7 @@ class VScreenPreviewWindow(
     }
 
     private companion object {
-        const val SMALL_DP = 132
+        const val SMALL_DP = 164
         const val LARGE_DP = 260
         fun isRealTouch(e: MotionEvent): Boolean = InputDevice.getDevice(e.deviceId)?.let { !it.isVirtual } ?: false
     }

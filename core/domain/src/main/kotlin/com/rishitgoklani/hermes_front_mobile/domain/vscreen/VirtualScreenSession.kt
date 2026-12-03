@@ -145,6 +145,19 @@ class VirtualScreenSession(
     /** The open display, or a refusal saying how to get one. */
     fun requireDisplay(): VDisplay = current().display ?: throw VScreenException(NOT_OPEN)
 
+    /**
+     * Throws unless [display] is still there. An operation checks this before it reports success: an unreadable screen and a screen whose
+     * host died look the same from the tree alone. When somebody closed it on purpose, [Fence.check] gives the better reason.
+     */
+    suspend fun requireStillOpen(display: VDisplay, fence: Fence) {
+        if (_state.value.phase != VPhase.Closed) {
+            if (screen.display() != display) { current(); throw VScreenException(RemoteVirtualScreen.STOPPED) }
+            try { screen.verify() } catch (e: VScreenException) { current(); throw VScreenException(RemoteVirtualScreen.STOPPED) }
+        }
+        fence.check()
+        if (_state.value.display != display) throw VScreenException(RemoteVirtualScreen.STOPPED)
+    }
+
     /** The element tree of the virtual display, or null when it cannot be read. */
     suspend fun readTree(display: VDisplay): UiNode? = trees.tree(display)
 

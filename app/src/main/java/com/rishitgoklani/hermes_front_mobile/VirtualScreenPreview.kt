@@ -4,6 +4,9 @@ import android.app.Application
 import com.rishitgoklani.hermes_front_mobile.domain.vscreen.HandBackVirtualScreen
 import com.rishitgoklani.hermes_front_mobile.domain.vscreen.MoveVirtualScreenToPhone
 import com.rishitgoklani.hermes_front_mobile.domain.vscreen.PreviewButton
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.PreviewFeed
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.PreviewSink
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.VDisplay
 import com.rishitgoklani.hermes_front_mobile.domain.vscreen.PreviewUi
 import com.rishitgoklani.hermes_front_mobile.domain.vscreen.StopVirtualScreen
 import com.rishitgoklani.hermes_front_mobile.domain.vscreen.TakeOverVirtualScreen
@@ -12,12 +15,8 @@ import com.rishitgoklani.hermes_front_mobile.domain.vscreen.VirtualScreenSession
 import com.rishitgoklani.hermes_front_mobile.domain.vscreen.VirtualTaskPort
 import com.rishitgoklani.hermes_front_mobile.ui.vscreen.PreviewCallbacks
 import com.rishitgoklani.hermes_front_mobile.ui.vscreen.VScreenPreviewWindow
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Shows the preview window while a virtual screen exists, feeds it pictures and turns its buttons into use cases. */
@@ -33,25 +32,18 @@ class VirtualScreenPreview(app: Application, private val scope: CoroutineScope, 
         onSwipe = { x1, y1, x2, y2, ms -> act { touch.swipe(x1, y1, x2, y2, ms) } },
     ))
     @Volatile private var area: IntArray? = null
+    private val sink = object : PreviewSink {
+        override fun show(ui: PreviewUi, display: VDisplay) = window.show(ui, display)
+        override fun frame(jpeg: ByteArray) = window.frame(jpeg)
+        override fun hide() { window.hide(); area = null }
+        override fun tick() { area = window.bounds() }
+    }
 
     /** Where the window is, for the guard on main-screen taps. */
     fun bounds(): IntArray? = area
 
     fun start() {
-        scope.launch(Dispatchers.Main.immediate) {
-            session.state.collectLatest { state ->
-                val ui = PreviewUi.of(state)
-                val display = state.display
-                if (ui == null || display == null) { window.hide(); area = null; return@collectLatest }
-                try { window.show(ui, display) } catch (e: Exception) { stop(); return@collectLatest }   // a screen nobody can see is closed
-                while (isActive) {
-                    try { session.screen.screenshot(PICTURE_WIDTH)?.let(window::frame) } catch (e: CancellationException) { throw e } catch (e: Exception) { session.current() }
-                    area = window.bounds()
-                    session.closeIfIdle()
-                    delay(FRAME_MS)
-                }
-            }
-        }
+        scope.launch(Dispatchers.Main.immediate) { PreviewFeed(session, sink).run() }
     }
 
     private suspend fun press(button: PreviewButton) {
@@ -65,6 +57,4 @@ class VirtualScreenPreview(app: Application, private val scope: CoroutineScope, 
     }
 
     private fun act(block: suspend () -> Unit) { scope.launch { block() } }
-
-    private companion object { const val FRAME_MS = 700L; const val PICTURE_WIDTH = 360 }
 }

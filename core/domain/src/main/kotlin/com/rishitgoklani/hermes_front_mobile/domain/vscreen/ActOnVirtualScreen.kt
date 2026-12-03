@@ -31,6 +31,7 @@ class ActOnVirtualScreen(
         val update = progress.acted(args.number("step_done"), args.text("note").orEmpty())?.let { "$it\n" }.orEmpty()
         delay(settleMs)
         val after = session.look(display)
+        session.requireStillOpen(display, fence)
         safety.readRefusal(after.tree)?.let { throw VScreenRefused(VirtualScreenSession.denied("${done(planned)} $it")) }
         val (text, data) = VirtualScreenSession.describe(after, display)
         ActionResult.completed("${done(planned)}\n$update$text", data)
