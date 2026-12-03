@@ -26,7 +26,7 @@ class TouchVirtualScreen(private val session: VirtualScreenSession) {
 
     private suspend fun held(act: suspend () -> Boolean): Boolean =
         if (session.current().phase != VPhase.User) false
-        else try { act() } catch (e: CancellationException) { throw e } catch (e: Exception) { session.current(); false }
+        else try { session.used(); act() } catch (e: CancellationException) { throw e } catch (e: Exception) { session.current(); false }
 }
 
 /**

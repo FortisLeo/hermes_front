@@ -2,6 +2,8 @@ package com.rishitgoklani.hermes_front_mobile.domain.vscreen
 
 import com.rishitgoklani.hermes_front_mobile.domain.bridge.ActionResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 
 /** Opens an app on the virtual screen, creating the screen first when there is none. A screen made for an app that then fails to open is destroyed again. */
@@ -26,7 +28,7 @@ class OpenVirtualScreen(
             launch(display, target)
             fence.check()
         } catch (e: Exception) {
-            if (existing == null) session.screen.destroy()
+            if (existing == null) withContext(NonCancellable) { session.screen.destroy() }
             if (e is CancellationException) throw e
             throw e
         }

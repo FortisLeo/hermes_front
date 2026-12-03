@@ -4,6 +4,8 @@ import com.rishitgoklani.hermes_front_mobile.domain.bridge.ActionResult
 import com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode
 import com.rishitgoklani.hermes_front_mobile.domain.ui.UiTree
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +59,7 @@ class VirtualScreenSession(
     private val onHandover: () -> Unit = {},
 ) {
     @Volatile private var stoppedAt: Long? = null
+    @Volatile private var usedAt = 0L
     private val mutex = Mutex()
     private val _state = MutableStateFlow(VScreenState())
     val state: StateFlow<VScreenState> = _state
@@ -78,6 +81,7 @@ class VirtualScreenSession(
      */
     suspend fun agent(closing: Boolean = false, block: suspend (Fence) -> ActionResult): ActionResult = mutex.withLock {
         val started = epoch
+        used()
         val fence = Fence {
             refusal(closing)?.let { throw VScreenRefused(it) }
             if (epoch != started) throw VScreenRefused(denied(INTERRUPTED))
@@ -116,6 +120,7 @@ class VirtualScreenSession(
         if (current().phase != from) return false
         epoch++
         latest = null
+        used()
         onHandover()
         _state.update { it.copy(phase = to) }
         return true
@@ -125,6 +130,16 @@ class VirtualScreenSession(
     suspend fun stopByUser() {
         stoppedAt = clock()
         shutdown()
+    }
+
+    /** Somebody (agent or user) did something with the screen just now. */
+    fun used() { usedAt = clock() }
+
+    /** Closes a screen nobody has used for [limitMs]; a forgotten screen must not stay alive. Looking at the preview is not use. */
+    suspend fun closeIfIdle(limitMs: Long = IDLE_LIMIT_MS): Boolean {
+        if (current().phase == VPhase.Closed || clock() - usedAt < limitMs) return false
+        shutdown()
+        return true
     }
 
     /** The open display, or a refusal saying how to get one. */
@@ -159,7 +174,8 @@ class VirtualScreenSession(
     fun update(change: (VScreenState) -> VScreenState) = _state.update(change)
 
     /** Destroys the display and forgets everything about it. Never waits for an operation in flight: that one is fenced out instead. */
-    suspend fun shutdown() {
+    suspend fun shutdown() = withContext(NonCancellable) {
+        // Not cancellable: whoever asked may be cancelled by the very change this makes to the state, and the display must still go.
         reset()
         screen.destroy()
     }
@@ -172,6 +188,7 @@ class VirtualScreenSession(
     }
 
     companion object {
+        const val IDLE_LIMIT_MS = 10 * 60_000L
         const val NOT_OPEN = "No virtual screen is open. Open an app on it first with vscreen_open."
         const val INTERRUPTED = "That was interrupted: the virtual screen changed hands. Observe it again before doing anything else."
         private const val STILL_CHECKS = 6

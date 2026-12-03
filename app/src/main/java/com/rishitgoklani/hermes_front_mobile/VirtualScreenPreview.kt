@@ -47,6 +47,7 @@ class VirtualScreenPreview(app: Application, private val scope: CoroutineScope, 
                 while (isActive) {
                     try { session.screen.screenshot(PICTURE_WIDTH)?.let(window::frame) } catch (e: CancellationException) { throw e } catch (e: Exception) { session.current() }
                     area = window.bounds()
+                    session.closeIfIdle()
                     delay(FRAME_MS)
                 }
             }

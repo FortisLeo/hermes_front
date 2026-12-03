@@ -78,6 +78,25 @@ class TakeoverTest {
         assertEquals(ActionResult.COMPLETED, f.opened().status)
     }
 
+    @Test fun aScreenNobodyUsesIsClosed() = runTest {
+        f.opened()
+        f.now += 9 * 60_000; assertFalse(f.session.closeIfIdle())
+        takeOver(); f.now += 9 * 60_000; touch.tap(1, 1); f.now += 9 * 60_000
+        assertFalse(f.session.closeIfIdle()); assertEquals(0, f.phone.destroyed)
+        f.now += 2 * 60_000; assertTrue(f.session.closeIfIdle())
+        assertEquals(1, f.phone.destroyed); assertFalse(f.session.closeIfIdle())
+    }
+
+    @Test fun theDisplayGoesEvenWhenWhoeverClosedItIsCancelledByThatVeryChange() = runTest {
+        f.opened()
+        val slow = object : VirtualDisplayPort by f.phone { override suspend fun destroy() { kotlinx.coroutines.delay(10); f.phone.destroy() } }
+        val session = VirtualScreenSession(slow, f.phone, f.phone)
+        session.opened(f.phone.display()!!, "Settings", "")
+        val closer = async { session.shutdown() }
+        testScheduler.runCurrent(); closer.cancel(); testScheduler.advanceUntilIdle()
+        assertEquals(1, f.phone.destroyed)
+    }
+
     @Test fun stopWorksWhileTheUserHoldsIt() = runTest { f.opened(); takeOver(); stop(); assertEquals(1, f.phone.destroyed) }
 
     @Test fun aYesToPayDoesNotSurviveAHandover() = runTest {
