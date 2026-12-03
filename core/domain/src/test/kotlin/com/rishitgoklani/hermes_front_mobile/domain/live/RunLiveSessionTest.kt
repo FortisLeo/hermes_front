@@ -406,14 +406,24 @@ class RunLiveSessionToolScopeTest {
         assertEquals(listOf<TaskEvent>(done), r.news.told); assertTrue(r.news.pending().isEmpty())
     }
 
-    @Test fun anAnswerAlreadyUnderWayDoesNotCountAsTellingNewNews() = runTest {
+    @Test fun newsWaitsForAnAnswerUnderWayInsteadOfCuttingItOff() = runTest {
         val r = TaskRig(this); val done = TaskEvent.Finished("t1", "Done.")
         r.session.emit(LiveEvent.InputText("what time is it"), LiveEvent.AudioOut(byteArrayOf(1))); runCurrent()
         r.news.emit(done); runCurrent()
+        assertTrue("nothing is sent while the bot is mid-answer", r.session.texts.isEmpty())
         r.session.emit(LiveEvent.OutputText("It is noon."), LiveEvent.TurnComplete); runCurrent()
-        assertEquals(listOf<TaskEvent>(done), r.news.pending())
+        assertTrue("Done." in r.session.texts.single())
+        assertEquals("not told yet", listOf<TaskEvent>(done), r.news.pending())
         r.session.emit(LiveEvent.OutputText("And Hermes is done."), LiveEvent.TurnComplete); runCurrent()
-        assertTrue(r.news.pending().isEmpty())
+        assertTrue(r.news.pending().isEmpty()); assertEquals(1, r.session.texts.size)
+    }
+
+    @Test fun newsHeldBackAlsoGoesOutAfterTheUserInterrupts() = runTest {
+        val r = TaskRig(this)
+        r.session.emit(LiveEvent.AudioOut(byteArrayOf(1))); runCurrent()
+        r.news.emit(TaskEvent.Question("t1", "Pay 40?")); runCurrent()
+        r.session.emit(LiveEvent.Interrupted); runCurrent()
+        assertTrue("Pay 40?" in r.session.texts.single())
     }
 
     @Test fun newsThatArrivesWhileTheConnectionIsDownIsSentAfterTheReconnect() = runTest {

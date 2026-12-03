@@ -319,6 +319,14 @@ class Runner(unittest.TestCase):
         self.assertTrue(r["pass"], r["checks"])
         self.assertTrue(any("finished] Poco wins." in m.get("realtimeInput", {}).get("text", "") for m in server.sent))
 
+    def test_a_report_during_an_answer_waits_for_it_to_end_as_the_app_does(self):
+        case = {"id": "a", "kind": "background", "turns": ["research", {"say": "joke?", "deliver_during": 0, "after_s": 0}], "hermes": {"tasks": [[{"finished": "Poco wins."}]]},
+                "expect": {"per_turn": [{"turn": 1, "reply": {"must_match": ["atoms.*poco"]}}]}}
+        server = FakeServer([tool("hermes_task", {"task": "research"})], say("On it."), [{"serverContent": {"outputTranscription": {"text": "Atoms make up everything. "}}}, {"serverContent": {"turnComplete": True}}], say("Poco wins."))
+        r = self.go(case, server)
+        self.assertTrue(r["pass"], r["checks"])
+        self.assertNotIn("delivery", [c["name"] for c in r["checks"] if not c["pass"]])
+
     def test_a_task_the_model_never_started_fails_delivery(self):
         case = {"id": "a", "kind": "background", "turns": ["research phones", {"deliver": 0}], "hermes": {"tasks": [[{"finished": "x"}]]}, "expect": {}}
         r = self.go(case, FakeServer(say("Sure.")))

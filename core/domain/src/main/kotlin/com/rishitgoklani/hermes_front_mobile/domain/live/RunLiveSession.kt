@@ -192,22 +192,24 @@ class RunLiveSession(
         val telling = ArrayList<Telling>()
     }
 
-    /** [ahead]: answers already being spoken when the news was sent, which must finish before one counts as being about it. */
-    private class Telling(val event: com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent, var ahead: Int, var spoken: Boolean = false)
+    private class Telling(val event: com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent, var spoken: Boolean = false)
 
+    /** Sends [e] to the model, unless an answer is under way (text sent then cuts it off mid-sentence): it goes out when that answer ends. */
     private fun tell(e: com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent, t: Turn) {
-        if (!t.connected || t.ending || t.telling.any { it.event == e }) return
-        t.telling += Telling(e, if (t.speaking) 1 else 0)
+        if (!t.connected || t.ending || t.heard || t.pendingCalls.isNotEmpty() || t.telling.any { it.event == e }) return
+        t.telling += Telling(e)
         session.sendText(com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskTool.note(e))
     }
 
-    private fun speakingNow(t: Turn) { t.telling.forEach { if (it.ahead == 0) it.spoken = true } }
+    private fun speakingNow(t: Turn) { t.telling.forEach { it.spoken = true } }
 
-    /** An answer ended: news it spoke about is now told; anything else stays pending and is announced if the conversation ends first. */
+    /** An answer ended: news it spoke about is now told (anything else stays pending and is announced if the conversation ends first), and held news goes out. */
     private fun answered(t: Turn) {
         val done = t.telling.filter { it.spoken }
-        t.telling.removeAll(done.toSet()); t.telling.forEach { if (it.ahead > 0) it.ahead-- }
+        t.telling.removeAll(done.toSet())
         done.forEach { taskNews?.heard(it.event) }
+        t.heard = false
+        taskNews?.pending()?.forEach { tell(it, t) }
     }
 
     private suspend fun ProducerScope<VoiceEvent>.handle(e: LiveEvent, t: Turn, finished: CompletableDeferred<Unit>, config: (String?) -> LiveConfig) {
@@ -243,11 +245,11 @@ class RunLiveSession(
             }
             is LiveEvent.ToolCall -> { ensureHeard(); send(VoiceEvent.State(BotState.Working)); e.calls.forEach { runCall(it, t, finished) } }
             is LiveEvent.ToolCancel -> e.ids.forEach { t.pendingCalls.remove(it)?.cancel() }
-            LiveEvent.Interrupted -> { answered(t); dropAudio = false; t.entry?.let { log?.append(it, " [interrupted]"); log?.finish(it, ApiStatus.Ok) }; t.entry = null; speaker.flush(); t.speaking = false; t.heard = false; t.input.clear(); send(VoiceEvent.State(BotState.Listening)) }
+            LiveEvent.Interrupted -> { dropAudio = false; t.entry?.let { log?.append(it, " [interrupted]"); log?.finish(it, ApiStatus.Ok) }; t.entry = null; speaker.flush(); t.speaking = false; t.heard = false; t.input.clear(); answered(t); send(VoiceEvent.State(BotState.Listening)) }
             LiveEvent.TurnComplete -> {
-                answered(t)
-                dropAudio = false; t.speaking = false; t.heard = false; t.input.clear(); t.activity = clock()
+                dropAudio = false; t.speaking = false; t.input.clear(); t.activity = clock()
                 t.entry?.let { log?.finish(it, ApiStatus.Ok) }; t.entry = null
+                answered(t)
                 if (t.ending) { t.endReason = "goodbye"; finished.complete(Unit) } else send(VoiceEvent.State(BotState.Listening))
             }
             is LiveEvent.Resumable -> t.handle = e.handle
@@ -263,7 +265,7 @@ class RunLiveSession(
                         t.reconnects++
                         note(if (t.handle != null) "Connection dropped, reconnecting…" else "Connection dropped, starting a new session…")
                         delay(300L * t.reconnects)
-                        session.open(config(t.handle)); t.openedAt = clock(); t.connected = true; t.speaking = false
+                        session.open(config(t.handle)); t.openedAt = clock(); t.connected = true; t.speaking = false; t.heard = false
                         t.appState.forEach { (sec, text) -> session.sendContext(stateNote(sec, text)) }
                         taskNews?.pending()?.forEach { tell(it, t) }
                     }

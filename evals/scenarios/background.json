@@ -19,6 +19,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -46,6 +55,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -65,6 +83,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -139,6 +166,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -178,6 +214,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -250,6 +295,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -289,6 +343,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -321,6 +384,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -403,6 +475,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -453,6 +534,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -531,7 +621,7 @@
   "kind": "background",
   "tool": "hermes_task",
   "turns": [
-   "Have Hermes book me a cab to the airport.",
+   "Have Hermes book me a cab from home to Kempegowda airport, leaving right now, any sedan.",
    {
     "deliver": 0
    },
@@ -549,6 +639,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -591,6 +690,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -690,6 +798,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -717,6 +834,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -788,6 +914,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -827,6 +962,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -912,6 +1056,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -939,6 +1092,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -995,6 +1157,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -1022,6 +1193,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -1092,6 +1272,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -1132,6 +1321,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -1159,6 +1357,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -1244,6 +1451,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -1338,6 +1554,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -1408,6 +1633,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -1435,6 +1669,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -1483,6 +1726,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -1510,6 +1762,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -1578,6 +1839,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -1605,6 +1875,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -1662,6 +1941,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -1753,6 +2041,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -1780,6 +2077,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
@@ -1840,6 +2146,15 @@
        "args": {
         "task": {
          "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
         }
        }
       }
@@ -1868,6 +2183,15 @@
       "args": {
        "task": {
         "present": true
+       },
+       "mode": {
+        "not": {
+         "oneof": [
+          "reply",
+          "status",
+          "cancel"
+         ]
+        }
        }
       }
      },
