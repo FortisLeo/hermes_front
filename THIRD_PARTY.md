@@ -12,8 +12,9 @@ Per CLAUDE.md: permissive licenses only, pinned versions, listed here.
 | AndroidX (Compose, CameraX, DataStore, Lifecycle) | UI, camera, settings | see gradle/libs.versions.toml | Apache-2.0 | https://developer.android.com/jetpack |
 | MockK, Turbine, JUnit4 | Tests | see gradle/libs.versions.toml | Apache-2.0 / EPL-1.0 | |
 | androidx.webkit 1.12.1 | Google | Apache-2.0 | WebViewAssetLoader: serves bundled assets and the avatar folder to the viewer |
+| Agent-VScreen (portions adapted) | https://github.com/kilolonion/agent-vscreen commit a759e70d8dd4abe467ff262c34ae66e4f2146d86 | MIT, Copyright (c) 2026 kilolonion (notice kept in the file header) | Virtual screen host (`core/data/.../vscreen/host/FrameworkHostActions.kt`): system context in an `app_process` helper, per-display keyboard policy, input injection with a display id. Its AGPL detector model was not taken |
 
-Besides the two bundled JS libraries above and the vendored etcpak encoder files (license files next to them), no source was copied from other projects; everything else is a dependency.
+Besides the two bundled JS libraries above, the vendored etcpak encoder files (license files next to them) and the portions adapted from Agent-VScreen listed here, no source was copied from other projects; everything else is a dependency.
 | OpenSourceAvatars registry | https://github.com/ToxSam/open-source-avatars (data/projects.json, data/avatars/*.json) | repo has no licence file; models carry their own (CC0 / CC-BY) | Read at runtime only (catalog listing + model download); nothing is bundled. Catalog downloads are licence-checked by `VrmLicense` before install; user-uploaded files are not |
 | websockets (>=13,<18) | https://github.com/python-websockets/websockets | BSD-3-Clause | WebSocket server of the remote relay (`hermes-plugins/`); a pip requirement, no source copied |
 | AndroidX Room 2.8.5 | https://developer.android.com/jetpack/androidx/releases/room (androidx.room:room-runtime/ktx/compiler) | Apache-2.0 | Avatar library database (installed avatars) |

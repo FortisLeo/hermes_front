@@ -8,10 +8,11 @@ import com.rishitgoklani.hermes_front_mobile.domain.macro.UserAction
 class DeskbotAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() { super.onServiceConnected(); instance = this }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) lastPackage = event.packageName?.toString()
+        // What happens on the agent's virtual screen is not the user switching apps or showing something.
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && !offMainScreen(event)) lastPackage = event.packageName?.toString()
         // Teach by showing: only while someone is listening; otherwise nothing about the user's actions is read.
         val listener = onUserAction
-        if (event != null && listener != null) userActionOf(event)?.let(listener)
+        if (event != null && listener != null && !offMainScreen(event)) userActionOf(event)?.let(listener)
     }
     override fun onKeyEvent(event: android.view.KeyEvent): Boolean {
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN && event.repeatCount == 0 && comboDetector.onPress()) onKillCombo?.invoke()
@@ -19,6 +20,12 @@ class DeskbotAccessibilityService : AccessibilityService() {
     }
     override fun onInterrupt() {}
     override fun onDestroy() { if (instance === this) instance = null; super.onDestroy() }
+
+    private fun offMainScreen(e: AccessibilityEvent): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 33) return false
+        val display = e.source?.window?.displayId ?: return false
+        return display != android.view.Display.DEFAULT_DISPLAY
+    }
 
     private fun userActionOf(e: AccessibilityEvent): UserAction? {
         val pkg = e.packageName?.toString() ?: return null

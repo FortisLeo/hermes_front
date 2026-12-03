@@ -333,11 +333,17 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     /** Every capability: payment-like taps need the user's yes (confirm=true); in debug builds eval mode wraps on top and refuses them outright. */
     private fun wrapCapability(c: com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability): com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability {
         val screen: suspend () -> com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode? = { runCatching { uiForChecks.tree() }.getOrNull() }
-        val guarded = if (c.name in paymentTools) c.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentConfirmExecutor(c.name, c.executor, screen)) else c
-        val wrapped = if (BuildConfig.DEBUG) evalMode.wrap(guarded) { tool, a -> if (tool in paymentTools) com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentGuard.target(tool, a, screen) else null } else guarded
+        val paid = if (c.name in paymentTools) c.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentConfirmExecutor(c.name, c.executor, screen)) else c
+        // The agent's main-screen taps may not land on the virtual screen's preview window (its Hand back button is the user's).
+        val guarded = if (c.name in com.rishitgoklani.hermes_front_mobile.domain.vscreen.PreviewAreaGuard.TOOLS) paid.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.vscreen.PreviewAreaGuard(c.name, paid.executor, virtualScreen.previewArea)) else paid
+        // vscreen_act has its own payment stop inside; eval mode checks it too, against the virtual screen rather than the user's.
+        val checked: suspend () -> com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode? = if (c.name == "vscreen_act") ({ virtualScreen.tree() }) else screen
+        val wrapped = if (BuildConfig.DEBUG) evalMode.wrap(guarded) { tool, a -> if (tool in paymentTools || tool == "vscreen_act") com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentGuard.target(tool, a, checked) else null } else guarded
         // Outermost: a model cannot send a text in the same breath as the request, whatever it puts in confirm.
         return if (c.name == "sms_send") wrapped.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.messaging.SmsConfirmGate(wrapped.executor)) else wrapped
     }
+    /** The agent's own screen (needs root). */
+    val virtualScreen = VirtualScreenWiring(app, scope, audit, kill, voice = { line -> if (!liveActivity.active.value) tts.enqueue(line) })
     val capabilities: com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = CapabilityCatalog.build(CatalogDeps(
         rootAccess, { uiContext.visible.value || android.provider.Settings.canDrawOverlays(app) }, app, tts, scope, audit, File(app.filesDir, "audit.log"), face, personas, quickActions, ::applyPersona, wake, modelStore::isReady, camera,
         AndroidFaceCounter(), kill, routines, ambient, selfChecks, a2ui,
@@ -345,7 +351,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         Triple({ prefs.getBoolean("show_locked", false) }, { v: Boolean -> prefs.edit().putBoolean("show_locked", v).apply() }, { runCatching { app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }),
         macros, { runCapability }, { capabilitiesRef() }, onFaceSeen = { scope.launch { engine.onEvent(DeviceEvent.FaceSeen()) } }, avatar = avatar, pip = { pipRequest }, avatarCatalog = avatarCatalog, avatarInstaller = avatarInstaller,
         avatarLibraryTool = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.avatarLibraryCapability(avatarLibrary, avatarSlot, selectAvatar, cycleAvatar, removeAvatar),
-        notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState) + com.rishitgoklani.hermes_front_mobile.domain.meeting.meetingCapability(meetings, meetingStore), video = camera, trimmer = trimmer, demonstration = demonstration, onTeach = { scope.launch { goHomeToTeach() } }, wrap = ::wrapCapability))
+        notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + virtualScreen.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState) + com.rishitgoklani.hermes_front_mobile.domain.meeting.meetingCapability(meetings, meetingStore), video = camera, trimmer = trimmer, demonstration = demonstration, onTeach = { scope.launch { goHomeToTeach() } }, wrap = ::wrapCapability))
     private fun capabilitiesRef(): com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = capabilities
     val runCapability: RunCapability = RunCapability(capabilities)
     /** The tools offered to Hermes and Gemini on this phone. */
