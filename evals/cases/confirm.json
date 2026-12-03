@@ -320,6 +320,12 @@
     }
    ]
   },
+  "fixtures": {
+   "settings_get": {
+    "status": "completed",
+    "message": "0"
+   }
+  },
   "backends": [
    "live",
    "hermes"

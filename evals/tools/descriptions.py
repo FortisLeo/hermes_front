@@ -64,7 +64,7 @@ D = {
  "screenshot": "Capture the screen as a base64 JPEG in data.image_base64. You usually cannot see it: to understand a screen use ui_tree or ocr, and only use screenshot to save or send a picture of the screen.",
  "overlay_text": "Show a caption over any app (click-through) at position top|bottom for duration_ms (0 = until overlay_clear). Pass the caption as `text`. Use for \"put the words ... on screen\".",
  "overlay_clear": "Remove every Deskbot overlay (captions, highlights, drawings). Use for \"clear that\" after overlay_text, overlay_highlight or overlay_draw.",
- "overlay_highlight": "Draw a highlight box around the element matching text or desc, or around x,y,w,h, for duration_ms (default 4000). Use to point at something on screen while you explain it.",
+ "overlay_highlight": "Draw a highlight box around the element matching text or desc, or around a centre point x,y from ui_tree, or the rectangle x,y,w,h, for duration_ms (default 4000). Use to point at something on screen while you explain it.",
  "pip_face": "Shrink the Deskbot face into a small picture-in-picture window that floats above other apps (tap it to come back). Use when the user wants to use another app but keep you visible.",
  "overlay_draw": "Draw annotations over any app for duration_ms (default 5000, max 30000): shapes=[{type circle|rect|line|arrow|text, x, y, r|w,h|x2,y2|text, color #RRGGBB}] as JSON. Use to circle or underline things on screen.",
  "face_bubble": "A floating bot face over other apps: action=on|off|status (drag to move, tap to open the app). Use for \"keep a bubble on screen\".",

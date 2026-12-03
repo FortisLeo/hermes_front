@@ -848,6 +848,16 @@
       {
        "name": "overlay_highlight",
        "args": {
+        "x": 900,
+        "y": 200,
+        "w": {
+         "present": false
+        }
+       }
+      },
+      {
+       "name": "overlay_highlight",
+       "args": {
         "x": {
          "range": [
           700,
