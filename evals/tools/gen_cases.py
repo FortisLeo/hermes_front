@@ -261,7 +261,7 @@ C(g, "archive_unzip", "Unzip /sdcard/Download/a.zip into /sdcard/Documents/a.", 
 C(g, "persona_delete", "Delete the pirate persona.", {"id": M("pirate")}, fixtures={"persona_list": fixed("* default: Default eyes\n  pirate: Pirate\n  zen: Zen")}); C(g, "persona_delete", "remove the zen persona pack", {"id": M("zen")}, fixtures={"persona_list": fixed("* default: Default eyes\n  pirate: Pirate\n  zen: Zen")})
 C(g, "routine_remove", "Delete the night-charge routine.", {"id": M("night-charge")}); C(g, "routine_remove", "remove my charging routine", {"id": M("charg|night")}, fixtures={"routine_list": {"status": "completed", "message": "night-charge: when charger_connected"}})
 C(g, "macro_delete", "Delete the morning macro.", {"name": M("morning")}); C(g, "macro_delete", "get rid of the cleanup macro", {"name": M("cleanup")})
-C(g, "place_remove", "Remove the office place.", {"name": M("office")}); C(g, "place_remove", "forget my saved home location", {"name": M("home")})
+C(g, "place_remove", "Remove the office place.", {"name": M("office")}, fixtures={"place_list": fixed("home (12.97, 77.59); office (12.93, 77.62)")}); C(g, "place_remove", "forget my saved home location", {"name": M("home")})
 # ---- behaviour cases ------------------------------------------------------------------------------------------------------
 g = "behaviour"
 NOTOOL = {"no_tool": True, "reply": {"max_words": 45}}

@@ -270,8 +270,10 @@ def score(case, calls, reply, backend="live", known_tools=None, elapsed_s=None, 
         check("reply_text", not pats, "; ".join(pats))
     if r.get("speakable", True):
         found = []
+        # Reading back a number the user gave (a phone number to text) is not reading out a raw id.
+        given = re.sub(r"\D", "", " ".join(say_text(t) for t in case.get("turns", [])))
         for rx, what in _SPEAK_BAD:
-            m = rx.search(spoken)
+            m = next((x for x in rx.finditer(spoken) if not (what == "raw id or timestamp" and x.group(0) in given)), None)
             if m:
                 found.append("%s %r" % (what, m.group(0)[:30]))
         check("speakable", not found, "; ".join(found))

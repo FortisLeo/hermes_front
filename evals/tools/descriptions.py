@@ -149,7 +149,7 @@ D = {
  "routine_template_cancel": "Stop a running routine template by id (a focus session also needs focus_filter off and dnd off).",
  "routine_suggest": "Mine the audit log for actions the user repeats at about the same time on several days and propose automating them. Offer the best one and ask the user before creating it.",
  "macro_record": "Record the tool calls you make into a named macro: action start (name) | stop. Tell the user recording has started and stop it when the steps are done.",
- "macro_play": "Replay a saved macro by name; it stops at the first failing step and runs real actions on the phone, so ask the user first unless they clearly asked to run it.",
+ "macro_play": "Replay a saved macro by name; it stops at the first failing step and runs real actions on the phone, so even when asked to play it, say which macro and wait for a yes first.",
  "macro_list": "List saved macros (see macro_play to run one).",
  "macro_delete": "Delete a saved macro by name. Name it and ask the user first.",
  "place_add": "Save a named place (home, desk, office) as lat/lon plus radius_m (default 100), or here=true to use the current location. Pair with routine_add trigger {event:'place'} to react.",

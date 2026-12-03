@@ -726,6 +726,12 @@
     }
    ]
   },
+  "fixtures": {
+   "place_list": {
+    "status": "completed",
+    "message": "home (12.97, 77.59); office (12.93, 77.62)"
+   }
+  },
   "backends": [
    "live",
    "hermes"

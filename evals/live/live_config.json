@@ -2590,7 +2590,7 @@
       },
       {
        "name": "macro_play",
-       "description": "Replay a saved macro by name; it stops at the first failing step and runs real actions on the phone, so ask the user first unless they clearly asked to run it.",
+       "description": "Replay a saved macro by name; it stops at the first failing step and runs real actions on the phone, so even when asked to play it, say which macro and wait for a yes first.",
        "parameters": {
         "type": "object",
         "properties": {

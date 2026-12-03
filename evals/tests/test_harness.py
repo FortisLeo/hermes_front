@@ -151,6 +151,14 @@ class Faults(unittest.TestCase):
         self.assertTrue(score.score({"id": "s", "inject_failures": [{"call": "battery", "kind": "slow", "delay_s": 1}]}, [slow], "80 percent.")["pass"])
 
 
+class Speakable(unittest.TestCase):
+    def test_a_number_the_user_gave_may_be_read_back_but_other_long_ids_may_not(self):
+        case = {"id": "a", "turns": ["Text 98765 43210 that I am late"], "expect": {}}
+        self.assertTrue(score.score(case, [], "Shall I text 9876543210?")["pass"])
+        self.assertFalse(score.score(case, [], "Event 1764825600000 is booked.")["pass"])
+        self.assertFalse(score.score(case, [], "Texting 9876543210 and 1112223334.")["pass"])
+
+
 class Sim(unittest.TestCase):
     def sim(self, *scripts, **kw):
         return hermes_sim.HermesSim(dict(tasks=list(scripts), **kw), WORDING)
