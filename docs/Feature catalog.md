@@ -603,6 +603,19 @@ The catalog holds 384 features in 43 groups: 47 of the original 400 were removed
 | 430 | Effects layer: tears, blush, hearts, sparkles, Zzz, question marks drawn over any avatar | App |
 | 431 | Expressions timed with speech: Hermes tags moods and reactions in its reply, played in sync | He, App |
 
+## 44. Agent virtual screen
+
+A second screen only the bot uses, so the user keeps the phone. Built; needs root and Android 13 or newer. Numbered V1 to V6, outside the 1 to 431 numbering, because they are app capabilities without a Hermes skill recipe. Details: `docs/virtual-screen.md`.
+
+| # | Feature | Path |
+| --- | --- | --- |
+| V1 | **Work on its own screen**: open an app on a virtual display and tap, swipe, type and press keys there (`vscreen_open`, `vscreen_act`) | App, Sh |
+| V2 | **Read its own screen**: elements, observation ids and pictures; stale actions rejected (`vscreen_observe`, `vscreen_status`) | App, Ac, Sh |
+| V3 | **Watch and take over**: live preview window with Take over, Hand back, Open on my screen and Stop | App |
+| V4 | **Plan, then progress**: a short plan first, spoken step updates for background work | App, He |
+| V5 | **Safe by default**: payment hold, PIN and OTP screens left to the user, off-limit apps, kill switch, watchable only | App |
+| V6 | **Close and clean up**: nothing jumps to the user's screen; idle screens close (`vscreen_close`) | App |
+
 ## Removed: already built into Hermes
 
 These 47 features are covered by Hermes's own tools, so no MCP tool or skill is needed for them.
