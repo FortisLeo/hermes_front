@@ -25,7 +25,7 @@ fun interface HostLauncher {
  * The virtual screen as the app sees it: every port is a request to the privileged host. The host starts with [create] and ends with
  * [destroy]; if it dies in between, the display is gone with it and every later call says so.
  */
-class RemoteVirtualScreen(private val launcher: HostLauncher) : VirtualDisplayPort, VirtualInputPort, VirtualTaskPort, VirtualTreeSource {
+class RemoteVirtualScreen(private val launcher: HostLauncher, private val log: (String) -> Unit = {}) : VirtualDisplayPort, VirtualInputPort, VirtualTaskPort, VirtualTreeSource {
     private val mutex = Mutex()
     @Volatile private var link: HostLink? = null
     @Volatile private var current: VDisplay? = null
@@ -82,10 +82,12 @@ class RemoteVirtualScreen(private val launcher: HostLauncher) : VirtualDisplayPo
         val reply = try {
             HostProtocol.parse(pipe.exchange(HostProtocol.request(id, op, args), timeoutMs))?.takeIf { it.number("id") == id }
         } catch (e: CancellationException) {
+            log("host dropped: $op was cancelled (${e::class.simpleName})")
             drop(); throw e   // a half-done exchange would leave the next reply out of step
         } catch (e: Exception) {
+            log("$op failed: ${e::class.simpleName}: ${e.message}")
             null
-        } ?: run { drop(); throw VScreenException(STOPPED) }
+        } ?: run { log("host dropped: no usable reply to $op"); drop(); throw VScreenException(STOPPED) }
         if (!reply.flag("ok")) throw VScreenException("The virtual screen refused that: ${reply.text("error").orEmpty().take(120)}")
         return reply
     }
