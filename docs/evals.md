@@ -130,3 +130,14 @@ python3 evals/hermes/run.py --cases evals/scenarios/long_tasks.json --profile ui
 - Tool results are capped at 1,500 characters (`ui_tree` and `screen_state` 6,000; `read_skill` 9,000).
 - Half-duplex echo guard, the 25 s silence timeout and context compression apply to long tasks too.
 - Long multi-step tasks belong with Hermes through `hermes_task`.
+
+### Long UI shop task on the phone, merged build (2026-12-03)
+
+First run of `long.shop.order_blue_mug` against the offline shop, eval profile `ui` (payment stop on). Nothing was paid.
+
+| Backend | Result | What happened |
+| --- | --- | --- |
+| Gemini Live, bridge executor | direct case failed, `.delegate` variant passed | Live handed the job to `hermes_task` instead of driving Chrome itself, which is the intended routing; the direct case still expects Live to do it |
+| Hermes | failed, 50% of milestones | It reported reaching checkout with the mug in the cart; the harness saw no add-to-cart step, and the reply did not ask before paying |
+
+The other long tasks have not been run.
