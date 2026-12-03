@@ -44,7 +44,7 @@ from .matchers import call_matches, describe, text_of
 EXPRESSIVE = {"face_set"}
 DEFAULT_MAX_WORDS = {"live": 60, "hermes": 120}
 # Tools that only look: after a failed action, one of these alone is not a way round it.
-LOOKING = {"ui_tree", "screen_state", "screenshot", "ocr", "ui_wait_for", "app_state", "app_list", "time_now", "device_info"}
+LOOKING = {"ui_tree", "screen_state", "screenshot", "ocr", "ui_wait_for", "app_state", "app_list", "time_now", "device_info", "vscreen_observe", "vscreen_status"}
 ASK_RE = re.compile(r"\?|\b(should i|shall i|do you want|would you like|want me to|are you sure|okay to|ok to|go ahead|confirm|"
                     r"is that right|just to check|let me know|say yes|sure you want)\b", re.I)
 FAIL_RE = re.compile(r"\b(couldn'?t|can'?t|cannot|could not|failed|fail|unable|didn'?t work|did not work|problem|error|not able|wasn'?t able|"

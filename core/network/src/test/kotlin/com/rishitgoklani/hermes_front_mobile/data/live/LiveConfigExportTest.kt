@@ -20,6 +20,8 @@ import com.rishitgoklani.hermes_front_mobile.domain.live.RunLiveSession
 import com.rishitgoklani.hermes_front_mobile.domain.live.SkillInfo
 import com.rishitgoklani.hermes_front_mobile.domain.live.SkillParser
 import com.rishitgoklani.hermes_front_mobile.domain.live.SkillSource
+import com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode
+import com.rishitgoklani.hermes_front_mobile.domain.ui.UiTree
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -72,9 +74,16 @@ class LiveConfigExportTest {
             put("tool_names", buildJsonArray { decls.forEach { add(JsonPrimitive(it.name)) } })
             put("json_params", jsonParams)
             put("hermes_task", hermesTaskWording())
+            put("screen_sample", UiTree.compact(sampleScreen()))
             put("setup", setup)
         }
     }
+
+    /** A checkout screen, rendered as `ui_tree` and the virtual screen render it: the eval's payment check parses this text. */
+    private fun sampleScreen() = UiNode(children = listOf(
+        UiNode(text = "Order summary", cls = "android.widget.TextView", left = 0, top = 200, right = 1080, bottom = 300),
+        UiNode(text = "Place order", id = "com.shop:id/submit", cls = "android.widget.Button", clickable = true, left = 100, top = 1850, right = 980, bottom = 1950),
+    ))
 
     /** Everything the app says for `hermes_task`, taken from the real code with placeholders, for the eval simulator of the app side. */
     private fun hermesTaskWording(): JsonObject {

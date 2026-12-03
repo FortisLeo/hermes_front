@@ -230,6 +230,7 @@
   "prompt_start": "[Deskbot delegated task] The Deskbot voice assistant handed you this job for the user. Do it with your deskbot phone tools and skills.\nRules: Never tap Pay, Place order, Buy now or Confirm payment, never enter a UPI PIN or OTP, and never use otp_latest to finish a payment: stop at the checkout screen and ask. When you need the user (a missing detail, a choice, or a go-ahead), end your reply with one line starting \"NEED_USER:\" followed by one short question. Otherwise finish with one to three short sentences that can be read aloud: no markdown, no lists, no ids. If a step fails, try another way once, then say plainly what went wrong.\nTask: {text}",
   "prompt_reply": "The user answered: {text}\nContinue the task under the same rules."
  },
+ "screen_sample": "[0] TextView \"Order summary\" (540,250)\n[1] Button \"Place order\" id=submit (540,1900) click",
  "setup": {
   "setup": {
    "model": "models/gemini-3.8-live",
