@@ -1,9 +1,9 @@
 # Deskbot — Android body for a Hermes Agent desk robot
 
-An Android phone becomes a desk robot. It was built for a dedicated, rooted phone, and also runs on a **stock phone with Hermes on your computer or server** ([guide](docs/guides/remote-hermes.md)) or with Gemini Live alone. **Hermes Agent** (running in Termux on the same phone) is the brain. This app is the body: a full-screen animated face or 3D avatar, a voice loop, camera, screen control and about 158 phone tools that Hermes calls through a local bridge.
+An Android phone becomes a desk robot. It was built for a dedicated, rooted phone, and also runs on a **stock phone with Hermes on your computer or server** ([guide](docs/guides/remote-hermes.md)) or with Gemini Live alone. **Hermes Agent** (running in Termux on the same phone) is the brain. This app is the body: a full-screen animated face or 3D avatar, a voice loop, camera, screen control and about 163 phone tools that Hermes calls through a local bridge.
 
 ```
-Hermes (Termux) --deskbot-phone plugin--> Bridge 127.0.0.1:8643 --> Android app (~158 tools)
+Hermes (Termux) --deskbot-phone plugin--> Bridge 127.0.0.1:8643 --> Android app (~163 tools)
 Android app --OpenAI-compatible API (SSE)--> Hermes 127.0.0.1:8642 (chat, images, local time context)
 ```
 
@@ -76,13 +76,19 @@ Items marked † are built and unit-tested but not yet confirmed by use on the p
 - **Personality per avatar†:** manner and catchphrases that match the voice, editable on the Avatars screen.
 - **Floating avatar†:** when the app is minimised the 3D avatar sits bottom right over other apps, with no background; drag, tap or long-press it.
 
-### Phone control (about 158 bridge tools)
+### Phone control (about 163 bridge tools)
 - Screen and input: accessibility tree, tap, swipe, drag, type, back and home, screenshot, OCR, highlight, wait-for.
 - Apps and system: open, stop and list apps, settings, radios, volume, brightness, torch, vibration, alarms, timers, clipboard, intents, root shell (deny-listed and audited).
 - Messages and life: notifications (read, rank, act, history, one-time codes), SMS, call log, contacts, calendar, location, places and geofences, reminders.
 - Camera and sound: photos, video, time-lapse, code and document scanning, object counting, audio recording, sound and visual watchers.
 - Files and network: file tools, archives, notes, downloads, LAN scan, Wake-on-LAN, DNS, port check, MQTT, HTTP, local folder server.
 - Automation: event routines, macros, **teach by showing†** (your own taps become a replayable macro), self-test, health score, safe mode.
+
+### Agent virtual screen†
+- The bot gets its own Android display to open and drive apps while you keep using the phone (`vscreen_open`, `observe`, `act`, `close`, `status`). Needs root and Android 13+.
+- A small live window shows what it is doing, with **Take over**, **Hand back**, **Open on my screen** and **Stop**; it states a short plan and reports progress.
+- Enforced in code: it never acts on your screen, never opens payment or banking apps, stops before paying, and leaves PIN and OTP screens to you.
+- Not working yet from the installed app on the test phone (the screen closes while opening); being fixed. Details: [docs/virtual-screen.md](docs/virtual-screen.md).
 
 ### Meeting notes†
 Offline transcription on the phone (no audio saved), a summary with action items, and a red recording bar with Stop.
