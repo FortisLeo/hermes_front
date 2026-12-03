@@ -29,6 +29,8 @@ interface VirtualDisplayPort {
     suspend fun create(spec: VDisplaySpec = VDisplaySpec()): VDisplay
     /** Destroys the display and everything on it. Safe to call when there is none. */
     suspend fun destroy()
+    /** Asks whoever holds the display whether it is still there; throws [VScreenException] when it is not. */
+    suspend fun verify()
     /** A JPEG of the virtual display no wider than [maxWidth], or null when nothing has been drawn yet. */
     suspend fun screenshot(maxWidth: Int = 720): ByteArray?
 }

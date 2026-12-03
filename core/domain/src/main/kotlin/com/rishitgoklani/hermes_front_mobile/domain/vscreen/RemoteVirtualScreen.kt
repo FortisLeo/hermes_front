@@ -2,8 +2,12 @@ package com.rishitgoklani.hermes_front_mobile.domain.vscreen
 
 import com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -25,7 +29,7 @@ fun interface HostLauncher {
  * The virtual screen as the app sees it: every port is a request to the privileged host. The host starts with [create] and ends with
  * [destroy]; if it dies in between, the display is gone with it and every later call says so.
  */
-class RemoteVirtualScreen(private val launcher: HostLauncher) : VirtualDisplayPort, VirtualInputPort, VirtualTaskPort, VirtualTreeSource {
+class RemoteVirtualScreen(private val log: (String) -> Unit = {}, private val launcher: HostLauncher) : VirtualDisplayPort, VirtualInputPort, VirtualTaskPort, VirtualTreeSource {
     private val mutex = Mutex()
     @Volatile private var link: HostLink? = null
     @Volatile private var current: VDisplay? = null
@@ -52,6 +56,11 @@ class RemoteVirtualScreen(private val launcher: HostLauncher) : VirtualDisplayPo
         drop()
     }
 
+    override suspend fun verify() {
+        val answered = request("ping", 5_000).number("display")
+        if (answered != current?.id) { mutex.withLock { drop() }; throw VScreenException(STOPPED) }
+    }
+
     override suspend fun screenshot(maxWidth: Int): ByteArray? = request("shot") { put("max_width", maxWidth) }.text("jpeg")?.let { java.util.Base64.getDecoder().decode(it) }
 
     override suspend fun tap(x: Int, y: Int, durationMs: Long) = request("tap") { put("x", x); put("y", y); put("ms", durationMs) }.flag("done")
@@ -75,17 +84,27 @@ class RemoteVirtualScreen(private val launcher: HostLauncher) : VirtualDisplayPo
         call(op, timeoutMs, args)
     }
 
-    /** Sends one request; the caller holds [mutex]. A broken pipe drops the display; a refusal by the host keeps it. */
+    /**
+     * Sends one request; the caller holds [mutex]. Once sent, the exchange is finished even if the caller is cancelled meanwhile (a screen
+     * refresh that is no longer wanted must not cost the screen): a half-done exchange would leave the next reply out of step. A broken or
+     * silent pipe drops the display; a refusal by the host keeps it.
+     */
     private suspend fun call(op: String, timeoutMs: Long, args: JsonObjectBuilder.() -> Unit = {}): JsonObject {
         val pipe = link ?: throw VScreenException(CLOSED)
+        currentCoroutineContext().ensureActive()
         val id = ++seq
-        val reply = try {
-            HostProtocol.parse(pipe.exchange(HostProtocol.request(id, op, args), timeoutMs))?.takeIf { it.number("id") == id }
-        } catch (e: CancellationException) {
-            drop(); throw e   // a half-done exchange would leave the next reply out of step
-        } catch (e: Exception) {
-            null
-        } ?: run { drop(); throw VScreenException(STOPPED) }
+        val reply = withContext(NonCancellable) {
+            val answer = try {
+                HostProtocol.parse(pipe.exchange(HostProtocol.request(id, op, args), timeoutMs))?.takeIf { it.number("id") == id }
+            } catch (e: Exception) {   // includes the pipe's own time limit, which arrives as a cancellation
+                log("$op failed: ${e::class.simpleName}: ${e.message}")
+                null
+            }
+            if (answer == null) { log("host dropped: no usable reply to $op"); drop() }
+            answer
+        }
+        currentCoroutineContext().ensureActive()
+        reply ?: throw VScreenException(STOPPED)
         if (!reply.flag("ok")) throw VScreenException("The virtual screen refused that: ${reply.text("error").orEmpty().take(120)}")
         return reply
     }

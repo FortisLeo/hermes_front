@@ -36,6 +36,7 @@ class OpenVirtualScreen(
         val announce = progress.planned(plan)?.let { "$it\n" }.orEmpty()
         delay(settleMs)
         val observation = session.look(display)
+        session.requireStillOpen(display, fence)
         safety.readRefusal(observation.tree)?.let { throw VScreenRefused(VirtualScreenSession.denied(it)) }
         val (screen, data) = VirtualScreenSession.describe(observation, display)
         ActionResult.completed("Opened ${target.label} on the virtual screen.\n$announce$screen", data)

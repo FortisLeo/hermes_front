@@ -21,7 +21,7 @@ data class PreviewUi(val title: String, val status: String, val buttons: List<Pr
     companion object {
         fun of(state: VScreenState): PreviewUi? = when (state.phase) {
             VPhase.Closed -> null
-            VPhase.Agent -> PreviewUi("Deskbot's screen: ${state.app}", state.progress.brief() ?: state.goal.ifBlank { "Working" }, listOf(PreviewButton.TakeOver, PreviewButton.Stop), false)
+            VPhase.Agent -> PreviewUi("Deskbot: ${state.app}", state.progress.brief() ?: state.goal.ifBlank { "Working" }, listOf(PreviewButton.TakeOver, PreviewButton.Stop), false)
             VPhase.User -> PreviewUi("Your turn: ${state.app}", "Deskbot is waiting. Tap and swipe the picture.",
                 listOf(PreviewButton.Back, PreviewButton.HandBack, PreviewButton.ToPhone, PreviewButton.Stop), true)
         }

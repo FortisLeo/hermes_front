@@ -75,7 +75,16 @@ Checked with the APK pushed to `/data/local/tmp` (not installed), debug and R8 r
 - `uiautomator dump --windows` also sees the display, but it unbinds accessibility services while it runs, so it is not used.
 - An element tree read during a page slide gives wrong coordinates, so an observation waits until two reads agree.
 
-Only unit tested (needs the installed app): starting the host from the app's own `su`, the accessibility-service tree rung, the preview window and its real-touch check, the overlay and lock gates, spoken progress, "Open on my screen" onto display 0, and the kill switch on the device.
+Checked with the installed debug app through the tool bridge (Settings only):
+
+- The app starts the host through its own `su` as the shell user; most element trees come from the accessibility service; top focused display stays 0 and no keyboard appears; main-screen `ui_tree` still reads Deskbot.
+- 12 of 12 opens with a plan survive; stale ids are refused; tap, Back, swipes, typing and observe with a picture work.
+- The preview window shows the live picture, progress, Take over and Stop. After Take over, observe, act, open and close are refused; main-screen taps on the window and `input -d` are refused; injected taps on the picture and on Hand back are ignored.
+- Open on my screen moves the app to the phone and closes the virtual screen; Stop closes it and refuses a reopen for 30 seconds; close leaves no host process.
+
+Still to be checked by a person: a real finger on Hand back and on the picture, spoken progress, the locked-phone and missing-overlay-permission refusals, and the kill switch on the device.
+
+A bug found this way: the preview's picture request was cancelled by a progress update, and the client dropped the host (and so the display) on any cancellation. A sent request is now always finished, a time-out is reported as a stopped screen, and no operation reports success without asking the host that the display is still there.
 
 ## Limits
 

@@ -41,6 +41,7 @@ class FakeVirtualScreen(var screen: UiNode? = null) : HostActions, VirtualDispla
     override suspend fun destroy() { if (current != null) { destroyed++; taskList.removeAll { it.displayId == current?.id }; current = null } }
     /** The host process died: the display is gone without anybody asking. */
     fun die() { taskList.removeAll { it.displayId == current?.id }; current = null }
+    override suspend fun verify() { alive() }
     override suspend fun screenshot(maxWidth: Int): ByteArray? { alive(); return picture }
     override suspend fun tap(x: Int, y: Int, durationMs: Long) = input("tap $x,$y${if (durationMs > 300) " long" else ""}")
     override suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long) = input("swipe $x1,$y1 $x2,$y2")
