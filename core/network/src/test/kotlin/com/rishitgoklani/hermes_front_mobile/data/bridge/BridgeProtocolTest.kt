@@ -34,6 +34,14 @@ class BridgeProtocolTest {
         assertEquals("hi", r["message"]!!.jsonPrimitive.content)
     }
 
+    @Test fun everyAuthorisedCallIsReportedBeforeItRunsSoADelegatedTaskShowsProgress() {
+        val seen = mutableListOf<String>()
+        val p = BridgeProtocol(CapabilityRegistry(listOf(echo, boom)), onCall = { n, a -> seen += "$n $a"; error("a broken listener must not break the call") }) { "tok" }
+        assertTrue("completed" in runBlocking { p.handle("""{"method":"call","name":"echo","arguments":{"text":"hi"},"token":"tok"}""") })
+        runBlocking { p.handle("""{"method":"call","name":"echo","token":"bad"}"""); p.handle("""{"method":"list","token":"tok"}""") }
+        assertEquals(listOf("""echo {"text":"hi"}"""), seen)
+    }
+
     @Test fun wrongTokenDenied() = assertEquals("denied", status("""{"method":"list","token":"nope"}"""))
     @Test fun missingTokenDenied() = assertEquals("denied", status("""{"method":"list"}"""))
     @Test fun emptyConfiguredTokenDeniesEverything() {

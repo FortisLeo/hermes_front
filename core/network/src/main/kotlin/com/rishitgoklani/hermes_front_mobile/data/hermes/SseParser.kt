@@ -14,6 +14,8 @@ object SseParser {
     sealed interface Event {
         data class Delta(val text: String) : Event
         data object Done : Event
+        /** The final chunk's reason; anything but "stop" means the agent failed or stopped early, with [error] saying why when Hermes does. */
+        data class Finish(val reason: String, val error: String?) : Event
     }
 
     /** Returns null for lines that carry no content (comments, blank, role-only chunks). */
@@ -23,9 +25,15 @@ object SseParser {
         if (payload.isEmpty()) return null
         if (payload == "[DONE]") return Event.Done
         val obj = runCatching { json.parseToJsonElement(payload).jsonObject }.getOrNull() ?: return null
-        val content = obj.firstDeltaContent() ?: return null
-        return if (content.isEmpty()) null else Event.Delta(content)
+        val content = obj.firstDeltaContent()
+        if (!content.isNullOrEmpty()) return Event.Delta(content)
+        return obj.finish()
     }
+
+    private fun JsonObject.finish(): Event.Finish? = runCatching {
+        val reason = this["choices"]!!.jsonArray[0].jsonObject["finish_reason"]?.jsonPrimitive?.contentOrNull ?: return null
+        Event.Finish(reason, (this["error"] as? JsonObject)?.get("message")?.jsonPrimitive?.contentOrNull)
+    }.getOrNull()
 
     private fun JsonObject.firstDeltaContent(): String? = runCatching {
         this["choices"]!!.jsonArray[0].jsonObject["delta"]!!.jsonObject["content"]?.jsonPrimitive?.contentOrNull

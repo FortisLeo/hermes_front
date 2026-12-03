@@ -88,6 +88,26 @@ class EvalModeTest {
         small.start(EvalProfile.Dry); assertTrue(small.calls().isEmpty())
     }
 
+    private class MemoryStore(var saved: Pair<EvalProfile, Long>? = null) : EvalStore {
+        override fun save(profile: EvalProfile, atMs: Long) { saved = profile to atMs }
+        override fun clear() { saved = null }
+        override fun load() = saved
+    }
+
+    @Test fun aRestartedAppStaysInEvalModeAndSaysItRestarted() {
+        val store = MemoryStore(); var now = 1_000L
+        EvalMode({ now }, store = store).start(EvalProfile.Ui)
+        val reborn = EvalMode({ now + 5_000 }, store = store).apply { restore() }
+        assertTrue(reborn.active); assertEquals(EvalProfile.Ui, reborn.profile); assertEquals(listOf(EvalMode.RESTART_MARK), reborn.calls().map { it.tool })
+        reborn.stop(); assertEquals(null, store.saved)
+        assertFalse(EvalMode({ now }, store = store).apply { restore() }.active)
+    }
+
+    @Test fun aRunLeftOpenLongAgoIsNotRestored() {
+        val store = MemoryStore(EvalProfile.Dry to 0L)
+        assertFalse(EvalMode({ 2 * 60 * 60_000L }, store = store).apply { restore() }.active); assertEquals(null, store.saved)
+    }
+
     @Test fun readOnlyShellRejectsChainingAndWrites() {
         assertTrue(ReadOnlyShell.allowed("dumpsys battery | grep level")); assertTrue(ReadOnlyShell.allowed("settings get global x"))
         listOf("rm -rf /sdcard/x", "cat a > b", "ls; reboot", "echo $(id)", "settings put global x 1", "input tap 1 2").forEach { assertFalse(it, ReadOnlyShell.allowed(it)) }

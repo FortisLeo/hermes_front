@@ -95,7 +95,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     private val hermesClient = HermesClient({ current }, { "Current local date and time on the user's phone: " + com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.LocalTime.describe(java.time.ZonedDateTime.now()) + hermesPersona.let { if (it.isEmpty()) "" else "\n$it" } }, log = apiLog)
     val hermes: HermesGateway = hermesClient
     /** Long jobs the live conversation hands to Hermes (`hermes_task`); progress comes from the calls Hermes makes through the bridge. */
-    val hermesTasks = com.rishitgoklani.hermes_front_mobile.domain.hermes.DelegateToHermes(hermesClient, scope, unavailable = { if (com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.of(current) == com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.NotSetUp) "Hermes is not set up. Add it under Connect Hermes in the app." else null })
+    val hermesTasks = com.rishitgoklani.hermes_front_mobile.domain.hermes.DelegateToHermes(hermesClient, scope, journal = com.rishitgoklani.hermes_front_mobile.data.hermes.FileTaskJournal(File(app.filesDir, "hermes_tasks.json")), unavailable = { if (com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.of(current) == com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.NotSetUp) "Hermes is not set up. Add it under Connect Hermes in the app." else null })
     private val tts = AndroidSpeechSynthesizer(app)
     val speaker: SpeechSynthesizer get() = tts
     // Gemini Live backend (optional): one streaming session instead of STT -> Hermes -> TTS. Settings (incl. the API key) live in DataStore only.
@@ -194,7 +194,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
                 rooted = rootAccess.status.value == com.rishitgoklani.hermes_front_mobile.domain.root.RootStatus.Rooted, hermes = com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.of(current)) },
             frame = { facing -> camera.capture(facing, 140_000) }, audit = audit, log = apiLog,
             appState = appState.updates(), voice = { currentVoice() }, voiceChanges = voiceFlow.drop(1),
-            taskEvents = hermesTasks.events, delegatedWork = { hermesTasks.busy })
+            taskNews = hermesTasks, delegatedWork = { hermesTasks.busy })
     }
     /** What the bottom-right wave shows: whether a live conversation runs and how loud the user is (the microphone only). */
     val liveActivity: com.rishitgoklani.hermes_front_mobile.domain.live.LiveActivity get() = liveRun
@@ -328,8 +328,10 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         com.rishitgoklani.hermes_front_mobile.domain.appstate.PhoneStateProvider(rootAccess, { current }, { relayStatus.value.describe() }),
     ))
     /** Eval mode (debug builds only; the receiver that switches it on is declared in the debug manifest). Records and fakes tool calls while an eval run is on. */
-    val evalMode = com.rishitgoklani.hermes_front_mobile.domain.eval.EvalMode()
-    private val paymentTools = setOf("ui_click", "ui_type", "intent_start", "shell")
+    val evalMode = com.rishitgoklani.hermes_front_mobile.domain.eval.EvalMode(store = if (BuildConfig.DEBUG) com.rishitgoklani.hermes_front_mobile.data.eval.FileEvalStore(File(app.filesDir, "eval/active")) else null)
+    // An eval run survives an app restart: coming back with eval mode off would let the rest of the run act for real.
+    init { evalMode.restore() }
+    private val paymentTools get() = com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentGuard.TOOLS
     /** Every capability: payment-like taps need the user's yes (confirm=true); in debug builds eval mode wraps on top and refuses them outright. */
     private fun wrapCapability(c: com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability): com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability {
         val screen: suspend () -> com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode? = { runCatching { uiForChecks.tree() }.getOrNull() }
@@ -404,8 +406,6 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         com.rishitgoklani.hermes_front_mobile.domain.presence.RoutineLearning(com.rishitgoklani.hermes_front_mobile.data.presence.FileAuditSource(File(app.filesDir, "audit.log")), hour = ::hourNow, utcOffsetMs = { java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()).toLong() }),
     ))
     private val hub = com.rishitgoklani.hermes_front_mobile.domain.presence.BehaviorHub(behaviors, quietContext, com.rishitgoklani.hermes_front_mobile.domain.presence.BodyCueSink(tts, face, runCapability))
-    // A delegated task that ends while no conversation is open is still announced: notification, face reaction and, in front, a spoken line.
-    init { com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskAnnouncer(scope, hermesTasks.events, { liveActivity.active.value }, { uiContext.visible.value }, quietContext, notificationPoster, tts, face::react).start() }
     init {
         capabilities.register(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.quietStatusCapability(quietContext, hub))
         capabilities.register(com.rishitgoklani.hermes_front_mobile.domain.bridge.capabilities.alertCapability(escalation, hub))
@@ -456,6 +456,15 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         uiContext, settings.floatingAvatar, { android.provider.Settings.canDrawOverlays(app) }, kill.active, safeMode, avatarSlot, avatarLibrary, { avatarFiles.modelPath(it) != null })
     fun overlayAllowed(): Boolean = android.provider.Settings.canDrawOverlays(app)
     private var sensing = false
+    /**
+     * Delegated Hermes tasks that end, or ask something, while no conversation is open are still announced: notification, face reaction and, in front,
+     * a spoken line. Tasks the last run left open are reported as lost first. Called once from [DeskbotApp.onCreate], also in safe mode.
+     */
+    fun startTaskNews() {
+        hermesTasks.recover()
+        com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskAnnouncer(scope, hermesTasks, liveActivity.active, { uiContext.visible.value }, quietContext, notificationPoster, tts, face::react).start()
+    }
+
     fun startSensing() {
         if (safeMode.value || sensing) return; sensing = true
         // Geofence polling: battery- and distance-aware interval, backs off when location fixes fail (see GeofencePoller).
@@ -563,7 +572,7 @@ class DeskbotApp : Application() {
             override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {}
             @Deprecated("Replaced by onTrimMemory") override fun onLowMemory() = container.trimmer.trim(com.rishitgoklani.hermes_front_mobile.domain.memory.MemoryPressure.Critical)
         })
-        StartupTrace.span("bridge") { container.startBridge() }; container.restorePersona(); StartupTrace.span("sensing") { container.startSensing() }
+        StartupTrace.span("bridge") { container.startBridge() }; container.restorePersona(); container.startTaskNews(); StartupTrace.span("sensing") { container.startSensing() }
         StartupTrace.mark("appReady")
     }
 }

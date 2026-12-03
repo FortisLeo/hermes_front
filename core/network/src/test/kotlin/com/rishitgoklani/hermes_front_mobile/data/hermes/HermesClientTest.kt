@@ -49,6 +49,36 @@ class HermesClientTest {
         assertTrue(req.body.readUtf8().contains("\"yo\""))
     }
 
+    @Test fun aDelegatedTaskCutOffBeforeTheEndIsAFailureButChatKeepsWhatArrived() = runBlocking {
+        server.enqueue(sse("""data: {"choices":[{"delta":{"content":"I added the"}}]}"""))
+        server.enqueue(sse("""data: {"choices":[{"delta":{"content":"I added the"}}]}"""))
+        val e = assertThrows(IOException::class.java) { runBlocking { client.run("s", "p").toList() } }
+        assertTrue(e.message!!.contains("dropped"))
+        assertEquals(listOf("I added the"), client.send("yo").toList())
+    }
+
+    @Test fun aRunHermesSaysFailedIsNotASuccess() {
+        server.enqueue(sse(
+            """data: {"choices":[{"delta":{"content":"Partly"},"finish_reason":null}]}""",
+            """data: {"choices":[{"delta":{},"finish_reason":"error"}],"error":{"message":"model quota exhausted"}}""",
+            "data: [DONE]",
+        ))
+        assertEquals("model quota exhausted", assertThrows(IOException::class.java) { runBlocking { client.run("s", "p").toList() } }.message)
+    }
+
+    @Test fun aNormalFinishReasonCompletesATaskEvenWithoutTheDoneLine() = runBlocking {
+        server.enqueue(sse("""data: {"choices":[{"delta":{"content":"Done."}}]}""", """data: {"choices":[{"delta":{},"finish_reason":"stop"}]}"""))
+        assertEquals(listOf("Done."), client.run("s", "p").toList())
+    }
+
+    @Test fun cancellingClosesTheConnectionWhileHermesIsSilent() {
+        server.enqueue(MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE))
+        val started = System.nanoTime()
+        val finished = runBlocking { kotlinx.coroutines.withTimeoutOrNull(600) { client.run("s", "p").toList() } }
+        assertEquals(null, finished)
+        assertTrue("cancellation must not wait for the silent server", System.nanoTime() - started < 5_000_000_000L)
+    }
+
     @Test fun httpErrorThrowsIOException() {
         server.enqueue(MockResponse().setResponseCode(401))
         assertThrows(IOException::class.java) { runBlocking { client.send("yo").toList() } }
