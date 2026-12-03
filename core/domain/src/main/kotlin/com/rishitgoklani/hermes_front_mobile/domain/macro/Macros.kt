@@ -55,7 +55,7 @@ fun macroCapabilities(
             else -> ActionResult.failed("action must be teach, start or stop")
         }
     },
-    Capability("macro_play", "Replay a saved macro by name; it stops at the first failing step and runs real actions on the phone, so ask the user first unless they clearly asked to run it.", """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}""") { a ->
+    Capability("macro_play", "Replay a saved macro by name; it stops at the first failing step and runs real actions on the phone, so even when asked to play it, say which macro and wait for a yes first.", """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}""") { a ->
         val n = (a["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty(); val steps = recorder.get(n) ?: return@Capability ActionResult.failed("no macro '$n'")
         var done = 0; for (s in steps) { val r = run()(s.tool, s.args); if (r.status != ActionResult.COMPLETED) return@Capability ActionResult.failed("step ${done + 1} (${s.tool}) failed: ${r.message.take(80)}"); done++ }
         ActionResult.completed("Played $done steps")

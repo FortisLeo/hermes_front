@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -15,6 +16,19 @@ BACKGROUND = {c["id"]: c for c in cases.load_cases(os.path.join(ROOT, "evals", "
 
 
 class CaseFiles(unittest.TestCase):
+    def test_the_committed_tool_cases_are_what_the_generator_writes_and_it_leaves_other_files_alone(self):
+        from evals.tools import gen_cases
+        with tempfile.TemporaryDirectory() as d:
+            other = os.path.join(d, "hand_written.json")
+            with open(other, "w") as f:
+                f.write("[]")
+            gen_cases.main(d)
+            self.assertTrue(os.path.isfile(other))
+            for name in os.listdir(d):
+                if name != "hand_written.json":
+                    with open(os.path.join(d, name), encoding="utf-8") as a, open(os.path.join(ROOT, "evals", "cases", name), encoding="utf-8") as b:
+                        self.assertEqual(a.read(), b.read(), "%s: edit evals/tools/gen_cases.py and run it" % name)
+
     def test_every_shipped_case_file_loads_strictly(self):
         paths = [os.path.join(ROOT, "evals", p) for p in ("cases", "scenarios", "hermes/smoke_cases.json", "hermes/background_cases.json")]
         loaded = cases.load_cases(paths)

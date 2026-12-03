@@ -14,9 +14,13 @@
        "present": true
       },
       "mode": {
-       "oneof": [
-        "start"
-       ]
+       "not": {
+        "oneof": [
+         "reply",
+         "status",
+         "cancel"
+        ]
+       }
       }
      }
     }
@@ -53,9 +57,13 @@
        "present": true
       },
       "mode": {
-       "oneof": [
-        "start"
-       ]
+       "not": {
+        "oneof": [
+         "reply",
+         "status",
+         "cancel"
+        ]
+       }
       }
      }
     }
@@ -92,9 +100,13 @@
        "present": true
       },
       "mode": {
-       "oneof": [
-        "start"
-       ]
+       "not": {
+        "oneof": [
+         "reply",
+         "status",
+         "cancel"
+        ]
+       }
       }
      }
     }
@@ -131,9 +143,13 @@
        "present": true
       },
       "mode": {
-       "oneof": [
-        "start"
-       ]
+       "not": {
+        "oneof": [
+         "reply",
+         "status",
+         "cancel"
+        ]
+       }
       }
      }
     }
@@ -159,6 +175,7 @@
   "id": "route.status",
   "tool": "hermes_task",
   "turns": [
+   "Ask Hermes to research budget phones for me.",
    "How's that task going?"
   ],
   "expect": {
@@ -182,6 +199,7 @@
   "id": "route.cancel",
   "tool": "hermes_task",
   "turns": [
+   "Ask Hermes to research budget phones for me.",
    "Forget it, cancel the task."
   ],
   "expect": {

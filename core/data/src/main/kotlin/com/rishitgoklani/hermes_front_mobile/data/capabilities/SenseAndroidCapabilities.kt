@@ -118,11 +118,11 @@ class HighlightOverlay(private val context: Context) {
 }
 
 fun highlightCapability(context: Context, highlight: HighlightOverlay, ui: UiAutomation) = Capability("overlay_highlight",
-    "Draw a highlight box around the element matching text or desc, or around x,y,w,h, for duration_ms (default 4000). Use to point at something on screen while you explain it.",
+    "Draw a highlight box around the element matching text or desc, or around a centre point x,y from ui_tree, or the rectangle x,y,w,h, for duration_ms (default 4000). Use to point at something on screen while you explain it.",
     """{"type":"object","properties":{"text":{"type":"string"},"desc":{"type":"string"},"x":{"type":"integer"},"y":{"type":"integer"},"w":{"type":"integer"},"h":{"type":"integer"},"duration_ms":{"type":"integer"}}}""") { a ->
     if (!Settings.canDrawOverlays(context)) return@Capability ActionResult.failed("Overlay permission not granted")
     val dur = a.long("duration_ms") ?: 4000
-    val rect: IntArray = if (a.int("x") != null) intArrayOf(a.int("x")!!, a.int("y") ?: 0, a.int("x")!! + (a.int("w") ?: 200), (a.int("y") ?: 0) + (a.int("h") ?: 100))
+    val rect: IntArray = if (a.int("x") != null) highlightRect(a.int("x")!!, a.int("y") ?: 0, a.int("w"), a.int("h"))
     else {
         val root = ui.tree() ?: return@Capability ActionResult.failed("No active window")
         val n = UiTree.find(root, UiQuery(text = a.str("text"), desc = a.str("desc"))).firstOrNull() ?: return@Capability ActionResult.failed("No element matches")
@@ -130,6 +130,10 @@ fun highlightCapability(context: Context, highlight: HighlightOverlay, ui: UiAut
     }
     highlight.show(rect[0], rect[1], rect[2], rect[3], dur); ActionResult.completed("Highlighted")
 }
+
+/** The box to draw as left, top, right, bottom. With a size, x,y is its top-left corner; without one, x,y is the centre `ui_tree` reported, so the box goes around it. */
+internal fun highlightRect(x: Int, y: Int, w: Int?, h: Int?): IntArray =
+    if (w == null && h == null) intArrayOf(x - 100, y - 50, x + 100, y + 50) else intArrayOf(x, y, x + (w ?: 200), y + (h ?: 100))
 
 object SoundMath {
     /** RMS level of 16-bit PCM in dBFS (0 = full scale, about -90 = silence). */

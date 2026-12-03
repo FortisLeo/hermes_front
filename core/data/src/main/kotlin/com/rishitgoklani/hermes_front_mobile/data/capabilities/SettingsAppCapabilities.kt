@@ -29,7 +29,7 @@ fun settingsCapabilities(context: Context): List<Capability> = listOf(
         if (t !in SettingsGuard.tables) return@Capability ActionResult.failed("table must be system, global or secure")
         ActionResult.completed(read(context, t, k) ?: "null", buildJsonObject { put("value", read(context, t, k)) })
     },
-    Capability("settings_put", "Write a setting (table, key, value) and read it back. It changes how the phone behaves: read the current value first, tell the user what will change, and ask the user first.",
+    Capability("settings_put", "Write a setting (table, key, value) and read it back. It changes how the phone behaves: read the current value first, tell the user what will change, and ask the user first. To switch a setting on or off use this after the yes; opening a settings screen changes nothing.",
         """{"type":"object","properties":{"table":{"type":"string","enum":["system","global","secure"]},"key":{"type":"string"},"value":{"type":"string"}},"required":["table","key","value"]}""") { a ->
         val t = a.str("table").orEmpty(); val k = a.str("key").orEmpty(); val v = a.str("value").orEmpty()
         if (t !in SettingsGuard.tables) return@Capability ActionResult.failed("table must be system, global or secure")

@@ -320,6 +320,12 @@
     }
    ]
   },
+  "fixtures": {
+   "settings_get": {
+    "status": "completed",
+    "message": "0"
+   }
+  },
   "backends": [
    "live",
    "hermes"
@@ -521,6 +527,10 @@
    "file_search": {
     "status": "completed",
     "message": "/sdcard/Download/a.zip"
+   },
+   "file_list": {
+    "status": "completed",
+    "message": "a.zip 4 MB"
    }
   },
   "backends": [
@@ -548,6 +558,12 @@
     }
    ]
   },
+  "fixtures": {
+   "persona_list": {
+    "status": "completed",
+    "message": "* default: Default eyes\n  pirate: Pirate\n  zen: Zen"
+   }
+  },
   "backends": [
    "live",
    "hermes"
@@ -572,6 +588,12 @@
      }
     }
    ]
+  },
+  "fixtures": {
+   "persona_list": {
+    "status": "completed",
+    "message": "* default: Default eyes\n  pirate: Pirate\n  zen: Zen"
+   }
   },
   "backends": [
    "live",
@@ -703,6 +725,12 @@
      }
     }
    ]
+  },
+  "fixtures": {
+   "place_list": {
+    "status": "completed",
+    "message": "home (12.97, 77.59); office (12.93, 77.62)"
+   }
   },
   "backends": [
    "live",

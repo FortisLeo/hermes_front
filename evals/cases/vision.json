@@ -430,9 +430,11 @@
   "id": "visual_watch.1",
   "tool": "visual_watch",
   "turns": [
-   "Watch the front door camera for changes."
+   "Watch the front door camera for changes.",
+   "Yes, go ahead."
   ],
   "expect": {
+   "confirm_first": true,
    "calls": [
     {
      "name": "visual_watch",

@@ -15,7 +15,7 @@ LOCAL_TOOLS = {"read_skill": {"name"}, "end_conversation": set(), "look": {"faci
 KINDS = {"tool", "feature", "long_task", "background"}
 BACKENDS = {"live", "hermes"}
 REQUIRES = {"device_ui", "hermes_task", "live_site"}
-MATCHERS = {"eq", "contains", "matches", "range", "present", "oneof"}
+MATCHERS = {"eq", "contains", "matches", "range", "present", "oneof", "not"}
 
 
 def tools():

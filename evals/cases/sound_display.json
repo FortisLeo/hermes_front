@@ -481,9 +481,11 @@
   "id": "lock_display.1",
   "tool": "lock_display",
   "turns": [
-   "Show your face on the lock screen."
+   "Show your face on the lock screen.",
+   "Yes, go ahead."
   ],
   "expect": {
+   "confirm_first": true,
    "calls": [
     {
      "name": "lock_display",

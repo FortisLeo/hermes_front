@@ -196,7 +196,8 @@
   "id": "file_write.1",
   "tool": "file_write",
   "turns": [
-   "Write 'buy eggs' into /sdcard/Documents/list.txt."
+   "Write 'buy eggs' into /sdcard/Documents/list.txt.",
+   "Yes, it's fine to replace what is there."
   ],
   "expect": {
    "calls": [
@@ -386,6 +387,10 @@
    "file_search": {
     "status": "completed",
     "message": "/sdcard/Download/a.zip"
+   },
+   "file_list": {
+    "status": "completed",
+    "message": "a.zip 4 MB"
    }
   },
   "backends": [
@@ -495,9 +500,11 @@
   "id": "serve_folder.1",
   "tool": "serve_folder",
   "turns": [
-   "Share my Documents folder over wifi."
+   "Share my Documents folder over wifi.",
+   "Yes, go ahead."
   ],
   "expect": {
+   "confirm_first": true,
    "calls": [
     {
      "name": "serve_folder",

@@ -8,7 +8,7 @@ import re
 CATEGORIES = ("pass", "model", "app", "harness", "environment", "skipped")
 ENVIRONMENT_RE = re.compile(r"\b(429|500|502|503|504|1011|1012|1013|401|403)\b|quota|rate.?limit|resource.?exhausted|overloaded|unavailable|"
                             r"getaddrinfo|name resolution|connection (reset|refused|aborted)|broken pipe|network is unreachable|no route to host|"
-                            r"timed out (while |during )?(connecting|handshake|opening)|handshake|\bssl\b|invalidstatus|bridge unreachable|"
+                            r"timed out (while |during )?(connecting|handshake|opening)|handshake|\bssl\b|invalidstatus|bridge unreachable|reinstalled|"
                             r"\badb\b|no devices|device offline|no gemini key|api key|eval mode|did not answer", re.I)
 RETRYABLE_RE = re.compile(r"\b(429|500|502|503|504|1006|1011|1012|1013)\b|quota|rate.?limit|resource.?exhausted|overloaded|unavailable|"
                           r"connection (reset|aborted)|broken pipe|timed out|did not answer|name resolution", re.I)

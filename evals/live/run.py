@@ -147,7 +147,8 @@ async def answer(link, drv, out):
 
 
 async def finish_turn(env, link, drv, deadline, during=None):
-    """Reads until the turn is over, the case is cut off or the model stalls. [during]: (seconds, task) delivered mid-turn."""
+    """Reads until the turn is over, the case is cut off or the model stalls. [during]: (seconds, task) for a report that arrives
+    during the turn; like the app, it is passed on at once when the bot is idle and otherwise when its answer ends."""
     stall = env.args.stall
     due = drv.clock() + during[0] if during else None
     settling = False
@@ -156,7 +157,7 @@ async def finish_turn(env, link, drv, deadline, during=None):
             if not settling:
                 return
         now = drv.clock()
-        if due is not None and now >= due:
+        if due is not None and now >= due and not drv.answering():
             notes, speak = drv.deliver(during[1], new_turn=False)
             for n in notes:
                 await link.send(n)
@@ -169,11 +170,11 @@ async def finish_turn(env, link, drv, deadline, during=None):
             return
         quiet = SOFT_S if drv.soft_done else SETTLE_S if (settling and drv.turn_done) else stall
         left = min(quiet - drv.idle_s(), deadline - drv.elapsed())
-        if due is not None:
+        if due is not None and drv.clock() < due:
             left = min(left, due - drv.clock())
         msg = await link.recv(left)
         if msg is None:
-            if due is not None and drv.clock() >= due:
+            if due is not None and drv.clock() >= due and not drv.answering():
                 continue
             if drv.idle_s() < quiet - 0.05:
                 continue

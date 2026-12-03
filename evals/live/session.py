@@ -76,6 +76,10 @@ class CaseDriver:
     def elapsed(self):
         return 0.0 if self.t0 is None else self.clock() - self.t0
 
+    def answering(self):
+        """True while an answer is under way: the app holds task news back until it ends."""
+        return not self.turn_done and bool(self.turn_calls or (self.replies and self.replies[-1]))
+
     def idle_s(self):
         return 0.0 if self.progress_at is None else self.clock() - self.progress_at
 

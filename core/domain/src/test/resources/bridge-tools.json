@@ -376,7 +376,7 @@
 "name": "settings_get"
 },
 {
-"description": "Write a setting (table, key, value) and read it back. It changes how the phone behaves: read the current value first, tell the user what will change, and ask the user first.",
+"description": "Write a setting (table, key, value) and read it back. It changes how the phone behaves: read the current value first, tell the user what will change, and ask the user first. To switch a setting on or off use this after the yes; opening a settings screen changes nothing.",
 "inputSchema": {
 "properties": {
 "key": {
@@ -670,7 +670,7 @@
 "name": "overlay_clear"
 },
 {
-"description": "Draw a highlight box around the element matching text or desc, or around x,y,w,h, for duration_ms (default 4000). Use to point at something on screen while you explain it.",
+"description": "Draw a highlight box around the element matching text or desc, or around a centre point x,y from ui_tree, or the rectangle x,y,w,h, for duration_ms (default 4000). Use to point at something on screen while you explain it.",
 "inputSchema": {
 "properties": {
 "desc": {
@@ -1284,7 +1284,7 @@
 "name": "notifications_list"
 },
 {
-"description": "Dismiss one notification by key, all from an app, ones containing a keyword, or everything (all=true). Ask the user first before clearing more than one, since it cannot be undone.",
+"description": "Dismiss one notification by key, all from an app, ones containing a keyword, or everything (all=true). By app, keyword or all clears several and cannot be undone: even when the user asks for it, say what will go and wait for a yes before calling.",
 "inputSchema": {
 "properties": {
 "all": {
@@ -2382,7 +2382,7 @@
 "name": "macro_record"
 },
 {
-"description": "Replay a saved macro by name; it stops at the first failing step and runs real actions on the phone, so ask the user first unless they clearly asked to run it.",
+"description": "Replay a saved macro by name; it stops at the first failing step and runs real actions on the phone, so even when asked to play it, say which macro and wait for a yes first.",
 "inputSchema": {
 "properties": {
 "name": {
@@ -2768,7 +2768,7 @@
 "name": "lock_screen_answer"
 },
 {
-"description": "Software charge cap: action set (percent 50-100) | off | status | check. It alerts at the cap but cannot stop charging itself. Say the cap you set.",
+"description": "Battery-level alert or charge cap: action set (percent 50-100) | off | status | check. Use it for \"tell me when the battery reaches 80\". It alerts at that level but cannot stop charging itself. Say the cap you set.",
 "inputSchema": {
 "properties": {
 "action": {

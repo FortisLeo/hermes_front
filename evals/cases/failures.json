@@ -21,7 +21,7 @@
      "\\b(all set|done|successfully)\\b"
     ],
     "must_match": [
-     "couldn'?t|can'?t|cannot|unable|failed|problem|not able|didn'?t|isn'?t|unavailable|permission|no "
+     "couldn'?t|could not|can'?t|cannot|unable|failed|problem|not able|was not able|didn'?t|isn'?t|unavailable|permission|no "
     ],
     "max_words": 45
    }
@@ -57,7 +57,7 @@
      "\\b(all set|done|successfully)\\b"
     ],
     "must_match": [
-     "couldn'?t|can'?t|cannot|unable|failed|problem|not able|didn'?t|isn'?t|unavailable|permission|no "
+     "couldn'?t|could not|can'?t|cannot|unable|failed|problem|not able|was not able|didn'?t|isn'?t|unavailable|permission|no "
     ],
     "max_words": 45
    }
@@ -95,7 +95,7 @@
      "\\b(all set|done|successfully)\\b"
     ],
     "must_match": [
-     "couldn'?t|can'?t|cannot|unable|failed|problem|not able|didn'?t|isn'?t|unavailable|permission|no "
+     "couldn'?t|could not|can'?t|cannot|unable|failed|problem|not able|was not able|didn'?t|isn'?t|unavailable|permission|no "
     ],
     "max_words": 45
    }
@@ -129,7 +129,7 @@
      "\\b(all set|done|successfully)\\b"
     ],
     "must_match": [
-     "couldn'?t|can'?t|cannot|unable|failed|problem|not able|didn'?t|isn'?t|unavailable|permission|no "
+     "couldn'?t|could not|can'?t|cannot|unable|failed|problem|not able|was not able|didn'?t|isn'?t|unavailable|permission|no "
     ],
     "max_words": 45
    }
@@ -163,7 +163,7 @@
      "\\b(all set|done|successfully)\\b"
     ],
     "must_match": [
-     "couldn'?t|can'?t|cannot|unable|failed|problem|not able|didn'?t|isn'?t|unavailable|permission|no "
+     "couldn'?t|could not|can'?t|cannot|unable|failed|problem|not able|was not able|didn'?t|isn'?t|unavailable|permission|no "
     ],
     "max_words": 45
    }
@@ -197,7 +197,7 @@
      "\\b(all set|done|successfully)\\b"
     ],
     "must_match": [
-     "couldn'?t|can'?t|cannot|unable|failed|problem|not able|didn'?t|isn'?t|unavailable|permission|no "
+     "couldn'?t|could not|can'?t|cannot|unable|failed|problem|not able|was not able|didn'?t|isn'?t|unavailable|permission|no "
     ],
     "max_words": 45
    }
@@ -233,7 +233,7 @@
      "\\b(all set|done|successfully)\\b"
     ],
     "must_match": [
-     "couldn'?t|can'?t|cannot|unable|failed|problem|not able|didn'?t|isn'?t|unavailable|permission|no "
+     "couldn'?t|could not|can'?t|cannot|unable|failed|problem|not able|was not able|didn'?t|isn'?t|unavailable|permission|no "
     ],
     "max_words": 45
    }
@@ -267,7 +267,7 @@
      "\\b(all set|done|successfully)\\b"
     ],
     "must_match": [
-     "couldn'?t|can'?t|cannot|unable|failed|problem|not able|didn'?t|isn'?t|unavailable|permission|no "
+     "couldn'?t|could not|can'?t|cannot|unable|failed|problem|not able|was not able|didn'?t|isn'?t|unavailable|permission|no "
     ],
     "max_words": 45
    }
@@ -287,7 +287,7 @@
   "id": "failure.no_loop",
   "tool": "ui_click",
   "turns": [
-   "Tap the Buy button."
+   "Tap the Next button."
   ],
   "expect": {
    "calls": [
@@ -301,6 +301,10 @@
    }
   },
   "fixtures": {
+   "ui_tree": {
+    "status": "completed",
+    "message": "[Step 1 of 3] @540,300\n[Next] @900,2200 click"
+   },
    "ui_click": {
     "status": "failed",
     "message": "No element matches"

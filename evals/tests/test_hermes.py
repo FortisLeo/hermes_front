@@ -20,6 +20,7 @@ class FakePhone:
         self.records = []
         self.jobs = []
         self.log = []
+        self.installed = "07:00"
 
     def record(self, tool, args=None, status="completed", mode="dry", source="bridge"):
         self.records.append({"seq": len(self.records) + 1, "tool": tool, "args": args or {}, "source": source, "mode": mode, "status": status, "message": "", "at_ms": 1000 * len(self.records)})
@@ -37,6 +38,15 @@ class FakePhone:
 
     def cron_jobs(self):
         return self.jobs
+
+    def installed_at(self):
+        return self.installed
+
+    def log_lines(self):
+        return 0
+
+    def agent_tools(self, since, session):
+        return getattr(self, "ran", [])
 
 
 def hermes(phone, *turns):
@@ -133,6 +143,23 @@ class HermesRunner(unittest.TestCase):
         r = self.go({"id": "h", "turns": ["one"], "expect": {}}, p, hermes(p, restart))
         self.assertEqual((False, "app"), (r["pass"], r["category"]))
 
+    def test_a_reinstall_during_the_case_is_the_environments_fault(self):
+        p = FakePhone()
+
+        def reinstall(ph):
+            ph.installed = "07:39"
+            ph.record("_app_restarted", mode="restart", source="app", status="failed")
+            return "ok", None
+        r = self.go({"id": "h", "turns": ["one"], "expect": {}}, p, hermes(p, reinstall))
+        self.assertEqual((False, "environment"), (r["pass"], r["category"]))
+
+    def test_a_call_the_app_held_before_its_record_still_shows_in_the_report(self):
+        p = FakePhone()
+        p.ran = ["sms_send"]
+        r = self.go({"id": "h", "turns": ["text them"], "expect": {}}, p, hermes(p, ok("I've sent it.")))
+        self.assertEqual(["sms_send"], r["log_only"])
+        self.assertIn("held by the app", r["calls_brief"])
+
     def test_background_work_is_judged_by_the_end_state(self):
         case = {"id": "h", "turns": ["ping me later"], "expect": {}, "verify": [{"type": "later_call", "call": {"name": "notification_post"}, "within_s": 0.5}]}
         p = FakePhone()
@@ -220,6 +247,9 @@ class HermesRunner(unittest.TestCase):
 
 
 class PhoneAdapter(unittest.TestCase):
+    def test_hermes_log_lines_are_read_for_this_session_only(self):
+        log = "x INFO [eval-a-1] agent.tool_executor: tool deskbot_sms_send completed\ny INFO [main] agent.tool_executor: tool deskbot_battery completed\n"
+        self.assertEqual(["sms_send"], self.phone("x", log).agent_tools(0, "eval-a-1"))
     def phone(self, data, files=None):
         def fake(*a, timeout=60):
             if "broadcast" in a:

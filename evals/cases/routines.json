@@ -26,7 +26,8 @@
   "id": "routine_add.2",
   "tool": "routine_add",
   "turns": [
-   "every time I join home wifi, turn the volume down"
+   "every time I join home wifi, turn the volume down",
+   "The network is called HomeNet; turn it down to 20 percent."
   ],
   "expect": {
    "calls": [

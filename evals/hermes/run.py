@@ -84,6 +84,23 @@ class Phone:
         text = self.su("cat /data/data/%s/files/eval/calls.jsonl" % PKG, timeout=30)
         return status.startswith("eval on"), [json.loads(x) for x in text.splitlines() if x.strip().startswith("{")]
 
+    def installed_at(self):
+        """When the app was last installed, to tell a reinstall under our feet from the app dying by itself ("" when unknown)."""
+        m = re.search(r"lastUpdateTime=([^\r\n]+)", self.adb("shell", "dumpsys", "package", PKG))
+        return m.group(1).strip() if m else ""
+
+    def log_lines(self):
+        try:
+            return int(self.su("wc -l < %s/logs/agent.log" % TERMUX).strip() or 0)
+        except (ValueError, EnvError):
+            return None
+
+    def agent_tools(self, since_lines, session):
+        """The phone tools Hermes' own log says it ran in this session: a call the app held back before its record (the SMS gate) shows only here."""
+        out = self.su("tail -n +%d %s/logs/agent.log" % (since_lines + 1, TERMUX), timeout=30)
+        mark = "agent.tool_executor: tool deskbot_"
+        return sorted({x.split(mark)[1].split(" ")[0] for x in out.splitlines() if mark in x and session in x})
+
     def api_key(self):
         line = self.su('grep -E "^API_SERVER_KEY=" %s/.env' % TERMUX).strip()
         return line.split("=", 1)[1].strip().strip('"') if "=" in line else ""
@@ -271,7 +288,10 @@ def run_case(case, key, args, phone, request=Request, sleep=time.sleep, clock=ti
     verify = list(enumerate(case.get("verify", [])))
     t0 = clock()
     elapsed = 0.0
+    installed, before = "", None
     try:
+        installed = phone.installed_at()
+        before = phone.log_lines()
         phone.start(case.get("profile", args.profile), injections(case) or None)
         started = True
         for turn in case["turns"]:
@@ -321,12 +341,26 @@ def run_case(case, key, args, phone, request=Request, sleep=time.sleep, clock=ti
     if case.get("verify") and len(probes) < len(case["verify"]):
         res["checks"].append({"name": "end_state", "pass": False, "detail": "the end state was never checked"})
     res["pass"] = all(c["pass"] for c in res["checks"])
+    if (abort or error) and installed:
+        try:
+            if phone.installed_at() != installed:
+                error = "the app was reinstalled during the case: eval mode or the bridge was unavailable"
+        except Exception:  # noqa: BLE001
+            pass
     if error:
         res["error"] = error
     if abort:
         res["abort"] = abort
     res.update({"seconds": round(elapsed), "replies": replies, "reply_brief": " | ".join(replies)[:600], "calls": calls,
                 "calls_brief": "; ".join("%s→%s" % (c["name"], c["result"]["status"]) for c in calls)[:900]})
+    if before is not None:
+        try:
+            unrecorded = sorted(set(phone.agent_tools(before, session)) - {c["name"] for c in calls})
+        except Exception:  # noqa: BLE001
+            unrecorded = []
+        if unrecorded:
+            res["log_only"] = unrecorded
+            res["calls_brief"] = (res["calls_brief"] + "; only in Hermes' log (held by the app): " + ", ".join(unrecorded)).strip("; ")
     return results_lib.finalize(res, calls, replies)
 
 
