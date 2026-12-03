@@ -33,6 +33,24 @@ class PaymentGuardTest {
     @Test fun clickByCoordinatesResolvesTheNodeUnderTheFinger() = runTest { assertNotNull(hit("ui_click", args("x" to 300, "y" to 950))); assertNull(hit("ui_click", args("x" to 300, "y" to 450))) }
     @Test fun shellInputTapResolvesTheNode() = runTest { assertNotNull(hit("shell", args("cmd" to "input tap 300 950"))); assertNull(hit("shell", args("cmd" to "input tap 300 450"))) }
     @Test fun intentWithUpiUriIsCaught() = runTest { assertNotNull(hit("intent_start", args("action" to "android.intent.action.VIEW", "uri" to "upi://pay?pa=x@y"))) }
+    @Test fun aShortSwipeIsATapOnWhatIsThere() = runTest {
+        assertNotNull(hit("shell", args("cmd" to "input swipe 300 950 300 950"))); assertNotNull(hit("ui_swipe", args("x1" to 300, "y1" to 950, "x2" to 305, "y2" to 952)))
+        assertNotNull(hit("ui_drag", args("x1" to 300, "y1" to 950, "x2" to 300, "y2" to 950)))
+        assertNull(hit("shell", args("cmd" to "input swipe 300 450 300 450")))
+    }
+    @Test fun scrollingThatStartsOnAPayButtonIsStillAllowed() = runTest {
+        assertNull(hit("ui_swipe", args("x1" to 300, "y1" to 950, "x2" to 300, "y2" to 200))); assertNull(hit("ui_swipe", args("direction" to "up")))
+        assertNull(hit("shell", args("cmd" to "input swipe 300 950 300 200 300")))
+    }
+    @Test fun slideToPayIsCaught() = runTest {
+        val slide = UiNode(children = listOf(UiNode(text = "Slide to pay", left = 0, top = 1800, right = 1000, bottom = 1900)))
+        assertNotNull(PaymentGuard.target("ui_swipe", args("x1" to 50, "y1" to 1850, "x2" to 950, "y2" to 1850)) { slide })
+        assertNotNull(PaymentGuard.target("shell", args("cmd" to "input swipe 50 1850 950 1850 400")) { slide })
+    }
+    @Test fun paymentLinksOpenedFromTheShellOrAnIntentAreCaught() = runTest {
+        assertNotNull(hit("shell", args("cmd" to "am start -a android.intent.action.VIEW -d tez://x/y"))); assertNotNull(hit("intent_start", args("uri" to "phonepe://transact")))
+    }
+
     @Test fun typingIntoAPinFieldIsCaught() = runTest { assertNotNull(hit("ui_type", args("text" to "1234"))) }
     @Test fun otherToolsAreIgnored() = runTest { assertNull(hit("battery", args())) }
 

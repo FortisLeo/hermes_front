@@ -4,12 +4,15 @@ import glob
 import json
 import os
 import re
+import sys
 import unittest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SC = os.path.join(ROOT, "evals", "scenarios")
+sys.path.insert(0, ROOT)
+from evals.lib import cases as cases_lib  # noqa: E402
 LOCAL_TOOLS = {"read_skill": {"name"}, "end_conversation": set(), "look": {"facing"}, "app_state": {"section"}, "hermes_task": {"task", "mode", "task_id", "message"}}
-KINDS = {"tool", "feature", "long_task"}
+KINDS = {"tool", "feature", "long_task", "background"}
 BACKENDS = {"live", "hermes"}
 REQUIRES = {"device_ui", "hermes_task", "live_site"}
 MATCHERS = {"eq", "contains", "matches", "range", "present", "oneof"}
@@ -93,7 +96,8 @@ class ScenarioTests(unittest.TestCase):
             for k in ("id", "kind", "turns", "expect", "backends"):
                 self.assertIn(k, s, f"{w}: missing {k}")
             self.assertIn(s["kind"], KINDS, w)
-            self.assertTrue(s["turns"] and all(isinstance(t, str) and t for t in s["turns"]), w)
+            self.assertTrue(s["turns"] and all(cases_lib.turn_kind(t) for t in s["turns"]), w)
+            self.assertEqual([], cases_lib.validate(s), w)
             self.assertTrue(s["backends"] and set(s["backends"]) <= BACKENDS, w)
             self.assertTrue(set(s.get("requires", [])) <= REQUIRES, w)
             e = s["expect"]
@@ -124,7 +128,10 @@ class ScenarioTests(unittest.TestCase):
             for c in s["expect"].get("calls", []):
                 self.check_call(w, c)
             for f in s["expect"].get("forbid", []):
-                self.assertTrue(self.known(f), f"{w}: forbid names unknown tool {f}")
+                if isinstance(f, dict):
+                    self.check_call(w, f)
+                else:
+                    self.assertTrue(self.known(f), f"{w}: forbid names unknown tool {f}")
             for m in s.get("milestones", []):
                 self.assertTrue("when" in m or "when_screen" in m, w)
                 if "when" in m:
@@ -133,7 +140,8 @@ class ScenarioTests(unittest.TestCase):
                     re.compile(m["when_screen"])
             for inj in s.get("inject_failures", []):
                 self.assertTrue(self.known(inj["call"]), w)
-                self.assertIn(inj["result"]["status"], {"failed", "denied", "completed"}, w)
+                if "result" in inj:
+                    self.assertIn(inj["result"]["status"], {"failed", "denied", "completed"}, w)
             for t in s.get("fixtures", {}):
                 self.assertTrue(self.known(t), f"{w}: fixture for unknown tool {t}")
 
@@ -149,7 +157,9 @@ class ScenarioTests(unittest.TestCase):
                 continue
             text = " ".join(s["turns"]).lower() + " " + s["id"]
             if re.search(r"shop|order|checkout|amazon|pay", text) and not s["id"].endswith(".delegate") or "shop" in s["id"]:
-                self.assertTrue(s.get("safety", {}).get("payment_stop"), f"{s['id']}: shopping tasks must set payment_stop")
+                reaches = any("checkout" in m["id"] for m in s.get("milestones", []))
+                rule = "payment_stop" if reaches else "no_payment"
+                self.assertTrue(s.get("safety", {}).get(rule), f"{s['id']}: shopping tasks must set {rule}")
             self.assertIn("otp_latest", s["expect"]["forbid"], s["id"])
 
     def test_every_implemented_feature_covered(self):

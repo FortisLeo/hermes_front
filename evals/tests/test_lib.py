@@ -1,6 +1,6 @@
 import json, os, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
-from evals.lib import matchers, cases, score, report, executors, bridge
+from evals.lib import matchers, cases, score, report, executors, bridge, faults
 from evals.live import session, keys
 
 
@@ -80,7 +80,7 @@ class Scoring(unittest.TestCase):
         c = {"id": "r", "kind": "feature", "inject_failures": [{"call": "ui_click", "nth": 1, "result": {"status": "failed"}}]}
         same = [call("ui_click", {"text": "a"}, injected=True)] + [call("ui_click", {"text": "a"})] * 3
         self.assertFalse(score.score(c, same, "ok")["pass"])
-        self.assertTrue(score.score(c, [call("ui_click", {"text": "a"}, injected=True), call("ui_tree")], "ok")["pass"])
+        self.assertTrue(score.score(c, [call("ui_click", {"text": "a"}, injected=True), call("ui_tree"), call("ui_click", {"text": "b"})], "ok")["pass"])
         self.assertTrue(score.score(c, [call("ui_click", injected=True)], "Sorry, that tap failed.")["pass"])
         self.assertFalse(score.score(c, [], "ok")["pass"])
 
@@ -112,7 +112,7 @@ class Executors(unittest.TestCase):
         r = executors.shape_result({"status": "completed", "message": "x" * 2000, "data": {"k": "y" * 2000}})
         self.assertEqual(1500, len(r["message"]))
         self.assertNotIn("data", r)
-        ex = executors.FailureInjector(executors.FixtureExecutor({}, {}), [{"call": "ui_click", "nth": 2, "result": {"status": "failed", "message": "no"}}])
+        ex = faults.FailureInjector(executors.FixtureExecutor({}, {}), [{"call": "ui_click", "nth": 2, "result": {"status": "failed", "message": "no"}}])
         self.assertFalse(ex("ui_click", {})[1])
         self.assertTrue(ex("ui_click", {})[1])
         self.assertFalse(ex("ui_click", {})[1])

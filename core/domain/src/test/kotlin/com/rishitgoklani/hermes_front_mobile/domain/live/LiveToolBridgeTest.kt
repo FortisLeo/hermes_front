@@ -154,3 +154,15 @@ class LiveToolBridgeTest {
         assertNull(screenBridge("x").execute(LiveCall("4", "screenshot", JsonObject(emptyMap()))).frame)
     }
 }
+
+@kotlin.OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class LiveToolBridgeTimeoutTest {
+    @org.junit.Test fun aHungToolIsAnsweredAsFailedInsteadOfBlockingForever() = kotlinx.coroutines.test.runTest {
+        val registry = com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry(listOf(com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability("hang", "h", executor = { kotlinx.coroutines.awaitCancellation() })))
+        val bridge = LiveToolBridge(registry, com.rishitgoklani.hermes_front_mobile.domain.behavior.RunCapability(registry), setOf("hang"), callTimeoutMs = 10_000)
+        bridge.declarations()
+        val r = bridge.execute(LiveCall("c", "hang", kotlinx.serialization.json.JsonObject(emptyMap())))
+        org.junit.Assert.assertTrue(r.response.toString(), "\"status\":\"failed\"" in r.response.toString() && "did not finish" in r.response.toString())
+        org.junit.Assert.assertEquals(10_000L, testScheduler.currentTime)
+    }
+}

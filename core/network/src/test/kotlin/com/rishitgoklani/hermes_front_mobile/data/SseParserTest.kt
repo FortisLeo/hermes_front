@@ -10,6 +10,12 @@ class SseParserTest {
     @Test fun parsesDelta() =
         assertEquals(Event.Delta("Hi"), SseParser.parseLine("""data: {"choices":[{"delta":{"content":"Hi"}}]}"""))
 
+    @Test fun parsesTheFinishReasonAndItsError() {
+        assertEquals(Event.Finish("stop", null), SseParser.parseLine("""data: {"choices":[{"delta":{},"finish_reason":"stop"}]}"""))
+        assertEquals(Event.Finish("error", "boom"), SseParser.parseLine("""data: {"choices":[{"delta":{},"finish_reason":"error"}],"error":{"message":"boom"}}"""))
+        assertNull(SseParser.parseLine("""data: {"choices":[{"delta":{},"finish_reason":null}]}"""))
+    }
+
     @Test fun parsesDone() = assertEquals(Event.Done, SseParser.parseLine("data: [DONE]"))
 
     @Test fun ignoresRoleOnlyChunk() =

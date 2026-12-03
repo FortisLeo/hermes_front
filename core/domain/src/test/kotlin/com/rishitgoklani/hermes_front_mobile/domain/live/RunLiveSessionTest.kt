@@ -380,20 +380,70 @@ class RunLiveSessionToolScopeTest {
     }
 
     private class TaskRig(scope: TestScope, busy: () -> Boolean = { false }) {
-        val events = kotlinx.coroutines.flow.MutableSharedFlow<com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent>(extraBufferCapacity = 8)
+        val news = com.rishitgoklani.hermes_front_mobile.testing.FakeTaskNews()
         val session = FakeLiveSession(); val speaker = FakeLiveAudioOut()
         private val registry = CapabilityRegistry(emptyList())
         val run = RunLiveSession(session, FakeLiveAudioIn(), speaker, LiveToolBridge(registry, RunCapability(registry), emptySet()), { LiveSettings(enabled = true, apiKey = "k", idleSeconds = 25) }, { "p" },
-            clock = { scope.testScheduler.currentTime }, taskEvents = events, delegatedWork = busy)
+            clock = { scope.testScheduler.currentTime }, taskNews = news, delegatedWork = busy)
         var ended = false
         init { scope.backgroundScope.launch { run().collect { }; ended = true }; scope.testScheduler.runCurrent() }
     }
 
     @Test fun hermesProgressIsASilentNoteAndAnOutcomeOrQuestionIsSentAsText() = runTest {
         val r = TaskRig(this)
-        r.events.emit(TaskEvent.Progress("t1", "Hermes opened Chrome.")); r.events.emit(TaskEvent.Question("t1", "Pay 40?")); r.events.emit(TaskEvent.Finished("t1", "Done.")); runCurrent()
+        r.news.emit(TaskEvent.Progress("t1", "Hermes opened Chrome.")); r.news.emit(TaskEvent.Question("t1", "Pay 40?")); r.news.emit(TaskEvent.Finished("t2", "Done.")); runCurrent()
         assertEquals(listOf("[hermes task t1] Hermes opened Chrome."), r.session.contexts)
         assertEquals(2, r.session.texts.size); assertTrue("Pay 40?" in r.session.texts[0] && "mode=reply" in r.session.texts[0]); assertTrue("Done." in r.session.texts[1])
+    }
+
+    @Test fun newsCountsAsToldOnlyAfterTheModelAnswersIt() = runTest {
+        val r = TaskRig(this); val done = TaskEvent.Finished("t1", "Done.")
+        r.news.emit(done); runCurrent()
+        assertEquals(listOf<TaskEvent>(done), r.news.pending())
+        r.session.emit(LiveEvent.TurnComplete); runCurrent()
+        assertEquals("an empty turn did not tell the user anything", listOf<TaskEvent>(done), r.news.pending())
+        r.session.emit(LiveEvent.OutputText("Hermes is done."), LiveEvent.TurnComplete); runCurrent()
+        assertEquals(listOf<TaskEvent>(done), r.news.told); assertTrue(r.news.pending().isEmpty())
+    }
+
+    @Test fun anAnswerAlreadyUnderWayDoesNotCountAsTellingNewNews() = runTest {
+        val r = TaskRig(this); val done = TaskEvent.Finished("t1", "Done.")
+        r.session.emit(LiveEvent.InputText("what time is it"), LiveEvent.AudioOut(byteArrayOf(1))); runCurrent()
+        r.news.emit(done); runCurrent()
+        r.session.emit(LiveEvent.OutputText("It is noon."), LiveEvent.TurnComplete); runCurrent()
+        assertEquals(listOf<TaskEvent>(done), r.news.pending())
+        r.session.emit(LiveEvent.OutputText("And Hermes is done."), LiveEvent.TurnComplete); runCurrent()
+        assertTrue(r.news.pending().isEmpty())
+    }
+
+    @Test fun newsThatArrivesWhileTheConnectionIsDownIsSentAfterTheReconnect() = runTest {
+        val r = TaskRig(this)
+        r.session.emit(LiveEvent.Resumable("h"), LiveEvent.Closed("network", error = true)); runCurrent()
+        r.news.emit(TaskEvent.Question("t1", "Pay 40?")); runCurrent()
+        assertTrue("nothing is sent into a dead socket", r.session.texts.isEmpty())
+        advanceTimeBy(2_000); runCurrent()
+        assertEquals(2, r.session.opened.size); assertTrue("Pay 40?" in r.session.texts.single())
+    }
+
+    @Test fun newsSentButNeverSpokenBeforeADropIsSentAgain() = runTest {
+        val r = TaskRig(this)
+        r.news.emit(TaskEvent.Finished("t1", "Done.")); runCurrent()
+        r.session.emit(LiveEvent.Resumable("h"), LiveEvent.Closed("network", error = true)); runCurrent(); advanceTimeBy(2_000); runCurrent()
+        assertEquals(2, r.session.texts.size)
+    }
+
+    @Test fun newsAlreadyWaitingWhenTheConversationOpensIsTold() = runTest {
+        val news = com.rishitgoklani.hermes_front_mobile.testing.FakeTaskNews()
+        news.untold += TaskEvent.Finished("t0", "Booked.")
+        val session = FakeLiveSession(); val registry = CapabilityRegistry()
+        val run = RunLiveSession(session, FakeLiveAudioIn(), FakeLiveAudioOut(), LiveToolBridge(registry, RunCapability(registry), emptySet()), { LiveSettings(enabled = true, apiKey = "k") }, { "p" }, clock = { testScheduler.currentTime }, taskNews = news)
+        backgroundScope.launch { run(keepAlive = true).collect { } }; runCurrent()
+        assertTrue("Booked." in session.texts.single())
+    }
+
+    @Test fun theUsersSpeechIsReportedSoAWaitingQuestionCanBeAnswered() = runTest {
+        val r = TaskRig(this); r.session.emit(LiveEvent.InputText("yes")); runCurrent()
+        assertEquals(1, r.news.userSpoke)
     }
 
     @Test fun theConversationStaysOpenThroughSilenceWhileHermesIsWorking() = runTest {

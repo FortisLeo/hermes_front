@@ -2,6 +2,8 @@ package com.rishitgoklani.hermes_front_mobile.domain.hermes
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.BufferOverflow
@@ -16,6 +18,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlin.coroutines.coroutineContext
 
 /** Port: runs one delegated task in its own Hermes session (so follow-ups keep context) and streams the reply text. */
 fun interface HermesTaskGateway { fun run(sessionId: String, prompt: String): Flow<String> }
@@ -99,9 +102,29 @@ object HermesTaskPrompt {
     private const val MARKER = HermesReply.MARKER
 }
 
+/** What a task still owes the user, as state rather than only as a stream, so an outcome cannot be lost between two listeners. */
+interface TaskNews {
+    val events: Flow<TaskEvent>
+    /** Questions and outcomes nobody has told the user yet, oldest first. */
+    fun pending(): List<TaskEvent>
+    /** Claims [event] as told. True only for the one caller that takes it, so it is announced once. */
+    fun heard(event: TaskEvent): Boolean
+    /** The user said something: only after this may a waiting question be answered. */
+    fun userSpoke()
+}
+
+/** A task that was still open when its state was last saved. */
+data class OpenTask(val id: String, val goal: String, val startedAt: Long)
+
+/** Port: remembers which tasks are open, so a killed app can say their result was lost instead of forgetting them. */
+interface TaskJournal {
+    fun save(open: List<OpenTask>)
+    fun load(): List<OpenTask>
+}
+
 /**
  * Use case: hand a long job to Hermes and keep the conversation free. Each task has its own Hermes session, a timeout, and can be cancelled.
- * [events] carries progress, questions and the outcome; [tasks] is the live list for the UI and `app_state`.
+ * [events] carries progress, questions and the outcome; [tasks] is the live list for the UI and `app_state`; [pending] is what the user has not been told yet.
  */
 class DelegateToHermes(
     private val gateway: HermesTaskGateway,
@@ -112,94 +135,182 @@ class DelegateToHermes(
     private val newId: () -> String = { java.util.UUID.randomUUID().toString().take(8) },
     /** Why nothing can be handed over right now (Hermes not set up), or null. */
     private val unavailable: () -> String? = { null },
-) {
+    /** How long a question waits for the user before the task is given up, so forgotten questions do not block new tasks. */
+    private val answerTimeoutMs: Long = 30 * 60_000L,
+    private val journal: TaskJournal? = null,
+) : TaskNews {
     private val _tasks = MutableStateFlow<List<HermesTask>>(emptyList())
     val tasks: StateFlow<List<HermesTask>> = _tasks
     private val _events = MutableSharedFlow<TaskEvent>(extraBufferCapacity = 32, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    val events: SharedFlow<TaskEvent> = _events
+    override val events: SharedFlow<TaskEvent> = _events
+
+    /** Guards the maps below and every status change, so a cancel can never be overwritten by a result that lands at the same moment. */
+    private val lock = Any()
     private val jobs = HashMap<String, Job>()
+    private val untold = LinkedHashMap<String, TaskEvent>()
+    /** Waiting tasks the user has spoken after. */
+    private val answerable = HashSet<String>()
 
     val busy: Boolean get() = _tasks.value.any { it.status == TaskStatus.Running }
 
-    /** Starts [goal]; returns the new task id, or null with [refusal] set when too many tasks are running or the goal is empty. */
+    /** The open task already doing [goal] (same words, ignoring case and punctuation), or null. */
+    fun activeFor(goal: String): HermesTask? = normal(goal).let { g -> if (g.isEmpty()) null else _tasks.value.firstOrNull { it.active && normal(it.goal) == g } }
+
+    private fun normal(goal: String) = goal.lowercase().replace(NOT_WORDS, " ").trim()
+
+    /** Starts [goal] and returns the task id; asking again for a goal that is still open returns that task instead of starting a second one. Fails when too many tasks are open or the goal is empty. */
     fun start(goal: String): Result<String> {
         unavailable()?.let { return Result.failure(IllegalStateException(it)) }
         if (goal.isBlank()) return Result.failure(IllegalArgumentException("Say what Hermes should do"))
-        if (_tasks.value.count { it.active } >= maxActive) return Result.failure(IllegalStateException("Hermes already has $maxActive tasks running"))
-        val id = newId()
-        _tasks.update { (it + HermesTask(id, goal.trim(), startedAt = clock())).takeLast(20) }
+        val id = synchronized(lock) {
+            activeFor(goal)?.let { return Result.success(it.id) }
+            if (_tasks.value.count { it.active } >= maxActive) return Result.failure(IllegalStateException("Hermes already has $maxActive tasks running"))
+            newId().also { new -> _tasks.update { trim(it + HermesTask(new, goal.trim(), startedAt = clock())) }; persist() }
+        }
         launch(id, HermesTaskPrompt.start(goal))
         return Result.success(id)
     }
 
-    /** The user's answer to a question Hermes asked. */
+    /** The user's answer to a question Hermes asked. Refused until the user has actually said something since the question. */
     fun reply(id: String, message: String): Result<Unit> {
-        val t = get(id) ?: return Result.failure(IllegalArgumentException("No task $id"))
-        if (t.status != TaskStatus.NeedsUser) return Result.failure(IllegalStateException("Hermes is not waiting for an answer on $id"))
-        if (message.isBlank()) return Result.failure(IllegalArgumentException("Pass the user's answer in message"))
-        update(id) { it.copy(status = TaskStatus.Running, step = "continuing") }
+        synchronized(lock) {
+            val t = get(id) ?: return Result.failure(IllegalArgumentException("No task $id"))
+            if (t.status != TaskStatus.NeedsUser) return Result.failure(IllegalStateException("Hermes is not waiting for an answer on $id"))
+            if (message.isBlank()) return Result.failure(IllegalArgumentException("Pass the user's answer in message"))
+            if (id !in answerable) return Result.failure(IllegalStateException(NOT_ANSWERED))
+            jobs.remove(id)?.cancel(); answerable -= id; untold -= id
+            update(id) { it.copy(status = TaskStatus.Running, step = "continuing", result = "") }
+        }
         launch(id, HermesTaskPrompt.reply(message))
         return Result.success(Unit)
     }
 
-    fun cancel(id: String): Boolean {
-        val t = get(id) ?: return false
-        if (!t.active) return false
+    fun cancel(id: String): Boolean = synchronized(lock) {
+        if (get(id)?.active != true) return false
         jobs.remove(id)?.cancel()
+        answerable -= id; untold -= id
         update(id) { it.copy(status = TaskStatus.Cancelled, step = "") }
-        return true
+        persist()
+        true
     }
 
     /** The kill switch stops every task. */
     fun cancelAll() { _tasks.value.filter { it.active }.forEach { cancel(it.id) } }
 
+    /** After a restart: tasks the last run left open are reported as failed (their outcome cannot be known), never silently forgotten. */
+    fun recover() {
+        val lost = runCatching { journal?.load() }.getOrNull().orEmpty()
+        if (lost.isEmpty()) return
+        val news = synchronized(lock) {
+            lost.filter { get(it.id) == null }.map { o ->
+                _tasks.update { trim(it + HermesTask(o.id, o.goal, TaskStatus.Failed, result = LOST, startedAt = o.startedAt)) }
+                TaskEvent.Failed(o.id, LOST).also { untold[o.id] = it }
+            }.also { persist() }
+        }
+        news.forEach { _events.tryEmit(it) }
+    }
+
     fun get(id: String): HermesTask? = _tasks.value.firstOrNull { it.id == id }
 
-    /** A short answer for the model: one task, or the latest. */
+    override fun pending(): List<TaskEvent> = synchronized(lock) { untold.values.toList() }
+
+    override fun heard(event: TaskEvent): Boolean = synchronized(lock) { if (untold[event.id] == event) { untold.remove(event.id); true } else false }
+
+    override fun userSpoke(): Unit = synchronized(lock) { _tasks.value.filter { it.status == TaskStatus.NeedsUser }.forEach { answerable += it.id } }
+
+    /** A short answer for the model: one task; without an id every open task, or else the latest. */
     fun describe(id: String?): String {
-        val t = id?.let(::get) ?: _tasks.value.lastOrNull() ?: return "No Hermes tasks yet."
-        return when (t.status) {
-            TaskStatus.Running -> "Task ${t.id} is running" + if (t.step.isNotBlank()) " (latest: ${t.step})" else ""
-            TaskStatus.NeedsUser -> "Task ${t.id} is waiting for the user: ${t.result}"
-            TaskStatus.Done -> "Task ${t.id} finished: ${t.result}"
-            TaskStatus.Failed -> "Task ${t.id} failed: ${t.result}"
-            TaskStatus.Cancelled -> "Task ${t.id} was cancelled"
-        }
+        if (id == null) _tasks.value.filter { it.active }.takeIf { it.size > 1 }?.let { open -> return open.joinToString(". ") { "${describe(it)} (job: ${it.goal.take(60)})" } }
+        val t = id?.let(::get) ?: _tasks.value.lastOrNull { it.active } ?: _tasks.value.lastOrNull() ?: return "No Hermes tasks yet."
+        return describe(t)
+    }
+
+    private fun describe(t: HermesTask): String = when (t.status) {
+        TaskStatus.Running -> "Task ${t.id} is running" + if (t.step.isNotBlank()) " (latest: ${t.step})" else ""
+        TaskStatus.NeedsUser -> "Task ${t.id} is waiting for the user: ${t.result}"
+        TaskStatus.Done -> "Task ${t.id} finished: ${t.result}"
+        TaskStatus.Failed -> "Task ${t.id} failed: ${t.result}"
+        TaskStatus.Cancelled -> "Task ${t.id} was cancelled"
     }
 
     /** Every phone action Hermes makes through the bridge lands here; the newest running task shows it as its latest step. */
     fun noteCall(tool: String, args: JsonObject) {
-        val running = _tasks.value.lastOrNull { it.status == TaskStatus.Running } ?: return
         val phrase = StepNarrator.say(tool, args) ?: return
-        if (phrase == running.step) return
-        update(running.id) { it.copy(step = phrase) }
-        _events.tryEmit(TaskEvent.Progress(running.id, "Hermes $phrase."))
+        val id = synchronized(lock) {
+            val running = _tasks.value.lastOrNull { it.status == TaskStatus.Running } ?: return
+            if (phrase == running.step) return
+            update(running.id) { it.copy(step = phrase) }
+            running.id
+        }
+        _events.tryEmit(TaskEvent.Progress(id, "Hermes $phrase."))
     }
 
     private fun update(id: String, f: (HermesTask) -> HermesTask) = _tasks.update { list -> list.map { if (it.id == id) f(it) else it } }
 
+    /** The list keeps every open task and the last finished ones. */
+    private fun trim(list: List<HermesTask>): List<HermesTask> {
+        var excess = list.count { !it.active } - KEEP_FINISHED
+        return list.filter { it.active || excess-- <= 0 }
+    }
+
+    private fun persist() { runCatching { journal?.save(_tasks.value.filter { it.active }.map { OpenTask(it.id, it.goal, it.startedAt) }) } }
+
     private fun launch(id: String, prompt: String) {
-        jobs[id]?.cancel()
-        jobs[id] = scope.launch {
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val me = coroutineContext[Job]
             val text = StringBuilder()
             try {
                 withTimeout(timeoutMs) { gateway.run("deskbot-task-$id", prompt).collect { text.append(it) } }
-                when (val p = HermesReply.parse(text.toString())) {
-                    is HermesReply.Parsed.Question -> { update(id) { it.copy(status = TaskStatus.NeedsUser, result = p.text, step = "") }; _events.emit(TaskEvent.Question(id, p.text)) }
-                    is HermesReply.Parsed.Done -> { val s = p.text.ifBlank { "Hermes finished." }; update(id) { it.copy(status = TaskStatus.Done, result = s, step = "") }; _events.emit(TaskEvent.Finished(id, s)) }
+                val p = HermesReply.parse(text.toString())
+                when {
+                    p is HermesReply.Parsed.Question -> settle(id, me, TaskStatus.NeedsUser, p.text.ifBlank { "Should Hermes go ahead?" }) { TaskEvent.Question(id, it) }
+                    p.text.isBlank() -> settle(id, me, TaskStatus.Failed, "Hermes ended without saying what happened") { TaskEvent.Failed(id, it) }
+                    else -> settle(id, me, TaskStatus.Done, p.text) { TaskEvent.Finished(id, it) }
                 }
             } catch (e: TimeoutCancellationException) {
-                fail(id, "it took longer than ${timeoutMs / 60_000} minutes")
+                settle(id, me, TaskStatus.Failed, "it took longer than ${timeoutMs / 60_000} minutes") { TaskEvent.Failed(id, it) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                fail(id, e.message ?: "Hermes could not be reached")
+                settle(id, me, TaskStatus.Failed, e.message ?: "Hermes could not be reached") { TaskEvent.Failed(id, it) }
             }
         }
+        synchronized(lock) {
+            if (get(id)?.status != TaskStatus.Running) { job.cancel(); return }   // cancelled before it could start
+            jobs[id] = job
+        }
+        job.start()
     }
 
-    private suspend fun fail(id: String, reason: String) {
-        update(id) { it.copy(status = TaskStatus.Failed, result = reason, step = "") }
-        _events.emit(TaskEvent.Failed(id, reason))
+    /** Records how a run ended, unless the task was cancelled or restarted meanwhile. */
+    private suspend fun settle(id: String, me: Job?, status: TaskStatus, text: String, event: (String) -> TaskEvent) {
+        val e = synchronized(lock) {
+            if (get(id)?.status != TaskStatus.Running || jobs[id] !== me) return
+            val e = event(text)
+            update(id) { it.copy(status = status, result = text, step = "") }; _tasks.update(::trim)
+            untold[id] = e; answerable -= id
+            if (status == TaskStatus.NeedsUser) jobs[id] = scope.launch { delay(answerTimeoutMs); expire(id) } else jobs.remove(id)
+            persist()
+            e
+        }
+        _events.emit(e)
+    }
+
+    private fun expire(id: String) {
+        val e = synchronized(lock) {
+            if (get(id)?.status != TaskStatus.NeedsUser) return
+            val reason = "nobody answered its question in ${answerTimeoutMs / 60_000} minutes, so it stopped"
+            jobs.remove(id); answerable -= id
+            update(id) { it.copy(status = TaskStatus.Failed, result = reason, step = "") }
+            TaskEvent.Failed(id, reason).also { untold[id] = it; persist() }
+        }
+        _events.tryEmit(e)
+    }
+
+    companion object {
+        const val NOT_ANSWERED = "The user has not answered yet. Ask them Hermes' question, wait for what they say, then pass that on."
+        const val LOST = "the app restarted while Hermes was working on it, so its result was lost. Offer to run it again"
+        private const val KEEP_FINISHED = 20
+        private val NOT_WORDS = Regex("[^\\p{L}\\p{N}]+")
     }
 }

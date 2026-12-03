@@ -35,6 +35,8 @@ class LiveToolBridge(
     private val resultCaps: Map<String, Int> = UI_RESULT_CAPS,
     /** Why a registered tool is not offered on this phone (it needs root, say), or null when it is. Such a tool is not declared and a call to it answers with the reason. */
     private val unavailable: (String) -> String? = { null },
+    /** Longest one call may take: a hung tool is answered as failed, so it cannot hold the conversation open for ever. */
+    private val callTimeoutMs: Long = CALL_TIMEOUT_MS,
 ) {
     private val localByName = local.associateBy { it.decl.name }
     @Volatile private var allowed: Set<String> = essential
@@ -49,7 +51,10 @@ class LiveToolBridge(
         return local.map { it.decl } + caps.map { LiveToolDecl(it.name, it.description.take(DESCRIPTION_CAP), prepared.getValue(it.name).first) }
     }
 
-    suspend fun execute(call: LiveCall): LiveResult {
+    suspend fun execute(call: LiveCall): LiveResult = kotlinx.coroutines.withTimeoutOrNull(callTimeoutMs) { dispatch(call) }
+        ?: reply(call, ActionResult.failed("${call.name} did not finish within ${callTimeoutMs / 1000} seconds. Tell the user and do not assume it worked."), maxResultChars)
+
+    private suspend fun dispatch(call: LiveCall): LiveResult {
         denied()?.let { return reply(call, ActionResult(ActionResult.DENIED, it), maxResultChars) }
         if (call.name in FRAME_TOOLS && call.name in allowed) return screenFrame(call)
         val tool = localByName[call.name]
@@ -93,6 +98,8 @@ class LiveToolBridge(
         val DEFAULT_EXCLUDED = setOf("tts_say")
         /** Longest tool description sent to the model; a lint test keeps every real description under it so nothing is cut mid-sentence. */
         const val DESCRIPTION_CAP = 700
+        /** Above the longest tool that legitimately blocks (a two-minute recording). */
+        const val CALL_TIMEOUT_MS = 5 * 60_000L
         /** Tools whose result is a screen: much bigger than the 1,500-character default, or a web page's tree is cut off. */
         val UI_RESULT_CAPS = mapOf("ui_tree" to 6_000, "screen_state" to 6_000, "vscreen_open" to 6_000, "vscreen_observe" to 6_000, "vscreen_act" to 6_000)
         /** Tools whose image result is shown to the model as a frame. */

@@ -4,6 +4,13 @@ import com.rishitgoklani.hermes_front_mobile.domain.behavior.RunCapability
 import com.rishitgoklani.hermes_front_mobile.domain.bridge.ActionResult
 import com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability
 import com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry
+import com.rishitgoklani.hermes_front_mobile.domain.hermes.DelegateToHermes
+import com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskPrompt
+import com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskTool
+import com.rishitgoklani.hermes_front_mobile.domain.hermes.TaskEvent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
 import com.rishitgoklani.hermes_front_mobile.domain.live.LiveConfig
 import com.rishitgoklani.hermes_front_mobile.domain.live.LivePrompt
 import com.rishitgoklani.hermes_front_mobile.domain.live.LiveSettings
@@ -48,7 +55,7 @@ class LiveConfigExportTest {
         val registry = CapabilityRegistry(tools.map { t -> Capability(t["name"]!!.jsonPrimitive.content, t["description"]!!.jsonPrimitive.content, t["inputSchema"].toString()) { ActionResult.completed("ok") } })
         val skills = DirSkills(File(root, "hermes-skills/deskbot"))
         val bridge = LiveToolBridge(registry, RunCapability(registry), LivePrompt.HOT_TOOLS, local = listOf(LiveSkillTool.create(skills),
-            com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesTaskTool.create(com.rishitgoklani.hermes_front_mobile.domain.hermes.DelegateToHermes({ _, _ -> kotlinx.coroutines.flow.emptyFlow() }, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)))))
+            HermesTaskTool.create(DelegateToHermes({ _, _ -> kotlinx.coroutines.flow.emptyFlow() }, CoroutineScope(Dispatchers.Unconfined)))))
         val settings = LiveSettings(enabled = true, apiKey = "x")
         val decls = bridge.declarations(settings.allTools) + RunLiveSession.localDecls(hasCamera = true)
         val prompt = LivePrompt.build(skills = skills.list())
@@ -64,7 +71,36 @@ class LiveConfigExportTest {
             put("model", settings.model); put("voice", settings.voice)
             put("tool_names", buildJsonArray { decls.forEach { add(JsonPrimitive(it.name)) } })
             put("json_params", jsonParams)
+            put("hermes_task", hermesTaskWording())
             put("setup", setup)
+        }
+    }
+
+    /** Everything the app says for `hermes_task`, taken from the real code with placeholders, for the eval simulator of the app side. */
+    private fun hermesTaskWording(): JsonObject {
+        fun describe(flow: kotlinx.coroutines.flow.Flow<String>, cancel: Boolean = false): String {
+            val d = DelegateToHermes({ _, _ -> flow }, CoroutineScope(Dispatchers.Unconfined), newId = { "{id}" })
+            d.start("{goal}"); if (cancel) d.cancel("{id}")
+            return d.describe("{id}")
+        }
+        val never = kotlinx.coroutines.flow.flow<String> { kotlinx.coroutines.awaitCancellation() }
+        return buildJsonObject {
+            put("started", HermesTaskTool.STARTED); put("already", HermesTaskTool.ALREADY); put("passed", HermesTaskTool.PASSED)
+            put("cancelled", HermesTaskTool.CANCELLED); put("nothing_to_cancel", HermesTaskTool.NOTHING_TO_CANCEL)
+            put("not_answered", DelegateToHermes.NOT_ANSWERED); put("lost", DelegateToHermes.LOST)
+            put("describe_running", describe(never))
+            put("describe_needs_user", describe(flowOf("NEED_USER: {text}")))
+            put("describe_done", describe(flowOf("{text}")))
+            put("describe_failed", describe(kotlinx.coroutines.flow.flow { throw java.io.IOException("{text}") }))
+            put("describe_cancelled", describe(never, cancel = true))
+            put("notes", buildJsonObject {
+                put("progress", HermesTaskTool.note(TaskEvent.Progress("{id}", "{text}")))
+                put("question", HermesTaskTool.note(TaskEvent.Question("{id}", "{text}")))
+                put("finished", HermesTaskTool.note(TaskEvent.Finished("{id}", "{text}")))
+                put("failed", HermesTaskTool.note(TaskEvent.Failed("{id}", "{text}")))
+            })
+            put("prompt_start", HermesTaskPrompt.start("{text}"))
+            put("prompt_reply", HermesTaskPrompt.reply("{text}"))
         }
     }
 

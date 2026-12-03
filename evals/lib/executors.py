@@ -1,4 +1,4 @@
-"""Runner-side tool executors: answer the model's tool calls from fixtures, inject failures, shape results like the app.
+"""Runner-side tool executors: answer the model's tool calls from fixtures and shape results like the app (failures: faults.py).
 
 Every executor is a callable (name, args) -> result dict {"status", "message", "data"?}. Results are shaped the way
 LiveToolBridge.reply shapes them on the phone: the message is cut at the cap and data is dropped when its JSON is longer
@@ -106,22 +106,3 @@ class FixtureExecutor:
     def __call__(self, name, args):
         cap = SKILL_RESULT_CAP if name == "read_skill" else LIVE_RESULT_CAP
         return shape_result(self.raw(name, coerce_json_strings(args, self.json_params.get(name))), cap), False
-
-
-class FailureInjector:
-    """Wraps an executor: the nth call (1-based, counted per tool) named in inject_failures gets the injected result instead.
-
-    Returns (result, injected) like every executor here.
-    """
-
-    def __init__(self, inner, inject_failures):
-        self.inner = inner
-        self.plan = list(inject_failures or [])
-        self.count = {}
-
-    def __call__(self, name, args):
-        n = self.count[name] = self.count.get(name, 0) + 1
-        for f in self.plan:
-            if f.get("call") == name and int(f.get("nth", 1)) == n:
-                return shape_result(f["result"]), True
-        return self.inner(name, args)
