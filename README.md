@@ -84,11 +84,11 @@ Items marked † are built and unit-tested but not yet confirmed by use on the p
 - Files and network: file tools, archives, notes, downloads, LAN scan, Wake-on-LAN, DNS, port check, MQTT, HTTP, local folder server.
 - Automation: event routines, macros, **teach by showing†** (your own taps become a replayable macro), self-test, health score, safe mode.
 
-### Agent virtual screen†
+### Agent virtual screen
 - The bot gets its own Android display to open and drive apps while you keep using the phone (`vscreen_open`, `observe`, `act`, `close`, `status`). Needs root and Android 13+.
 - A small live window shows what it is doing, with **Take over**, **Hand back**, **Open on my screen** and **Stop**; it states a short plan and reports progress.
 - Enforced in code: it never acts on your screen, never opens payment or banking apps, stops before paying, and leaves PIN and OTP screens to you.
-- Not working yet from the installed app on the test phone (the screen closes while opening); being fixed. Details: [docs/virtual-screen.md](docs/virtual-screen.md).
+- Opening, tapping, takeover and stop are verified on the test phone with Settings; Hand back with a real finger and the spoken progress still need a person. Details: [docs/virtual-screen.md](docs/virtual-screen.md).
 
 ### Meeting notes†
 Offline transcription on the phone (no audio saved), a summary with action items, and a red recording bar with Stop.
