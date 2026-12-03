@@ -14,3 +14,6 @@
 # Tool schemas, skill ids and avatar JSON are plain strings, but the audit and API logs print class names in error messages people read: keep stack traces useful.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# The virtual screen host is started by class name in its own process (app_process), never referenced from the app's code.
+-keep class com.rishitgoklani.hermes_front_mobile.data.vscreen.host.VScreenHostMain { public static void main(java.lang.String[]); }

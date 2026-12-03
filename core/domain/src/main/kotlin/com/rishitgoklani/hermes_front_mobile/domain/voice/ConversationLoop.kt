@@ -21,7 +21,11 @@ interface KeywordSpotter {
     fun listen(keywords: List<String>): Flow<String>
 }
 
-data class VoiceLoopConfig(val wakePhrases: List<String> = WakePhrases.DEFAULT, val stopPhrases: List<String> = listOf("stop", "be quiet"), val restartDelayMs: Long = 500, val maxFailureBackoffMs: Long = 30_000, val killPhrases: List<String> = listOf("emergency stop", "kill switch"))
+data class VoiceLoopConfig(val wakePhrases: List<String> = WakePhrases.DEFAULT, val stopPhrases: List<String> = listOf("stop", "be quiet"), val restartDelayMs: Long = 500, val maxFailureBackoffMs: Long = 30_000, val killPhrases: List<String> = listOf("emergency stop", "kill switch"),
+    /** Phrases the user can change while the app runs; null = always [wakePhrases]. */
+    val wakeSource: (() -> List<String>)? = null) {
+    fun currentWakePhrases(): List<String> = wakeSource?.invoke() ?: wakePhrases
+}
 
 /**
  * Always-listening voice loop: wake phrase -> one voice turn -> back to waiting.
@@ -45,7 +49,7 @@ class ConversationLoop(
         while (true) {
             try {
                 _events.emit(VoiceEvent.State(BotState.Idle))
-                val heard = spotter.listen(config.wakePhrases + config.killPhrases).first()
+                val heard = spotter.listen(config.currentWakePhrases() + config.killPhrases).first()
                 if (heard in config.killPhrases) { onKill(heard); continue }
                 onWake()
                 failures = 0
@@ -62,6 +66,9 @@ class ConversationLoop(
             }
         }
     }
+
+    /** One turn right now, without a wake phrase (the fallback for a failed Gemini conversation). */
+    suspend fun turnOnce() = turnWithBargeIn()
 
     private suspend fun turnWithBargeIn() = coroutineScope {
         val turn: Job = launch { runTurn().collect { _events.emit(it) } }

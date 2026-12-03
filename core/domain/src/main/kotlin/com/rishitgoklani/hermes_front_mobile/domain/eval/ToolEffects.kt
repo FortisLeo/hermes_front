@@ -26,7 +26,7 @@ object ToolEffects {
         "notification_history", "persona_list", "avatar_bones", "avatar_catalog", "presence_check", "audit_log", "routine_list", "place_list",
         "safe_mode", "sound_level", "self_test", "port_check", "lan_scan", "dns_lookup", "file_hash", "notes_search", "health_score", "media_search",
         "macro_list", "ocr", "table_to_csv", "scan_code", "count_objects", "now_playing", "quiet_status", "routine_template_list", "routine_suggest",
-        "app_state",
+        "app_state", "vscreen_observe", "vscreen_status",
     )
 
     val SIDE_EFFECT: Set<String> = setOf(
@@ -39,6 +39,7 @@ object ToolEffects {
         "routine_remove", "place_add", "place_remove", "ui_show", "ui_clear", "shell", "wake_on_lan", "mqtt_publish", "download_file",
         "archive_zip", "archive_unzip", "quick_note", "intent_start", "audio_record", "macro_record", "macro_play", "macro_delete",
         "scan_document", "video_record", "lock_screen_answer", "routine_template_run", "routine_template_cancel",
+        "vscreen_open", "vscreen_act", "vscreen_close",
     )
 
     private fun JsonObject.s(k: String): String? = (this[k] as? JsonPrimitive)?.contentOrNull
@@ -79,7 +80,7 @@ object ToolEffects {
     )
 
     /** Performed for real in the [EvalProfile.Ui] profile so the screen actually changes; every other side effect stays faked. */
-    val UI_REAL: Set<String> = setOf("ui_click", "ui_type", "ui_swipe", "ui_global", "app_open", "intent_start", "ui_wait_for", "ui_tree", "screenshot", "screen_state")
+    val UI_REAL: Set<String> = setOf("ui_click", "ui_type", "ui_swipe", "ui_global", "app_open", "intent_start", "ui_wait_for", "ui_tree", "screenshot", "screen_state", "vscreen_open", "vscreen_act", "vscreen_close")
 
     /** Never dispatched during an eval: multi-finger gestures abort system_server on the Xiaomi test phone. */
     val MULTI_TOUCH: Set<String> = setOf("ui_pinch")

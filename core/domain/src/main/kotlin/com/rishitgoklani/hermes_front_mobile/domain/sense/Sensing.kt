@@ -9,7 +9,7 @@ data class AccelSample(val x: Float, val y: Float, val z: Float, val tMs: Long) 
     val magnitude get() = sqrt(x * x + y * y + z * z)
 }
 
-enum class MotionKind { PickUp, Knock, Tilt, PutDown }
+enum class MotionKind { PickUp, Knock, Tilt, PutDown, Shake, FreeFall, FaceDown, FaceUp, UpsideDown, Rocking, Spin }
 
 /** Classifies accelerometer streams into desk events. Pure and deterministic: feed samples in time order (~5-20 Hz). */
 class MotionDetector(private val gravity: Float = 9.81f) {

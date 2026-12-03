@@ -28,6 +28,13 @@ class SpringSimulation(private val rig: Rig) {
     val isEmpty get() = chains.isEmpty()
 
     private var quietFor = 0f; private var maxMove = 0f
+    private val outside = FloatArray(3)
+
+    /** A push on all hair and cloth from outside the model (the phone being tilted or jolted), in the same units as gravityPower. */
+    fun setExternalForce(x: Float, y: Float, z: Float) {
+        if (x == outside[0] && y == outside[1] && z == outside[2]) return
+        outside[0] = x; outside[1] = y; outside[2] = z; quietFor = 0f
+    }
 
     /**
      * True when no joint has moved more than [SETTLE_DISTANCE] per step for about a second (or there is nothing to simulate). The renderer can then skip
@@ -68,7 +75,7 @@ class SpringSimulation(private val rig: Rig) {
                 Quat.rotate(q2, a[0], a[1], a[2], v)          // rest direction in world space
                 val cu = cur[ci]; val pr = prev[ci]; val o = ji * 3
                 val drag = 1f - j.dragForce.coerceIn(0f, 1f)
-                for (k in 0..2) next[k] = cu[o + k] + (cu[o + k] - pr[o + k]) * drag + v[k] * j.stiffness * d + j.gravityDir[k] * j.gravityPower * d
+                for (k in 0..2) next[k] = cu[o + k] + (cu[o + k] - pr[o + k]) * drag + v[k] * j.stiffness * d + (j.gravityDir[k] * j.gravityPower + outside[k]) * d
                 constrain(next, head, boneLen[ci][ji])
                 for (col in ch.colliders) { if (collide(colliders[col], j.hitRadius, next)) constrain(next, head, boneLen[ci][ji]) }
                 for (k in 0..2) { val mv = abs(next[k] - cu[o + k]); if (mv > maxMove) maxMove = mv; pr[o + k] = cu[o + k]; cu[o + k] = next[k] }

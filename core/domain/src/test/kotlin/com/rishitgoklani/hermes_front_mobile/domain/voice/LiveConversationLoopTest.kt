@@ -23,12 +23,14 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveConversationLoopTest {
-    private class Rig(scope: TestScope, settings: LiveSettings = LiveSettings(enabled = true, apiKey = "k", idleSeconds = 25)) {
+    private class Rig(scope: TestScope, settings: LiveSettings = LiveSettings(enabled = true, apiKey = "k", idleSeconds = 25), withFallback: Boolean = false) {
+        var hermesTurns = 0
+        val fallback = HermesFallback({ true }, {}, { hermesTurns++ }) { scope.testScheduler.currentTime }
         val spotter = FakeKeywordSpotter(); val session = FakeLiveSession()
         private val registry = CapabilityRegistry()
         val run = RunLiveSession(session, FakeLiveAudioIn(), FakeLiveAudioOut(), LiveToolBridge(registry, RunCapability(registry), emptySet()), { settings }, { "p" }, clock = { scope.testScheduler.currentTime })
         val killed = mutableListOf<String>(); val errors = mutableListOf<Throwable>()
-        val loop = LiveConversationLoop(spotter, { run }, VoiceLoopConfig(restartDelayMs = 10), onKill = { killed += it }, onError = { errors += it })
+        val loop = LiveConversationLoop(spotter, { run }, VoiceLoopConfig(restartDelayMs = 10), onKill = { killed += it }, onError = { errors += it }, fallback = fallback.takeIf { withFallback })
         val events = mutableListOf<VoiceEvent>()
         init {
             scope.backgroundScope.launch { loop.events.collect { events += it } }
@@ -80,5 +82,13 @@ class LiveConversationLoopTest {
         advanceTimeBy(5_000); runCurrent()
         r.loop.requestStart(); runCurrent() // still alive: the second tap is handled too
         assertEquals(2, r.errors.size)
+    }
+
+    @Test fun aFailedConversationGoesToHermesAndSoDoTheNextWakeUps() = runTest {
+        val r = Rig(this, withFallback = true); r.session.openError = java.io.IOException("HTTP 401 API key not valid")
+        r.loop.requestStart(); advanceTimeBy(100); runCurrent()
+        assertEquals(1, r.hermesTurns)
+        r.spotter.hearWake(); advanceTimeBy(100); runCurrent()
+        assertEquals(2, r.hermesTurns); assertEquals("Gemini is not retried during the cooldown", 1, r.errors.size)
     }
 }

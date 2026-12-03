@@ -11,7 +11,7 @@ enum class RootNeed {
 
 /** What every phone tool needs from root. Every tool is listed; a test fails when the phone's tool snapshot has one that is not. */
 object ToolRootNeeds {
-    val REQUIRED: Set<String> = setOf("shell")
+    val REQUIRED: Set<String> = setOf("shell", "vscreen_open", "vscreen_observe", "vscreen_act", "vscreen_close", "vscreen_status")
 
     /** Tool -> what is different without root, as one sentence the model is told. */
     val FALLBACK: Map<String, String> = linkedMapOf(

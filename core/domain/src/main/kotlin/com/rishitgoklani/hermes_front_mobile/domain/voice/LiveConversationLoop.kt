@@ -28,6 +28,8 @@ class LiveConversationLoop(
     private val onKill: (String) -> Unit = {},
     /** Why a session failed (already free of the API key); the app logs it. */
     private val onError: (Throwable) -> Unit = {},
+    /** Takes the conversation when Gemini cannot; null keeps retrying Gemini only. */
+    private val fallback: HermesFallback? = null,
 ) : VoiceLoop {
     private val _events = MutableSharedFlow<VoiceEvent>(extraBufferCapacity = 64)
     override val events: SharedFlow<VoiceEvent> = _events
@@ -50,10 +52,19 @@ class LiveConversationLoop(
                 onWake()
                 failures = 0
                 stopRequests.tryReceive() // a tap meant for an earlier conversation must not end this one
-                coroutineScope {
-                    val conversation = launch { runLive().invoke(keepAlive = manual).collect { _events.emit(it) } }
-                    val stopper = launch { stopRequests.receive(); conversation.cancel() }
-                    conversation.join(); stopper.cancel()
+                if (fallback?.active == true) { fallback.converse(); delay(config.restartDelayMs); continue }
+                try {
+                    coroutineScope {
+                        val conversation = launch { runLive().invoke(keepAlive = manual).collect { _events.emit(it) } }
+                        val stopper = launch { stopRequests.receive(); conversation.cancel() }
+                        conversation.join(); stopper.cancel()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (fallback == null) throw e
+                    onError(e)
+                    if (!fallback.takeOver(e)) throw e
                 }
                 delay(config.restartDelayMs)
             } catch (e: CancellationException) {
@@ -71,7 +82,7 @@ class LiveConversationLoop(
 
     /** The phrase heard, or null when the user tapped to start. */
     private suspend fun awaitTrigger(): String? = coroutineScope {
-        val wake = async { spotter.listen(config.wakePhrases + config.killPhrases).first() }
+        val wake = async { spotter.listen(config.currentWakePhrases() + config.killPhrases).first() }
         val tap = async { startRequests.receive() }
         select<String?> { wake.onAwait { it }; tap.onAwait { null } }.also { wake.cancel(); tap.cancel() }
     }

@@ -88,6 +88,11 @@ class PoseDriver(private val rig: Rig, private val random: () -> Float = { Math.
     private var agentBlink = false; private var agentAa = false
     private var lastPoseKey: Any? = null; private var lastPoseChangeMs = -1_000_000L
 
+    /** Whole-body roll and pitch (radians) that follow the phone; set by the renderer, eased here. */
+    var swayRoll = 0f
+    var swayPitch = 0f
+    private var roll = 0f; private var pitch = 0f
+
     var clip: ClipPlayer? = null
     /** Set by the host so [DriverInput.clip] can be resolved. */
     var clipSource: ClipSource? = null
@@ -194,12 +199,13 @@ class PoseDriver(private val rig: Rig, private val random: () -> Float = { Math.
         val kb = if (input.blendMs <= 0) 1f else 1 - exp(-dt / (input.blendMs / 1000f / 3f))
         mouth += (input.mouth - mouth) * k; gx += (input.gazeX - gx) * k; gy += (input.gazeY - gy) * k
         face.update(dt, input); egx = gx + face.gazeX; egy = gy + face.gazeY
+        roll += (swayRoll - roll) * k; pitch += (swayPitch - pitch) * k
         val direct = anim != null
         var at = 0f
         if (direct) { val t = (nowMs - animStartMs); at = (if (planLoop && planDur > 0) t % planDur else minOf(t, planDur)).toFloat() }
         val clipPlayer = clip; val clipOn = clipPlayer?.active == true
         moving = direct || clipOn || mouth > 0.02f || input.mouth > 0.02f || (nowMs - lastPoseChangeMs) < input.blendMs + 200 ||
-            blinkT >= 0f || abs(gx - input.gazeX) > 0.003f || abs(gy - input.gazeY) > 0.003f || face.busy
+            blinkT >= 0f || abs(roll - swayRoll) > 0.003f || abs(pitch - swayPitch) > 0.003f || abs(gx - input.gazeX) > 0.003f || abs(gy - input.gazeY) > 0.003f || face.busy
 
         if (!clipOn) {
             val breathe = if (breathing) sin(time * 1.6f) * 0.012f else 0f
@@ -255,7 +261,7 @@ class PoseDriver(private val rig: Rig, private val random: () -> Float = { Math.
         val c = s.cur; var x = c[0]; var y = c[1]; var z = c[2]
         val neck = if (boneByName.containsKey("neck")) 0.35f else 0f   // the neck takes a share of the head motion, the head the rest
         when (s.role) {
-            R_SPINE -> x += breathe + face.spineX * 0.5f
+            R_SPINE -> { x += breathe + face.spineX * 0.5f + pitch * 0.5f; z += roll * 0.5f }
             R_NECK -> { x += egy * 0.1f + face.headX * neck; y += -egx * 0.2f + face.headY * neck; z += face.headZ * neck }
             R_HEAD -> { x += egy * 0.15f + face.headX * (1f - neck); y += -egx * 0.3f + face.headY * (1f - neck); z += face.headZ * (1f - neck) }
             R_EYE -> { x += egy * 0.15f; y += -egx * 0.25f }     // eyes lead the head a little: small angles on top of the head turn

@@ -57,3 +57,11 @@ Each avatar gets its own voice (Gemini voice, speaking style and playback pitch)
 - **Captions** (Settings, default on). Small fading subtitles on the face for both backends (`Captions`, `CaptionOverlay`), a polite screen-reader live region.
 - **Failures.** `LiveFailure` classifies close and HTTP errors: bad key (401/403), quota (429), unknown model (404) stop at once with a plain notice; network errors keep the reconnect budget. A tap with no key shows a notice.
 - **After a reboot** Android refuses the microphone service type to a background start. The app then posts "Tap to start listening" instead of running a loop that hears silence; opening the app re-promotes the service.
+
+## When Gemini fails
+
+If a Live conversation fails and Hermes is set up, the app says so and takes that turn with the Hermes voice loop. Later wake-ups go
+straight to Hermes until the cause has had time to pass: 30 s after a network failure, 5 min after a quota error, 10 min after a
+rejected key or unknown model. Saving new Gemini settings tries Gemini again at once.
+
+Wake phrases are set in Settings (comma separated, at least two English words each) and apply to both voices.

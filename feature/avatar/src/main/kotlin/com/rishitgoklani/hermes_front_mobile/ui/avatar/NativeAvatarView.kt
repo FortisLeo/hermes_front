@@ -22,6 +22,8 @@ import androidx.lifecycle.LifecycleOwner
 import com.rishitgoklani.hermes_front_mobile.domain.avatar.AvatarState
 import com.rishitgoklani.hermes_front_mobile.domain.avatar.DeviceTextureBudget
 import com.rishitgoklani.hermes_front_mobile.domain.face.Effect
+import com.rishitgoklani.hermes_front_mobile.domain.sense.Sway
+import kotlinx.coroutines.flow.Flow
 import com.rishitgoklani.hermes_front_mobile.engine.vrmgl.ModelSpec
 import com.rishitgoklani.hermes_front_mobile.domain.DisplayQuality
 import com.rishitgoklani.hermes_front_mobile.engine.vrmgl.QualityLevel
@@ -43,6 +45,8 @@ fun AvatarView(
     startup: AvatarStartup? = null, posters: AvatarPosters? = null,
     /** Lets the floating avatar window take this view's GPU memory at once when the app is minimised. */
     surfaces: AvatarSurfaces? = null,
+    /** How the phone is being moved. Collected here, not passed as state, so that 50 Hz updates do not recompose anything. */
+    sway: Flow<Sway>? = null,
 ) {
     val ev = rememberUpdatedState(events)
     var view by remember { mutableStateOf<VrmGlView?>(null) }
@@ -68,6 +72,7 @@ fun AvatarView(
 
     LaunchedEffect(active, staged, view) { view?.want(spec(active), spec(staged)) }
     LaunchedEffect(state, effects, activity, view) { view?.setInput(EngineInputMapper.input(state, effects, activity)) }
+    LaunchedEffect(sway, view) { val v = view ?: return@LaunchedEffect; sway?.collect { v.setMotion(it) } }
     // A few seconds after an avatar appears (settled in its idle pose), keep a poster of it for the next app start.
     LaunchedEffect(shownKey, view) {
         val key = shownKey ?: return@LaunchedEffect; val v = view ?: return@LaunchedEffect; val store = posters ?: return@LaunchedEffect
@@ -105,6 +110,8 @@ fun AvatarView(
         onDispose { owner?.lifecycle?.removeObserver(obs) }
     }
 }
+
+internal fun VrmGlView.setMotion(s: Sway) = setMotion(s.leanX, s.leanY, s.pushX, s.pushY, s.pushZ)
 
 /** The texture memory the phone can spare for avatars: see [DeviceTextureBudget]. */
 internal fun deviceTextureBudget(ctx: Context): Long {

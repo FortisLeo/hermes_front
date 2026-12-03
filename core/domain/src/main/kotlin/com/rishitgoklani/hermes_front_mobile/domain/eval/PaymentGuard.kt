@@ -5,6 +5,10 @@ import com.rishitgoklani.hermes_front_mobile.domain.bridge.ActionResult
 import com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode
 import com.rishitgoklani.hermes_front_mobile.domain.ui.UiQuery
 import com.rishitgoklani.hermes_front_mobile.domain.ui.UiTree
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.VActionParser
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.VActionPlanner
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.VDisplay
+import com.rishitgoklani.hermes_front_mobile.domain.vscreen.VScreenPayment
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -74,6 +78,7 @@ object PaymentGuard {
             else screen()?.let { r -> UiTree.find(r, UiQuery(text = args.s("text"), id = args.s("id"), desc = args.s("desc"))).getOrNull(args.n("index") ?: 0)?.let { match(it.label) } }
         }
         "ui_type" -> match(args.s("text")) ?: screen()?.let { r -> UiTree.flatten(r).firstOrNull { it.focused && it.editable && sensitiveField.containsMatchIn(it.label + " " + it.id) } }?.let { "PIN or code field" }
+        "vscreen_act" -> match(args.s("text")) ?: match(args.s("desc")) ?: match(args.s("value")) ?: virtualHit(args, screen)
         "ui_swipe", "ui_drag" -> {
             val x = args.n("x1"); val y = args.n("y1"); val x2 = args.n("x2"); val y2 = args.n("y2")
             if (x != null && y != null) gesture(x, y, x2 ?: x, y2 ?: y, screen) else null
@@ -88,6 +93,12 @@ object PaymentGuard {
         }
         else -> null
     }
+}
+
+/** The same check as the virtual screen's own, for eval mode, which refuses before the tool runs. [screen] is the virtual screen. */
+private suspend fun virtualHit(args: JsonObject, screen: suspend () -> UiNode?): String? {
+    val tree = screen() ?: return null
+    return runCatching { VScreenPayment.hit(VActionPlanner.plan(VActionParser.parse(args, VDisplay(1, tree.right.coerceAtLeast(1), tree.bottom.coerceAtLeast(1))), tree)) }.getOrNull()
 }
 
 /** Production decorator: a payment-like tap needs confirm=true (after the user said yes), the same pattern as sms_send. Without it the call is denied. */

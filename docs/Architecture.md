@@ -161,6 +161,10 @@ The same app runs on a stock phone; nothing below changes the rooted, all-on-one
 - **Remote Hermes** (`domain/remote`): `TransportPolicy` is the only rule for where keys and tokens may go (TLS; cleartext for loopback, and for literal private addresses only on the user's switch). `ReverseBridge` keeps an outbound `RelayConnector` alive and answers it with the same `BridgeProtocol` the local bridge uses. The network security config still allows cleartext for loopback only; the opted-in private case is routed by `SecureRoute` for that one request.
 - **Hermes side**: `hermes-plugins/deskbot_relay.py` and the `deskbot-remote` plugin. Wire format in `RelayProtocol`; both sides test against `hermes-plugins/fixtures/relay-protocol.json`.
 
+## Agent virtual screen
+
+The agent's own display (`docs/virtual-screen.md`): ports and rules in `:core:domain` (`domain/vscreen`), a root host process and Android adapters in `:core:data` (`data/vscreen`), the preview window in `:feature:vscreen`, wiring in `:app` (`VirtualScreenWiring`). A new rule for what the agent may do there belongs in `VScreenSafety` or as an `AgentGate`.
+
 ## Floating avatar (minimised app)
 
 When the app is minimised the active 3D avatar sits at the bottom right over other apps, with no card or background.

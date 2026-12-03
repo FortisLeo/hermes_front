@@ -97,7 +97,7 @@ internal fun AboutBlock(about: AboutInfo) {
 class LiveSettingsActions(
     val onEnabled: (Boolean) -> Unit = {}, val onApiKey: (String) -> Unit = {}, val onModel: (String) -> Unit = {},
     val onVoice: (String) -> Unit = {}, val onHalfDuplex: (Boolean) -> Unit = {}, val onSave: () -> Unit = {}, val onAllTools: (Boolean) -> Unit = {}, val onMatchAvatarVoice: (Boolean) -> Unit = {},
-    val onSilenceGate: (Boolean) -> Unit = {}, val onCaptions: (Boolean) -> Unit = {},
+    val onSilenceGate: (Boolean) -> Unit = {}, val onCaptions: (Boolean) -> Unit = {}, val onMotionReactions: (Boolean) -> Unit = {}, val onWakePhrases: (String) -> Unit = {},
 )
 
 @Composable
@@ -135,6 +135,12 @@ internal fun LiveSettingsSection(state: LiveSettingsUiState, a: LiveSettingsActi
         Column(Modifier.weight(1f)) { Text("Captions"); Text("Small subtitles on the face with what you and the bot say.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Switch(checked = s.captions, onCheckedChange = a.onCaptions)
     }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.weight(1f)) { Text("React to movement"); Text("The face and avatar respond when you pick up, tilt, shake or turn over the phone.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Switch(checked = s.motionReactions, onCheckedChange = a.onMotionReactions)
+    }
+    OutlinedTextField(s.wakePhrases, a.onWakePhrases, label = { Text("Wake phrases") }, placeholder = { Text("hey lucy, hey bot") },
+        supportingText = { Text("For both voices. Separate with commas; each needs at least two English words.") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
     Button(onClick = a.onSave, modifier = Modifier.padding(top = 12.dp).minTarget()) { Text("Save Gemini settings") }
     if (state.saved) Text("Saved", modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
 }

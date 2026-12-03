@@ -176,7 +176,9 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     val runVoiceTurn = RunVoiceTurn(AndroidSpeechToText(app), hermes, tts, camera, { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }, audit = audit)
     /** One spotter (one Vosk model in memory) for both voice loops. */
     private val spotter = VoskKeywordSpotter(modelStore, scope).also { trimmer.register("wakeModel", it) }
-    private val voiceConfig = VoiceLoopConfig(wakePhrases = com.rishitgoklani.hermes_front_mobile.domain.voice.WakePhrases.parse(prefs.getString("wake_phrases", null)))
+    /** From Settings; the older hand-set preference still counts while the field is empty. */
+    @Volatile private var wakePhrases = com.rishitgoklani.hermes_front_mobile.domain.voice.WakePhrases.parse(prefs.getString("wake_phrases", null))
+    private val voiceConfig = VoiceLoopConfig(wakeSource = { wakePhrases })
     private val loop = ConversationLoop(spotter, runVoiceTurn, tts, voiceConfig,
         onWake = { face.react(com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Glance) }, onKill = { kill.trigger("voice: $it") })
     private val skillSource = com.rishitgoklani.hermes_front_mobile.data.live.AssetSkillSource(app.assets)
@@ -199,11 +201,23 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     /** True when Gemini Live is switched on and has a key: the wave becomes a tap-to-talk button. */
     val liveReady: StateFlow<Boolean> = liveSettings.settings.map { it.ready }.stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, false)
     private var liveStartedByTap = false
+    private val hermesFallback = com.rishitgoklani.hermes_front_mobile.domain.voice.HermesFallback(
+        available = { com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.of(current) != com.rishitgoklani.hermes_front_mobile.domain.hermes.HermesPlace.NotSetUp },
+        announce = { tts.enqueue(it); tts.awaitDone() }, turn = { loop.turnOnce() })
     private val liveLoop = com.rishitgoklani.hermes_front_mobile.domain.voice.LiveConversationLoop(spotter, { liveRun }, voiceConfig,
         onWake = { face.react(com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Glance) }, onKill = { kill.trigger("voice: $it") },
-        onError = { android.util.Log.w("DeskbotLive", "session failed: ${it.message}") })
+        onError = { android.util.Log.w("DeskbotLive", "session failed: ${it.message}") }, fallback = hermesFallback)
     val wake: WakeController = WakeController(
         com.rishitgoklani.hermes_front_mobile.domain.voice.SwitchingVoiceLoop(loop, liveLoop, { liveSettings.settings.first().ready }), scope, { prefs.edit().putBoolean("wake", it).apply() })
+    init {
+        // A new wake phrase applies at once; new Gemini settings are worth trying straight away.
+        val legacy = wakePhrases
+        scope.launch { liveSettings.settings.map { it.wakePhrases }.distinctUntilChanged().collect { raw ->
+            val next = if (raw.isBlank()) legacy else com.rishitgoklani.hermes_front_mobile.domain.voice.WakePhrases.parse(raw)
+            if (next != wakePhrases) { wakePhrases = next; if (wake.enabled.value) { wake.stop(save = false); wake.start(save = false) } }
+        } }
+        scope.launch { liveSettings.settings.map { Triple(it.enabled, it.apiKey, it.model) }.distinctUntilChanged().collect { hermesFallback.reset() } }
+    }
     // Audio focus while the bot talks (music ducks; a call or another app taking focus cuts the speech) and a pause of listening during phone calls.
     private val speechFocus = com.rishitgoklani.hermes_front_mobile.domain.voice.SpeechFocus(com.rishitgoklani.hermes_front_mobile.data.audio.AndroidAudioFocus(app)) { interruptSpeech() }
     private val callState = com.rishitgoklani.hermes_front_mobile.data.audio.AndroidCallState(app, scope)
@@ -236,10 +250,17 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     // Event routines, motion, ambient light
     val routines = FileRoutineRepository(File(app.filesDir, "routines.json"))
     private val ambient = AmbientController(app, scope)
-    private val motion = MotionSource(app) { k ->
-        val r = when (k) { MotionKind.PickUp -> com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Startle; MotionKind.Knock -> com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Glance
-            MotionKind.PutDown -> com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Sigh; MotionKind.Tilt -> com.rishitgoklani.hermes_front_mobile.domain.face.Reaction.Dizzy }
-        face.react(r); scope.launch { engine.onEvent(DeviceEvent.Motion(k.name.lowercase())) }
+    val motionLog = com.rishitgoklani.hermes_front_mobile.domain.sense.MotionLog()
+    private val motionEnabled: StateFlow<Boolean> = liveSettings.settings.map { it.motionReactions }.stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, true)
+    private val reactToMotion by lazy { com.rishitgoklani.hermes_front_mobile.domain.sense.ReactToMotion(face, scope, enabled = { motionEnabled.value },
+        maySpeak = { !kill.isActive() && !safeMode.value && !callState.inCall.value && meetings.status.value == null && !liveRun.active.value && wake.state.value == com.rishitgoklani.hermes_front_mobile.domain.BotState.Idle && !tts.speaking.value },
+        speak = { tts.enqueue(it) }) }
+    private val motion = MotionSource(app, motionLog) { k ->
+        scope.launch { reactToMotion(k); engine.onEvent(DeviceEvent.Motion(k.name.lowercase())) }
+    }
+    /** How the phone leans and is pushed, for the 3D avatar; still while movement reactions are off. */
+    val sway: kotlinx.coroutines.flow.Flow<com.rishitgoklani.hermes_front_mobile.domain.sense.Sway> by lazy {
+        kotlinx.coroutines.flow.combine(motion.sway, motionEnabled) { s, on -> if (on) s else com.rishitgoklani.hermes_front_mobile.domain.sense.Sway.Still }
     }
     private val uiForChecks = AccessibilityUiAutomation(app)
     private val selfChecks = listOf(
@@ -298,6 +319,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         com.rishitgoklani.hermes_front_mobile.domain.appstate.FaceStateProvider(avatarSlot, avatarLibrary, face),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.VoiceStateProvider(wake.state, wake.enabled, { liveRun }, liveReady),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.SafetyStateProvider(kill, safeMode),
+        com.rishitgoklani.hermes_front_mobile.domain.appstate.MotionStateProvider(motionLog, { motionEnabled.value }),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.ScreenStateProvider(uiContext, a2ui),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.PersonaStateProvider({ activePersona?.name }, { activePersona?.tone }),
         com.rishitgoklani.hermes_front_mobile.domain.appstate.LiveSettingsStateProvider(liveSettings),
@@ -313,11 +335,17 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     /** Every capability: payment-like taps need the user's yes (confirm=true); in debug builds eval mode wraps on top and refuses them outright. */
     private fun wrapCapability(c: com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability): com.rishitgoklani.hermes_front_mobile.domain.bridge.Capability {
         val screen: suspend () -> com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode? = { runCatching { uiForChecks.tree() }.getOrNull() }
-        val guarded = if (c.name in paymentTools) c.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentConfirmExecutor(c.name, c.executor, screen)) else c
-        val wrapped = if (BuildConfig.DEBUG) evalMode.wrap(guarded) { tool, a -> if (tool in paymentTools) com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentGuard.target(tool, a, screen) else null } else guarded
+        val paid = if (c.name in paymentTools) c.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentConfirmExecutor(c.name, c.executor, screen)) else c
+        // The agent's main-screen taps may not land on the virtual screen's preview window (its Hand back button is the user's).
+        val guarded = if (c.name in com.rishitgoklani.hermes_front_mobile.domain.vscreen.PreviewAreaGuard.TOOLS) paid.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.vscreen.PreviewAreaGuard(c.name, paid.executor, virtualScreen.previewArea)) else paid
+        // vscreen_act has its own payment stop inside; eval mode checks it too, against the virtual screen rather than the user's.
+        val checked: suspend () -> com.rishitgoklani.hermes_front_mobile.domain.ui.UiNode? = if (c.name == "vscreen_act") ({ virtualScreen.tree() }) else screen
+        val wrapped = if (BuildConfig.DEBUG) evalMode.wrap(guarded) { tool, a -> if (tool in paymentTools || tool == "vscreen_act") com.rishitgoklani.hermes_front_mobile.domain.eval.PaymentGuard.target(tool, a, checked) else null } else guarded
         // Outermost: a model cannot send a text in the same breath as the request, whatever it puts in confirm.
         return if (c.name == "sms_send") wrapped.copy(executor = com.rishitgoklani.hermes_front_mobile.domain.messaging.SmsConfirmGate(wrapped.executor)) else wrapped
     }
+    /** The agent's own screen (needs root). */
+    val virtualScreen = VirtualScreenWiring(app, scope, audit, kill, voice = { line -> if (!liveActivity.active.value) tts.enqueue(line) })
     val capabilities: com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = CapabilityCatalog.build(CatalogDeps(
         rootAccess, { uiContext.visible.value || android.provider.Settings.canDrawOverlays(app) }, app, tts, scope, audit, File(app.filesDir, "audit.log"), face, personas, quickActions, ::applyPersona, wake, modelStore::isReady, camera,
         AndroidFaceCounter(), kill, routines, ambient, selfChecks, a2ui,
@@ -325,7 +353,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
         Triple({ prefs.getBoolean("show_locked", false) }, { v: Boolean -> prefs.edit().putBoolean("show_locked", v).apply() }, { runCatching { app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }),
         macros, { runCapability }, { capabilitiesRef() }, onFaceSeen = { scope.launch { engine.onEvent(DeviceEvent.FaceSeen()) } }, avatar = avatar, pip = { pipRequest }, avatarCatalog = avatarCatalog, avatarInstaller = avatarInstaller,
         avatarLibraryTool = com.rishitgoklani.hermes_front_mobile.domain.avatar.library.avatarLibraryCapability(avatarLibrary, avatarSlot, selectAvatar, cycleAvatar, removeAvatar),
-        notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState) + com.rishitgoklani.hermes_front_mobile.domain.meeting.meetingCapability(meetings, meetingStore), video = camera, trimmer = trimmer, demonstration = demonstration, onTeach = { scope.launch { goHomeToTeach() } }, wrap = ::wrapCapability))
+        notificationHistory = notificationHistory, notificationSource = notificationSource, poster = notificationPoster, extra = extras.capabilities + virtualScreen.capabilities + com.rishitgoklani.hermes_front_mobile.domain.appstate.appStateCapability(appState) + com.rishitgoklani.hermes_front_mobile.domain.meeting.meetingCapability(meetings, meetingStore), video = camera, trimmer = trimmer, demonstration = demonstration, onTeach = { scope.launch { goHomeToTeach() } }, wrap = ::wrapCapability))
     private fun capabilitiesRef(): com.rishitgoklani.hermes_front_mobile.domain.bridge.CapabilityRegistry = capabilities
     val runCapability: RunCapability = RunCapability(capabilities)
     /** The tools offered to Hermes and Gemini on this phone. */
@@ -420,7 +448,7 @@ class AppContainer(private val app: Application, val crashLog: com.rishitgoklani
     // Floating avatar: while the app is minimised the 3D avatar sits bottom right over other apps (no background); see FloatingAvatarController.
     val avatarSurfaces = com.rishitgoklani.hermes_front_mobile.ui.avatar.AvatarSurfaces()
     private val floatingAvatar: FloatingAvatarController = FloatingAvatarController(
-        scope, { com.rishitgoklani.hermes_front_mobile.ui.avatar.FloatingAvatarWindow(app, avatarStartup, avatarLibraryDir, avatarDir, avatarSurfaces, avatar.state,
+        scope, { com.rishitgoklani.hermes_front_mobile.ui.avatar.FloatingAvatarWindow(app, avatarStartup, avatarLibraryDir, avatarDir, avatarSurfaces, avatar.state, sway,
             { if (prefs.contains("float_x")) com.rishitgoklani.hermes_front_mobile.domain.avatar.floating.BubblePos(prefs.getInt("float_x", 0), prefs.getInt("float_y", 0)) else null },
             { p -> prefs.edit().putInt("float_x", p.x).putInt("float_y", p.y).apply() },
             { runCatching { app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } },

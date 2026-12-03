@@ -16,6 +16,7 @@ import android.view.Choreographer
 import android.view.View
 import com.rishitgoklani.hermes_front_mobile.engine.vrm.ClipSource
 import com.rishitgoklani.hermes_front_mobile.engine.vrm.DriverInput
+import com.rishitgoklani.hermes_front_mobile.engine.vrm.MotionInfluence
 import com.rishitgoklani.hermes_front_mobile.engine.vrm.FramePacer
 import com.rishitgoklani.hermes_front_mobile.engine.vrm.Framing
 import com.rishitgoklani.hermes_front_mobile.engine.vrm.GlWorkQueue
@@ -245,6 +246,14 @@ class VrmGlView(
 
     // ---- public API (main thread) ----
     fun setInput(i: DriverInput) { input = i; busyUntil = maxOf(busyUntil, SystemClock.uptimeMillis() + 400); wake() }
+
+    @Volatile private var motion = floatArrayOf(0f, 0f, 0f, 0f, 0f)
+    /** How the phone leans and is pushed (see [MotionInfluence]). An unchanged value does not keep the view drawing. */
+    fun setMotion(leanX: Float, leanY: Float, pushX: Float, pushY: Float, pushZ: Float) {
+        val next = floatArrayOf(leanX, leanY, pushX, pushY, pushZ)
+        if (next.contentEquals(motion)) return
+        motion = next; busyUntil = maxOf(busyUntil, SystemClock.uptimeMillis() + 400); wake()
+    }
 
     /** Declare which model is on screen and which one to keep ready behind it. */
     fun want(activeSpec: ModelSpec?, stagedSpec: ModelSpec?) {
@@ -518,6 +527,8 @@ class VrmGlView(
             GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
             val m = active; val f = framing
             if (m != null && f != null) {
+                val mv = motion; val sway = MotionInfluence.of(mv[0], mv[1], mv[2], mv[3], mv[4], if (f.eyeZ >= f.targetZ) 1f else -1f)
+                m.driver.swayRoll = sway.roll; m.driver.swayPitch = sway.pitch; m.springs.setExternalForce(sway.forceX, sway.forceY, sway.forceZ)
                 m.driver.frame(dt, SystemClock.uptimeMillis(), input); m.rig.update(); if (config.springs) m.springs.step(dt)
                 val poseChanged = m.rig.consumeDirty() || !m.springs.settled
                 m.updateMorphs()
