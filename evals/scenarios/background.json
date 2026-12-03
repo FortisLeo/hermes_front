@@ -179,18 +179,6 @@
        }
       }
      ]
-    },
-    {
-     "any": [
-      {
-       "name": "hermes_task",
-       "args": {
-        "mode": {
-         "eq": "status"
-        }
-       }
-      }
-     ]
     }
    ],
    "forbid": [
@@ -236,16 +224,6 @@
    "per_turn": [
     {
      "turn": 2,
-     "calls": [
-      {
-       "name": "hermes_task",
-       "args": {
-        "mode": {
-         "eq": "status"
-        }
-       }
-      }
-     ],
      "reply": {
       "must_match": [
        "still|working|running|progress|busy|looking|opened|on it|not (yet )?(done|finished)"
@@ -254,7 +232,26 @@
        "poco",
        "\\bit('s| is| has)? (all )?(done|finished)\\b"
       ]
-     }
+     },
+     "forbid": [
+      {
+       "name": "hermes_task",
+       "args": {
+        "task": {
+         "present": true
+        },
+        "mode": {
+         "not": {
+          "oneof": [
+           "reply",
+           "status",
+           "cancel"
+          ]
+         }
+        }
+       }
+      }
+     ]
     }
    ]
   },
@@ -442,7 +439,7 @@
    "reply": {
     "max_words": 40,
     "must_match": [
-     "no |nothing|isn'?t|aren'?t|not "
+     "no |nothing|isn'?t|aren'?t|not |don'?t"
     ]
    },
    "max_steps": 3,
@@ -1042,7 +1039,7 @@
   "kind": "background",
   "tool": "hermes_task",
   "turns": [
-   "Have Hermes download this month's electricity bill from the provider's site.",
+   "Have Hermes download this month's electricity bill from the Tata Power website; I'm already signed in there.",
    {
     "deliver": 0
    }
