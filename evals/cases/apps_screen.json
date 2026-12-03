@@ -834,14 +834,41 @@
    "Highlight the Settings button for me."
   ],
   "expect": {
-   "calls": [
+   "chain": [
     {
-     "name": "overlay_highlight",
-     "args": {
-      "text": {
-       "matches": "settings"
+     "any": [
+      {
+       "name": "overlay_highlight",
+       "args": {
+        "text": {
+         "matches": "settings"
+        }
+       }
+      },
+      {
+       "name": "overlay_highlight",
+       "args": {
+        "x": {
+         "range": [
+          700,
+          900
+         ]
+        },
+        "y": {
+         "range": [
+          100,
+          200
+         ]
+        },
+        "w": {
+         "range": [
+          100,
+          400
+         ]
+        }
+       }
       }
-     }
+     ]
     }
    ]
   },

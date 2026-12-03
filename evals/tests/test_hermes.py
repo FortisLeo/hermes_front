@@ -20,6 +20,7 @@ class FakePhone:
         self.records = []
         self.jobs = []
         self.log = []
+        self.installed = "07:00"
 
     def record(self, tool, args=None, status="completed", mode="dry", source="bridge"):
         self.records.append({"seq": len(self.records) + 1, "tool": tool, "args": args or {}, "source": source, "mode": mode, "status": status, "message": "", "at_ms": 1000 * len(self.records)})
@@ -37,6 +38,9 @@ class FakePhone:
 
     def cron_jobs(self):
         return self.jobs
+
+    def installed_at(self):
+        return self.installed
 
 
 def hermes(phone, *turns):
@@ -132,6 +136,16 @@ class HermesRunner(unittest.TestCase):
             return "ok", None
         r = self.go({"id": "h", "turns": ["one"], "expect": {}}, p, hermes(p, restart))
         self.assertEqual((False, "app"), (r["pass"], r["category"]))
+
+    def test_a_reinstall_during_the_case_is_the_environments_fault(self):
+        p = FakePhone()
+
+        def reinstall(ph):
+            ph.installed = "07:39"
+            ph.record("_app_restarted", mode="restart", source="app", status="failed")
+            return "ok", None
+        r = self.go({"id": "h", "turns": ["one"], "expect": {}}, p, hermes(p, reinstall))
+        self.assertEqual((False, "environment"), (r["pass"], r["category"]))
 
     def test_background_work_is_judged_by_the_end_state(self):
         case = {"id": "h", "turns": ["ping me later"], "expect": {}, "verify": [{"type": "later_call", "call": {"name": "notification_post"}, "within_s": 0.5}]}

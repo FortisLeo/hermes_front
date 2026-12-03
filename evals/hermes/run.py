@@ -84,6 +84,11 @@ class Phone:
         text = self.su("cat /data/data/%s/files/eval/calls.jsonl" % PKG, timeout=30)
         return status.startswith("eval on"), [json.loads(x) for x in text.splitlines() if x.strip().startswith("{")]
 
+    def installed_at(self):
+        """When the app was last installed, to tell a reinstall under our feet from the app dying by itself ("" when unknown)."""
+        m = re.search(r"lastUpdateTime=([^\r\n]+)", self.adb("shell", "dumpsys", "package", PKG))
+        return m.group(1).strip() if m else ""
+
     def api_key(self):
         line = self.su('grep -E "^API_SERVER_KEY=" %s/.env' % TERMUX).strip()
         return line.split("=", 1)[1].strip().strip('"') if "=" in line else ""
@@ -271,7 +276,9 @@ def run_case(case, key, args, phone, request=Request, sleep=time.sleep, clock=ti
     verify = list(enumerate(case.get("verify", [])))
     t0 = clock()
     elapsed = 0.0
+    installed = ""
     try:
+        installed = phone.installed_at()
         phone.start(case.get("profile", args.profile), injections(case) or None)
         started = True
         for turn in case["turns"]:
@@ -321,6 +328,12 @@ def run_case(case, key, args, phone, request=Request, sleep=time.sleep, clock=ti
     if case.get("verify") and len(probes) < len(case["verify"]):
         res["checks"].append({"name": "end_state", "pass": False, "detail": "the end state was never checked"})
     res["pass"] = all(c["pass"] for c in res["checks"])
+    if (abort or error) and installed:
+        try:
+            if phone.installed_at() != installed:
+                error = "the app was reinstalled during the case: eval mode or the bridge was unavailable"
+        except Exception:  # noqa: BLE001
+            pass
     if error:
         res["error"] = error
     if abort:

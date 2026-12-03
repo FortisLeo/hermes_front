@@ -175,6 +175,7 @@
   "id": "route.status",
   "tool": "hermes_task",
   "turns": [
+   "Ask Hermes to research budget phones for me.",
    "How's that task going?"
   ],
   "expect": {

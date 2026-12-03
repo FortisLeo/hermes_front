@@ -2968,7 +2968,7 @@
       },
       {
        "name": "charge_limit",
-       "description": "Software charge cap: action set (percent 50-100) | off | status | check. It alerts at the cap but cannot stop charging itself. Say the cap you set.",
+       "description": "Battery-level alert or charge cap: action set (percent 50-100) | off | status | check. Use it for \"tell me when the battery reaches 80\". It alerts at that level but cannot stop charging itself. Say the cap you set.",
        "parameters": {
         "type": "object",
         "properties": {

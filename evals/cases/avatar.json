@@ -353,6 +353,12 @@
     }
    ]
   },
+  "fixtures": {
+   "avatar_catalog": {
+    "status": "completed",
+    "message": "OpenSourceAvatars: banana-man (Banana Man, CC0)"
+   }
+  },
   "backends": [
    "live",
    "hermes"

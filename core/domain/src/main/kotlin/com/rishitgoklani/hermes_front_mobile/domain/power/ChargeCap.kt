@@ -55,7 +55,7 @@ class ChargeCapTask(private val guard: ChargeCapGuard, private val battery: Batt
 }
 
 fun chargeLimitCapability(guard: ChargeCapGuard, battery: BatteryStatusReader, task: ChargeCapTask) = Capability("charge_limit",
-    "Software charge cap: action set (percent 50-100) | off | status | check. It alerts at the cap but cannot stop charging itself. Say the cap you set.",
+    "Battery-level alert or charge cap: action set (percent 50-100) | off | status | check. Use it for \"tell me when the battery reaches 80\". It alerts at that level but cannot stop charging itself. Say the cap you set.",
     """{"type":"object","properties":{"action":{"type":"string","enum":["set","off","status","check"]},"percent":{"type":"integer"}},"required":["action"]}""") { a: JsonObject ->
     fun status(msg: String) = ActionResult.completed(msg, buildJsonObject { put("cap_percent", guard.config().capPercent); put("battery_percent", battery.read().percent); put("charging", battery.read().charging) })
     when (a["action"]?.jsonPrimitive?.contentOrNull) {

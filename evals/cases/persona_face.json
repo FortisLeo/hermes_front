@@ -85,6 +85,17 @@
     }
    ]
   },
+  "fixtures": {
+   "app_state": {
+    "status": "completed",
+    "message": "App state: face is the animated eyes",
+    "data": {
+     "face": {
+      "mode": "eyes"
+     }
+    }
+   }
+  },
   "backends": [
    "live",
    "hermes"

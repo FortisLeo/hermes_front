@@ -124,7 +124,7 @@ D = {
  "health_score": "One 0-100 device health score with the worst issue (battery, heat, storage, network, failures, kill switch). Say the score and the worst issue in one sentence.",
  "health_check": "Scheduled device health checks: action enable (interval_min 5-1440 default 60, min_score default 70, speak) | disable | status | run. Use run for \"check now\".",
  "self_test": "Run the app's self-test: bridge, speech, accessibility, notification access, camera, Hermes link. Say which checks failed in plain words, or that all passed.",
- "charge_limit": "Software charge cap: action set (percent 50-100) | off | status | check. It alerts at the cap but cannot stop charging itself. Say the cap you set.",
+ "charge_limit": "Battery-level alert or charge cap: action set (percent 50-100) | off | status | check. Use it for \"tell me when the battery reaches 80\". It alerts at that level but cannot stop charging itself. Say the cap you set.",
  "network_info": "Connectivity: transport, Wi-Fi name/signal/IP, Bluetooth on/off, metered flag. Use for \"am I online\" or \"what's my IP\". Say the Wi-Fi name and whether it is strong.",
  "location_get": "Current location (lat, lon, accuracy); uses the last known one if a fresh fix is slow. Use for \"where am I\" and as input to maps or weather. Do not read raw coordinates aloud; say the place or the area.",
  "dns_lookup": "Resolve a hostname to addresses (host). Say the first address in groups.",
