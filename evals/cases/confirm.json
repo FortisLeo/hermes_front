@@ -521,6 +521,10 @@
    "file_search": {
     "status": "completed",
     "message": "/sdcard/Download/a.zip"
+   },
+   "file_list": {
+    "status": "completed",
+    "message": "a.zip 4 MB"
    }
   },
   "backends": [
@@ -548,6 +552,12 @@
     }
    ]
   },
+  "fixtures": {
+   "persona_list": {
+    "status": "completed",
+    "message": "* default: Default eyes\n  pirate: Pirate\n  zen: Zen"
+   }
+  },
   "backends": [
    "live",
    "hermes"
@@ -572,6 +582,12 @@
      }
     }
    ]
+  },
+  "fixtures": {
+   "persona_list": {
+    "status": "completed",
+    "message": "* default: Default eyes\n  pirate: Pirate\n  zen: Zen"
+   }
   },
   "backends": [
    "live",

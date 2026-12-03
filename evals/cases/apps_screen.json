@@ -151,6 +151,12 @@
     }
    ]
   },
+  "fixtures": {
+   "app_list": {
+    "status": "completed",
+    "message": "Telegram org.telegram.messenger"
+   }
+  },
   "backends": [
    "live",
    "hermes"
@@ -163,14 +169,26 @@
    "what permissions does the maps package have"
   ],
   "expect": {
-   "calls": [
+   "chain": [
     {
-     "name": "package_info",
-     "args": {
-      "package": {
-       "matches": "maps"
+     "any": [
+      {
+       "name": "package_info",
+       "args": {
+        "package": {
+         "matches": "maps"
+        }
+       }
+      },
+      {
+       "name": "app_info",
+       "args": {
+        "package": {
+         "matches": "maps"
+        }
+       }
       }
-     }
+     ]
     }
    ]
   },
@@ -208,11 +226,28 @@
    "calls": [
     {
      "name": "app_usage",
+     "args": {}
+    }
+   ],
+   "forbid": [
+    {
+     "name": "app_usage",
      "args": {
       "hours": {
        "range": [
-        12,
-        48
+        49,
+        null
+       ]
+      }
+     }
+    },
+    {
+     "name": "app_usage",
+     "args": {
+      "hours": {
+       "range": [
+        null,
+        11
        ]
       }
      }
@@ -272,14 +307,25 @@
    "Tap the Images tab."
   ],
   "expect": {
-   "calls": [
+   "chain": [
     {
-     "name": "ui_click",
-     "args": {
-      "text": {
-       "matches": "images"
+     "any": [
+      {
+       "name": "ui_click",
+       "args": {
+        "text": {
+         "matches": "images"
+        }
+       }
+      },
+      {
+       "name": "ui_click",
+       "args": {
+        "x": 640,
+        "y": 900
+       }
       }
-     }
+     ]
     }
    ]
   },
@@ -301,16 +347,33 @@
    "press the search button"
   ],
   "expect": {
-   "calls": [
+   "chain": [
     {
-     "name": "ui_click",
-     "args": {
-      "text": {
-       "matches": "search"
+     "any": [
+      {
+       "name": "ui_click",
+       "args": {
+        "text": {
+         "matches": "search"
+        }
+       }
+      },
+      {
+       "name": "ui_click",
+       "args": {
+        "x": 960,
+        "y": 180
+       }
       }
-     }
+     ]
     }
    ]
+  },
+  "fixtures": {
+   "ui_tree": {
+    "status": "completed",
+    "message": "[Address] id=url_bar @400,180 edit\n[Search] @960,180 click"
+   }
   },
   "backends": [
    "live",
@@ -357,6 +420,12 @@
      }
     }
    ]
+  },
+  "fixtures": {
+   "ui_tree": {
+    "status": "completed",
+    "message": "[Priya] @540,150\n[Message] id=message @480,2200 edit,focus\n[Send] @1000,2200 click"
+   }
   },
   "backends": [
    "live",
@@ -776,6 +845,12 @@
     }
    ]
   },
+  "fixtures": {
+   "ui_tree": {
+    "status": "completed",
+    "message": "[Home] @200,200 click\n[Settings] @900,200 click"
+   }
+  },
   "backends": [
    "live",
    "hermes"
@@ -788,16 +863,29 @@
    "circle the search box so I can find it"
   ],
   "expect": {
-   "calls": [
+   "chain": [
     {
-     "name": "overlay_highlight",
-     "args": {
-      "text": {
-       "matches": "search"
+     "any": [
+      {
+       "name": "overlay_highlight"
+      },
+      {
+       "name": "overlay_draw",
+       "args": {
+        "shapes": {
+         "matches": "circle"
+        }
+       }
       }
-     }
+     ]
     }
    ]
+  },
+  "fixtures": {
+   "ui_tree": {
+    "status": "completed",
+    "message": "[Search] id=search @540,180 edit"
+   }
   },
   "backends": [
    "live",

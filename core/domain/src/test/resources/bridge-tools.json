@@ -376,7 +376,7 @@
 "name": "settings_get"
 },
 {
-"description": "Write a setting (table, key, value) and read it back. It changes how the phone behaves: read the current value first, tell the user what will change, and ask the user first.",
+"description": "Write a setting (table, key, value) and read it back. It changes how the phone behaves: read the current value first, tell the user what will change, and ask the user first. To switch a setting on or off use this after the yes; opening a settings screen changes nothing.",
 "inputSchema": {
 "properties": {
 "key": {
@@ -1284,7 +1284,7 @@
 "name": "notifications_list"
 },
 {
-"description": "Dismiss one notification by key, all from an app, ones containing a keyword, or everything (all=true). Ask the user first before clearing more than one, since it cannot be undone.",
+"description": "Dismiss one notification by key, all from an app, ones containing a keyword, or everything (all=true). By app, keyword or all clears several and cannot be undone: even when the user asks for it, say what will go and wait for a yes before calling.",
 "inputSchema": {
 "properties": {
 "all": {

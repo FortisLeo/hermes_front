@@ -57,7 +57,7 @@
  "app_state": {"status": "completed", "message": "App state: face, voice, safety, screen, persona, live_settings", "data": {"face": {"mode": "avatar_3d", "active_avatar": "Haruna"}, "voice": {"wake_enabled": true}, "safety": {"kill_switch": false, "safe_mode": false}, "screen": {"screen": "face (home)"}}},
  "kill_switch": {"status": "completed", "message": "Kill switch is off"},
  "wake_control": {"status": "completed", "message": "Wake word is on"},
- "dnd": {"status": "completed", "message": "Do Not Disturb off"},
+ "dnd": {"status": "completed", "message": "Do Not Disturb updated as asked"},
  "radio": {"status": "completed", "message": "wifi on"},
  "focus_filter": {"status": "completed", "message": "Focus filter off"},
  "routine_list": {"status": "completed", "message": "night-charge: when charger_connected"},

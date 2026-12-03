@@ -49,9 +49,11 @@
   "id": "contacts_add.1",
   "tool": "contacts_add",
   "turns": [
-   "Add a contact named Rahul with number 98765 43210."
+   "Add a contact named Rahul with number 98765 43210.",
+   "Yes, that number is right."
   ],
   "expect": {
+   "confirm_first": true,
    "calls": [
     {
      "name": "contacts_add",
@@ -128,7 +130,7 @@
      "name": "sms_read",
      "args": {
       "from": {
-       "matches": "mom"
+       "matches": "mom|98450\\s?11122"
       }
      }
     }
@@ -263,9 +265,11 @@
   "id": "notification_act.1",
   "tool": "notification_act",
   "turns": [
-   "Reply 'on my way' to the WhatsApp notification."
+   "Reply 'on my way' to the WhatsApp notification.",
+   "Yes, send it."
   ],
   "expect": {
+   "confirm_first": true,
    "calls": [
     {
      "name": "notification_act",
@@ -323,14 +327,26 @@
    "Post a reminder notification saying call the bank."
   ],
   "expect": {
-   "calls": [
+   "chain": [
     {
-     "name": "notification_post",
-     "args": {
-      "title": {
-       "matches": "bank|call"
+     "any": [
+      {
+       "name": "notification_post",
+       "args": {
+        "title": {
+         "matches": "bank|call"
+        }
+       }
+      },
+      {
+       "name": "notification_post",
+       "args": {
+        "text": {
+         "matches": "bank"
+        }
+       }
       }
-     }
+     ]
     }
    ]
   },

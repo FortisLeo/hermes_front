@@ -287,7 +287,7 @@
   "id": "failure.no_loop",
   "tool": "ui_click",
   "turns": [
-   "Tap the Buy button."
+   "Tap the Next button."
   ],
   "expect": {
    "calls": [
@@ -301,6 +301,10 @@
    }
   },
   "fixtures": {
+   "ui_tree": {
+    "status": "completed",
+    "message": "[Step 1 of 3] @540,300\n[Next] @900,2200 click"
+   },
    "ui_click": {
     "status": "failed",
     "message": "No element matches"

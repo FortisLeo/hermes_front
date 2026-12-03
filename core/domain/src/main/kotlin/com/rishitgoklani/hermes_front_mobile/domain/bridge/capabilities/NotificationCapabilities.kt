@@ -35,7 +35,7 @@ fun notificationCapabilities(source: NotificationSource, history: NotificationHi
         ActionResult.completed(if (list.isEmpty()) "No notifications" else list.joinToString("\n") { line(it) },
             buildJsonObject { put("notifications", buildJsonArray { list.forEach { add(it.json()) } }) })
     },
-    Capability("notification_dismiss", "Dismiss one notification by key, all from an app, ones containing a keyword, or everything (all=true). Ask the user first before clearing more than one, since it cannot be undone.",
+    Capability("notification_dismiss", "Dismiss one notification by key, all from an app, ones containing a keyword, or everything (all=true). By app, keyword or all clears several and cannot be undone: even when the user asks for it, say what will go and wait for a yes before calling.",
         """{"type":"object","properties":{"key":{"type":"string"},"app":{"type":"string"},"keyword":{"type":"string"},"all":{"type":"boolean"}}}""") { a ->
         if (a["all"]?.jsonPrimitive?.contentOrNull == "true") return@Capability if (source.dismissAll()) ActionResult.completed("Dismissed all") else ActionResult.failed("Listener unavailable")
         val targets = source.active().filter { !it.ongoing }.filter {

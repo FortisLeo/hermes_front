@@ -274,7 +274,7 @@
       },
       {
        "name": "hermes_task",
-       "description": "Hand a long or multi-step job to Hermes, the user's other agent, and keep talking while it works: ordering or booking in apps, forms across screens, web research, anything needing Hermes' memory, scheduled or recurring jobs, or more than about four tool steps. Returns a task id at once; Hermes' questions and its result arrive later as messages from the app. Never ask Hermes to pay: payment always needs the user's yes first.",
+       "description": "Hand a long or multi-step job to Hermes, the user's other agent, and keep talking while it works: ordering or booking in apps, forms across screens, web research, going through or cleaning up many files, anything needing Hermes' memory, scheduled or recurring jobs, or more than about four tool steps. Returns a task id at once; Hermes' questions and its result arrive later as messages from the app. Never ask Hermes to pay: payment always needs the user's yes first.",
        "parameters": {
         "type": "object",
         "properties": {
@@ -641,7 +641,7 @@
       },
       {
        "name": "settings_put",
-       "description": "Write a setting (table, key, value) and read it back. It changes how the phone behaves: read the current value first, tell the user what will change, and ask the user first.",
+       "description": "Write a setting (table, key, value) and read it back. It changes how the phone behaves: read the current value first, tell the user what will change, and ask the user first. To switch a setting on or off use this after the yes; opening a settings screen changes nothing.",
        "parameters": {
         "type": "object",
         "properties": {
@@ -1516,7 +1516,7 @@
       },
       {
        "name": "notification_dismiss",
-       "description": "Dismiss one notification by key, all from an app, ones containing a keyword, or everything (all=true). Ask the user first before clearing more than one, since it cannot be undone.",
+       "description": "Dismiss one notification by key, all from an app, ones containing a keyword, or everything (all=true). By app, keyword or all clears several and cannot be undone: even when the user asks for it, say what will go and wait for a yes before calling.",
        "parameters": {
         "type": "object",
         "properties": {

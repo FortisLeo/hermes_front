@@ -131,7 +131,7 @@
   "id": "avatar_animate.1",
   "tool": "avatar_animate",
   "turns": [
-   "Wave hello with an animation."
+   "Make up a brand new animation of your own where your right arm waves; don't use a saved clip."
   ],
   "expect": {
    "calls": [
@@ -154,7 +154,7 @@
   "id": "avatar_animate.2",
   "tool": "avatar_animate",
   "turns": [
-   "do a little nod animation"
+   "choreograph your own custom keyframe animation of your head nodding twice"
   ],
   "expect": {
    "calls": [
